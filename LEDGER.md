@@ -135,3 +135,8 @@ Format:
 - **Request:** Asked the agent to do the Vercel steps, including the secrets.
 - **Action:** Prepared the Vercel import page (repo, web folder, Next.js). Added scripts/make-secrets.ps1, which builds the three secrets on the PC for Adeel to paste. The agent does not enter or see them.
 - **Why:** Agents must not handle passwords or keys, and one paste is quicker and less error-prone than three.
+
+## 2026-12-20 04:41 +0500 | Adeel
+- **Request:** Deploy the website on Vercel.
+- **Action:** Adeel entered the secrets and clicked Deploy. Vercel cancelled it, because the build-skipping rule compared only the last commit, which had no website change. Changed the rule to always build when nothing has been deployed yet. Production deploy 1 started by this push.
+- **Why:** First time the website goes online.
