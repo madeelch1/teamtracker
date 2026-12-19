@@ -43,23 +43,22 @@ flowchart LR
 ```
 web/      Next.js website and API
 mobile/   Expo Android app
+            each has a core/ folder: plain logic with tests beside it
 docs/     PRD, workflows, architecture
 memory/   What agents need to remember
 ```
 
 ## Building the APK
 
-Built on Adeel's Windows machine, without Expo's cloud service or an Expo account.
+Built by GitHub Actions only. Nothing is installed on anyone's computer, and no Expo account is needed.
 
-1. Install a JDK (17) and the Android command-line tools on drive D:. Drive C: had only 1 GB free on 2026-12-20, so the SDK, Gradle cache and temporary files must also go on D:.
-2. `npx expo prebuild --platform android` creates the Android project.
-3. `gradlew assembleRelease` creates the APK.
-4. Upload the APK to GitHub Releases, which `/get-app` links to.
+1. Someone starts the **Build APK** workflow by hand.
+2. GitHub's Linux machine runs `npx expo prebuild --platform android`, then `gradlew assembleRelease`.
+3. The workflow uploads the APK to GitHub Releases, which `/get-app` links to.
 
-- Expo SDK 58 defaults to Android 7 or newer, compile SDK 37, build tools 37.0.0 and NDK 27.1.12297006.
+- Expo SDK 58 defaults to Android 7 or newer.
 - Expo's template signs with a shared debug key. That is fine for a hackathon, not for production.
-- The first build downloads several packages, so it needs internet.
-- **Backup:** build on GitHub Actions if the local build fails.
+- Builds are limited. See the build budget in [SETUP.md](SETUP.md).
 
 ## Accounts and access
 

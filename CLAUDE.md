@@ -24,6 +24,12 @@ These rules apply to every agent and person working in this repo.
 - Contact details such as email addresses go in `memory/private/`, which git ignores.
 - The same applies to ledger entries: leave out secrets and personal details.
 
+## Building
+- Test-driven development: write a failing test, run it and see it fail, then write the code to pass it.
+- Never start an APK build or a Vercel deploy to look for errors. Follow the build budget in `docs/SETUP.md`.
+- The APK is built by GitHub Actions only. Do not install anything on Adeel's PC without asking.
+- When you build or change something, update `docs/SETUP.md` and `README.md` in the same commit.
+
 ## Git
 - Use the `madeelch1` GitHub account when working on Adeel's machine.
 - Commit or push only when asked.

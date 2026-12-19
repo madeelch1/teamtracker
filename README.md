@@ -2,7 +2,7 @@
 
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone. A hackathon project.
 
-**Status:** planning. Nothing is built yet.
+**Status:** building. See the progress table below.
 
 ## How it works
 
@@ -11,6 +11,18 @@ See where your drivers and riders are, the path they took and how long it took, 
 3. The phone records the journey, even offline, and syncs it to the server.
 4. The dashboard shows live positions, paths, trips, stops and estimated distance.
 
+## Progress
+
+| Part | Status |
+|---|---|
+| Server logic: trips, stops, distance, codes, sync checks | In progress |
+| Phone logic: offline storage rules and sync | In progress |
+| Database and API | Not started |
+| Website: `/demo`, `/admin`, `/get-app` | Not started |
+| Android app screens and background tracking | Not started |
+| APK build on GitHub | Not started |
+| Demo video | Not started |
+
 ## Documents
 
 | Document | What it covers |
@@ -18,12 +30,24 @@ See where your drivers and riders are, the path they took and how long it took, 
 | [PRD](docs/PRD.md) | Problem, solution, exact scope, stack, risks, build order |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
 | [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
+| [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Ledger](LEDGER.md) | What was asked, done and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI agents working here |
 
 ## Want to build it yourself?
 
-Read the PRD, then Workflows, then Architecture. If you use an AI agent, point it at `CLAUDE.md` first. Use your own Vercel project, TiDB database and secrets.
+Read the PRD, Workflows, Architecture, then Setup. If you use an AI agent, point it at `CLAUDE.md` first. Use your own Vercel project, TiDB database and secrets.
+
+## What is in this repo
+
+| Path | Contents |
+|---|---|
+| `web/core/` | Server logic and its tests |
+| `mobile/core/` | Phone logic and its tests |
+| `docs/` | PRD, workflows, architecture, setup |
+| `memory/` | Decisions and team, for people and agents |
+| `LEDGER.md` | Append-only log |
+| `CLAUDE.md` | Rules for AI agents |
 
 ## Team
 

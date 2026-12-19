@@ -77,7 +77,9 @@ A rider code works for one phone. If the rider changes phone, the owner clicks *
 | Address | Vercel's free address first. `teamtracker.maloomat.pk` later. | Nothing to set up at the start. A subdomain leaves the existing website and email untouched. |
 | Admin access | One password, stored as a secret setting in Vercel | Simplest protection for a single team. Never committed to the repo. |
 | Login email | Resend, production only | Not needed for the hackathon. Free plan: 3,000 emails a month, 100 a day. |
-| Design | One `DESIGN.md` plus the UI UX Pro Max skill | See section 7 |
+| Tests | Node's built-in test runner | Nothing to install. Tests are written before the code. |
+| APK build | GitHub Actions, started by hand | Nothing installed on our computers, and limited build credits |
+| Design | Clean and light style (working choice). One `DESIGN.md` plus the UI UX Pro Max skill | See section 7 |
 
 **Native Kotlin** is the main alternative for the Android app. It gives more control over background work, but adds a second language. We switch to it only if the Expo app fails the test in section 10.
 
@@ -145,7 +147,7 @@ The team has about 12 to 18 hours in total, and everything is built with AI in o
 | Phase | Work | Done when |
 |---|---|---|
 | 0 | Approve scope, workflows and look | Adeel approves |
-| 1 | Install Android build tools, build a small tracking app | A phone with the screen locked records a 30-minute ride |
+| 1 | Core logic with tests first, then a small tracking app built by GitHub | A phone with the screen locked records a 30-minute ride |
 | 2 | Database, API and joining by code | A phone joins and its points reach TiDB |
 | 3 | `/demo`: live map and path | A real ride shows on the live site |
 | 4 | Trips, stops, distance and offline sync | Times match a ride timed by hand |
@@ -158,8 +160,7 @@ Phases 2 and 3 can go ahead while the ride test runs. If time runs short, cut fr
 
 ## 12. Open questions
 
-1. What should the website and app look like?
-2. Which Android phones can we test on?
+1. Which Android phones can we test on?
 
 ## Sources
 

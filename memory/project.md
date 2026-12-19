@@ -60,10 +60,13 @@ What this costs the owner today:
 - About 12 to 18 hours in total. Everything is built with AI, in Adeel's session.
 - Deliverables: PRD, architecture diagram, repo link, recorded demo video, live working application.
 - Start on Vercel's own address. Use maloomat.pk later.
-- Build the APK locally on Adeel's Windows machine. Install tools on D:, because C: is nearly full.
+- Build the APK on GitHub Actions only. Do not install anything on Adeel's PC.
+- Test-driven development: failing test first, then code.
+- Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
+- UI look: clean and light, as a working choice. Adeel has not confirmed it.
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
 - Production, later: each owner signs up and sets up their own team. Resend would send login emails.
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.
-- **No implementation until the UI look, PRD and workflows are approved.**
+- Adeel said to start the work on 2026-12-20, after seeing the scope and workflows.
 
 Recommendations awaiting approval, and all open questions, are in docs/PRD.md.

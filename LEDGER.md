@@ -80,3 +80,8 @@ Format:
 - **Request:** Show the exact scope and workflows before building, explain access needs and how the APK will be made, and update the repo so the whole team has the same files. Gave 12 to 18 hours and the list of deliverables. UI look comes next.
 - **Action:** Added docs/WORKFLOWS.md and docs/ARCHITECTURE.md, rewrote README.md, updated the PRD, memory and CLAUDE.md, then committed and pushed to main. Checked the build machine. No app code written and nothing installed.
 - **Why:** Everyone, including anyone who wants to build it themselves, needs the same scope.
+
+## 2026-12-20 03:58 +0500 | Adeel
+- **Request:** Start the work. Build the app on GitHub only, install nothing on the PC, write tests before code, and use Vercel and the APK pipeline sparingly. Put complete instructions in the repo.
+- **Action:** Added docs/SETUP.md with a build budget, and updated README.md, CLAUDE.md, the architecture, PRD and memory. Started with the core logic. Took the clean and light look as a working choice.
+- **Why:** Build credits are limited and the PC is short of space. Tests catch errors without spending a build.
