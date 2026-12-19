@@ -49,6 +49,8 @@ What this costs the owner today:
 - The owner uses a website. The Android app is only for riders and drivers.
 - One app, with no separate owner login inside it. The owner shares it as an APK file.
 - Website hosted on Vercel, with TiDB as the database.
+- TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Tables not created yet. Put Vercel functions in Singapore too.
+- Vercel project not created yet. Create it when the website is ready, so no build is wasted.
 - Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
 - Journey data is stored in TiDB.
 - Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.
@@ -56,6 +58,10 @@ What this costs the owner today:
 - Location is synced about every 30 seconds.
 - With no internet, the phone stores everything and syncs when the connection returns, even the next day.
 - The dashboard is public at /demo with no login, showing live riders under code names. This is for the hackathon only and must be removed before any production version.
+- The rider app always shows the team name and team code, with one small Start duty / End duty button. Minimal and sleek.
+- The dashboard lists every stop of the day, with the day's total distance in km and miles.
+- Team leads will evaluate the repo, so keep docs/EXTERNAL_SERVICES.md complete.
+- Rides will be in Karachi.
 - The rider app must be very simple and not annoying to use.
 - About 12 to 18 hours in total. Everything is built with AI, in Adeel's session.
 - Deliverables: PRD, architecture diagram, repo link, recorded demo video, live working application.

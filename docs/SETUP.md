@@ -30,7 +30,7 @@ Each person enters their own. Never commit them, put them in the ledger or paste
 
 ## Database *(not built yet)*
 
-1. In TiDB Cloud, create a free **Starter** instance.
+1. In TiDB Cloud, choose **Create Resource**, then **Starter**. The page starts on a paid plan, so check that the summary says **$0.00 maximum/month**. Use MySQL Compatible, AWS, Singapore, and a spending limit of $0. (Done for this project: `teamtracker`.)
 2. Copy its connection string into `DATABASE_URL`.
 3. Run the table creation script.
 

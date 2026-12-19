@@ -28,6 +28,7 @@ These rules apply to every agent and person working in this repo.
 - Test-driven development: write a failing test, run it and see it fail, then write the code to pass it.
 - Never start an APK build or a Vercel deploy to look for errors. Follow the build budget in `docs/SETUP.md`.
 - The APK is built by GitHub Actions only. On Adeel's PC, install no programs and keep libraries and caches inside the project folder.
+- When you add or remove an outside service, API or URL, update `docs/EXTERNAL_SERVICES.md` in the same commit.
 - When you build or change something, update `docs/SETUP.md` and `README.md` in the same commit.
 
 ## Git

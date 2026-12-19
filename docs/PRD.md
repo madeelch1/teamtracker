@@ -35,7 +35,8 @@ The app shows routes and distance. It does not measure fuel.
 | 8a | Tracking runs only between **Start duty** and **End duty**, which the rider taps | Agreed |
 | 9 | One admin password protects adding riders, creating new codes and removing riders. No owner accounts. | Agreed |
 | 10 | Points saved on the phone when offline and sent when internet returns, even the next day | Agreed |
-| 11 | Estimated distance travelled per trip | Agreed |
+| 11 | Estimated distance per trip, and the day's total in km and miles | Agreed |
+| 11a | Every stop of the day listed with arrival time, leaving time and length, and numbered on the map | Agreed |
 | 12 | Judges open the dashboard from a link, with no login | Agreed |
 | 13 | The page is at `/demo` and shows live riders under code names. Hackathon only, to be removed before any production version. | Agreed |
 | 14 | Visitors to `/demo` can view but not add, change or delete | Agreed |

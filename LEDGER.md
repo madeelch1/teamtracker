@@ -95,3 +95,23 @@ Format:
 - **Request:** Work only inside the project folder, and show the mock screens and workflows before building more.
 - **Action:** Added DESIGN.md and docs/mockups with every screen and the four workflows, using the UI UX Pro Max skill as the starting point. No builds used.
 - **Why:** To agree the look before writing the screens.
+
+## 2026-12-20 04:14 +0500 | Adeel
+- **Request:** Make the app screens minimal and sleek, with the team name and code always shown and a small duty button. Show a full morning-to-evening day with every stop and the day's total distance. Explain New code. Confirm the map works for Karachi.
+- **Action:** Redesigned docs/mockups and updated the PRD, workflows and DESIGN.md. Checked the map data for five Karachi areas: all have named roads.
+- **Why:** Adeel's feedback on the first mock screens.
+
+## 2026-12-20 04:14 +0500 | Adeel
+- **Request:** Record every outside API and URL in the repo, because the team leads will evaluate it.
+- **Action:** Added docs/EXTERNAL_SERVICES.md, linked it from README.md, and added a rule to CLAUDE.md to keep it current.
+- **Why:** Reviewers need to see what the project depends on.
+
+## 2026-12-20 04:14 +0500 | Adeel
+- **Request:** Asked how several riders appear on the map.
+- **Action:** Added the rule to docs/WORKFLOWS.md: all on-duty riders are markers, and only the rider clicked has a path drawn.
+- **Why:** Paths for everyone at once would make the map unreadable.
+
+## 2026-12-20 04:14 +0500 | Adeel
+- **Request:** Asked whether Vercel and the other services are being set up, with the browser signed in.
+- **Action:** Created the free TiDB Starter instance teamtracker in Singapore with a $0 spending limit. Vercel project not created yet.
+- **Why:** The database is needed next. Vercel waits until there is a website, so no build is wasted.

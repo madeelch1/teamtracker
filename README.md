@@ -18,7 +18,8 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Server logic: trips, stops, distance, codes, sync checks | Done, tested |
 | Phone logic: offline storage rules and sync | Done, tested |
 | Mock screens and design rules | Ready for review |
-| Database and API | Not started |
+| Database | Free TiDB instance created, no tables yet |
+| API | Not started |
 | Website: `/demo`, `/admin`, `/get-app` | Not started |
 | Android app screens and background tracking | Not started |
 | APK build on GitHub | Not started |
@@ -33,6 +34,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 | [Mock screens](docs/mockups/index.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
+| [External services](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, its cost, and who calls it |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Ledger](LEDGER.md) | What was asked, done and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI agents working here |

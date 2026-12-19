@@ -9,7 +9,7 @@ Status: for approval. Nothing is built until Adeel approves this. Scope and reas
 | Screen | What is on it |
 |---|---|
 | Join | Short note on what is tracked and that it is public for the hackathon, **I agree**, team code, rider code, **Join** |
-| Duty | Code name, one large **Start duty / End duty** button, time on duty, "All synced" or "42 points waiting" |
+| Duty | Team name and team code always at the top, code name, time on duty, "All synced" or "42 points saved", one small **Start duty / End duty** button |
 | Help | Location permission and battery settings for this phone |
 
 **Website (3 pages)**
@@ -93,8 +93,12 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 | No signal | On duty, last update 2 minutes ago or more. Shows the last known place and time. |
 | Off duty | Not on duty. Their marker is not shown. |
 
-3. Click a rider and choose a date (Pakistan time).
-4. See the path on the map and a timeline, for example:
+3. Click a rider, on the map or in the list, and choose a date (Pakistan time).
+   - Only that rider's path, numbered stops and timeline are drawn.
+   - Other on-duty riders stay on the map as plain markers with their code names.
+   - Clicking another rider switches to their path.
+   - Off-duty riders have no live marker, but can be picked from the list to see a past day.
+4. See the path on the map, the day's total distance (km and miles), time on duty, riding and stopped, and a timeline from Start duty to End duty with every stop, for example:
 
 ```
 09:05  Start duty
@@ -106,7 +110,7 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 ## 5. Owner changes or removes a rider
 
-- **New code:** for a new phone. The old phone stops working once the new one joins.
+- **New code:** for when a rider changes phone, reinstalls the app or loses the code. A rider code works once, on one phone, so a new phone needs a new code. The old phone stops working once the new one joins, and the rider's past journeys stay.
 - **Remove:** the rider disappears from the dashboard, their phone stops sending, and their journey data is deleted.
 
 ## Rules
