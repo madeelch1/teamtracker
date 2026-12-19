@@ -150,3 +150,8 @@ Format:
 - **Request:** Say when the APK is ready. Make the dashboard work when one rider is in the USA and another in Karachi, and make the rider list clearer to click.
 - **Action:** APK build 1 succeeded (36 MB, Android 7 or newer) and is linked from /get-app. The map now opens on a rider instead of always Karachi, and moves to whoever is clicked. Days and times follow the viewer's time zone. The list has a heading, a hint and outlined riders. Checked locally with riders in New York and Karachi. Production deploy 2 started by this push.
 - **Why:** Judges may test from the USA. Totals so far: 2 Vercel builds, 1 APK build, 2 database checks.
+
+## 2026-12-20 04:55 +0500 | Adeel
+- **Request:** Assume each owner's riders are always in one region. Add Google (Gmail) sign-in so there can be several owners.
+- **Action:** Recorded both in docs/PRD.md and memory/project.md. Not built yet. Suggested doing the ride test first.
+- **Why:** Several owners need separate teams and easy sign-in. It needs a Google sign-in key that Adeel must create.
