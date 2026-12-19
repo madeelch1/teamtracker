@@ -15,8 +15,8 @@ See where your drivers and riders are, the path they took and how long it took, 
 
 | Part | Status |
 |---|---|
-| Server logic: trips, stops, distance, codes, sync checks | In progress |
-| Phone logic: offline storage rules and sync | In progress |
+| Server logic: trips, stops, distance, codes, sync checks | Done, tested |
+| Phone logic: offline storage rules and sync | Done, tested |
 | Database and API | Not started |
 | Website: `/demo`, `/admin`, `/get-app` | Not started |
 | Android app screens and background tracking | Not started |

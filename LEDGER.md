@@ -85,3 +85,8 @@ Format:
 - **Request:** Start the work. Build the app on GitHub only, install nothing on the PC, write tests before code, and use Vercel and the APK pipeline sparingly. Put complete instructions in the repo.
 - **Action:** Added docs/SETUP.md with a build budget, and updated README.md, CLAUDE.md, the architecture, PRD and memory. Started with the core logic. Took the clean and light look as a working choice.
 - **Why:** Build credits are limited and the PC is short of space. Tests catch errors without spending a build.
+
+## 2026-12-20 04:00 +0500 | Adeel
+- **Request:** Start the work, with tests written before the code.
+- **Action:** Wrote the tests, saw them fail, then wrote the server logic (web/core) and phone logic (mobile/core). All 49 tests pass. No APK build, no Vercel deploy and nothing installed.
+- **Why:** Trips, stops, codes and offline sync are the parts most likely to go wrong, and they can be proven without using build credits.

@@ -1,0 +1,108 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { distanceMetres, buildJourney, type Point } from './journey.ts'
+
+const T0 = Date.parse('2026-12-20T04:00:00Z')
+const MIN = 60_000
+const LAT = 31.5204
+const LNG = 74.3587
+const M = 1 / 111_195 // degrees of latitude in one metre
+
+let id = 0
+/** Points every 15 s. `northAt` gives metres north of the start at each step. */
+function track(fromMin: number, toMin: number, northAt: (min: number) => number): Point[] {
+  const out: Point[] = []
+  for (let t = fromMin * MIN; t <= toMin * MIN; t += 15_000) {
+    out.push({ id: `p${id++}`, lat: LAT + northAt(t / MIN) * M, lng: LNG, accuracy: 10, recordedAt: T0 + t })
+  }
+  return out
+}
+const types = (j: { segments: { type: string }[] }) => j.segments.map((s) => s.type)
+const near = (actual: number, expected: number, tolerance: number) =>
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not within ${tolerance} of ${expected}`)
+
+test('distance: one degree of latitude is about 111.2 km', () => {
+  near(distanceMetres({ lat: 31, lng: 74 }, { lat: 32, lng: 74 }), 111_195, 100)
+})
+
+test('no points and no shift gives an empty journey', () => {
+  const j = buildJourney([], [])
+  assert.deepEqual(j.segments, [])
+  assert.equal(j.distanceM, 0)
+})
+
+test('steady riding is one trip with its distance and time', () => {
+  const j = buildJourney(track(0, 10, (m) => m * 500), [])
+  assert.deepEqual(types(j), ['trip'])
+  near(j.segments[0].distanceM, 5000, 10)
+  assert.equal(j.segments[0].end - j.segments[0].start, 10 * MIN)
+})
+
+test('ride, 10 minute stop, ride gives trip, stop, trip', () => {
+  const j = buildJourney(track(0, 30, (m) => (m < 10 ? m * 500 : m < 20 ? 5000 : 5000 + (m - 20) * 500)), [])
+  assert.deepEqual(types(j), ['trip', 'stop', 'trip'])
+  near((j.segments[1].end - j.segments[1].start) / MIN, 10, 0.5)
+  near(j.distanceM, 10_000, 120)
+  assert.equal(j.segments[1].stopNumber, 1)
+})
+
+test('a 3 minute pause is not a stop', () => {
+  const j = buildJourney(track(0, 13, (m) => (m < 5 ? m * 500 : m < 8 ? 2500 : 2500 + (m - 8) * 500)), [])
+  assert.deepEqual(types(j), ['trip'])
+})
+
+test('GPS drift of 20 m does not break a stop or add distance', () => {
+  const j = buildJourney(track(0, 20, (m) => Math.sin(m * 7) * 20), [])
+  assert.deepEqual(types(j), ['stop'])
+  assert.equal(j.distanceM, 0)
+})
+
+test('one bad GPS jump during a stop does not split it', () => {
+  const pts = track(0, 20, () => 0)
+  pts[40] = { ...pts[40], lat: LAT + 400 * M }
+  const j = buildJourney(pts, [])
+  assert.deepEqual(types(j), ['stop'])
+  assert.equal(j.distanceM, 0)
+})
+
+test('a silence of more than 2 minutes is no data, and adds no distance', () => {
+  const j = buildJourney([...track(0, 5, (m) => m * 500), ...track(15, 20, (m) => m * 500)], [])
+  assert.deepEqual(types(j), ['trip', 'no_data', 'trip'])
+  assert.equal(j.segments[1].end - j.segments[1].start, 10 * MIN)
+  near(j.distanceM, 5000, 10)
+})
+
+test('silence after Start duty and before End duty is no data', () => {
+  const j = buildJourney(track(5, 10, (m) => m * 500), [{ startedAt: T0, endedAt: T0 + 20 * MIN }])
+  assert.deepEqual(types(j), ['no_data', 'trip', 'no_data'])
+})
+
+test('a shift still in progress does not end with no data', () => {
+  const j = buildJourney(track(0, 10, (m) => m * 500), [{ startedAt: T0, endedAt: null }])
+  assert.deepEqual(types(j), ['trip'])
+})
+
+test('time off duty between two shifts is left out', () => {
+  const j = buildJourney(
+    [...track(0, 10, (m) => m * 500), ...track(60, 70, (m) => m * 500)],
+    [{ startedAt: T0, endedAt: T0 + 10 * MIN }, { startedAt: T0 + 60 * MIN, endedAt: T0 + 70 * MIN }],
+  )
+  assert.deepEqual(types(j), ['trip', 'trip'])
+})
+
+test('late, repeated and shuffled points give the same journey', () => {
+  const pts = track(0, 30, (m) => (m < 10 ? m * 500 : m < 20 ? 5000 : 5000 + (m - 20) * 500))
+  const messy = [...pts.slice(50), ...pts.slice(0, 70)].reverse()
+  assert.deepEqual(buildJourney(messy, []), buildJourney(pts, []))
+})
+
+test('points with poor accuracy are ignored', () => {
+  const pts = track(0, 10, (m) => m * 500)
+  pts[20] = { ...pts[20], lat: LAT + 0.5, accuracy: 900 }
+  near(buildJourney(pts, []).distanceM, 5000, 10)
+})
+
+test('totals add up trips and stops', () => {
+  const j = buildJourney(track(0, 30, (m) => (m < 10 ? m * 500 : m < 20 ? 5000 : 5000 + (m - 20) * 500)), [])
+  assert.equal(j.tripMs + j.stopMs, 30 * MIN)
+})

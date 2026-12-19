@@ -1,0 +1,44 @@
+// Checks what a phone sends before it reaches the database.
+
+export const MAX_POINTS = 500
+const MAX_SHIFTS = 100
+const CLOCK_TOLERANCE_MS = 10 * 60_000
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export type SyncPoint = {
+  id: string; shiftId: string; lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number
+}
+export type SyncShift = { id: string; startedAt: number; endedAt: number | null }
+/** The phone may delete rejected items, because they can never be saved. */
+export type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
+
+const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
+const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
+const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
+
+export function parseSync(body: unknown, now: number): SyncBatch | null {
+  const { points, shifts } = (body ?? {}) as { points?: unknown; shifts?: unknown }
+  if (!Array.isArray(points) || !Array.isArray(shifts)) return null
+  if (points.length > MAX_POINTS || shifts.length > MAX_SHIFTS) return null
+
+  const isTime = (v: unknown): v is number => between(v, 1, now + CLOCK_TOLERANCE_MS)
+  const batch: SyncBatch = { points: [], shifts: [], rejectedIds: [] }
+
+  for (const s of shifts) {
+    if (!isId(s?.id)) continue
+    const endedAt = s.endedAt ?? null
+    if (isTime(s.startedAt) && (endedAt === null || (isTime(endedAt) && endedAt >= s.startedAt)))
+      batch.shifts.push({ id: s.id, startedAt: s.startedAt, endedAt })
+    else batch.rejectedIds.push(s.id)
+  }
+  for (const p of points) {
+    if (!isId(p?.id)) continue
+    if (isId(p.shiftId) && between(p.lat, -90, 90) && between(p.lng, -180, 180) && isTime(p.recordedAt))
+      batch.points.push({
+        id: p.id, shiftId: p.shiftId, lat: p.lat, lng: p.lng,
+        accuracy: positiveOrNull(p.accuracy), speed: positiveOrNull(p.speed), recordedAt: p.recordedAt,
+      })
+    else batch.rejectedIds.push(p.id)
+  }
+  return batch
+}
