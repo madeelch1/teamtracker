@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<database name="teamtracker" schema="teamtracker" type="MySQL - 8.4.13">
+   <tables>
+      <table catalog="teamtracker" name="failed_attempts" numRows="0" remarks="Wrong codes and passwords, kept for one day to stop guessing" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="who" nullable="false" remarks="Scrambled network address, never the address itself" size="64" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="at" nullable="false" remarks="When the wrong code or password was entered" size="19" type="BIGINT" typeCode="-5"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="failed_attempts_who" unique="false">
+            <column ascending="true" name="who"/>
+            <column ascending="true" name="at"/>
+         </index>
+      </table>
+      <table catalog="teamtracker" name="points" numRows="0" remarks="GPS points, about four a minute while moving" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="rider_id" nullable="false" remarks="Who was there" size="36" type="CHAR" typeCode="1">
+            <parent catalog="teamtracker" column="id" foreignKey="points_rider_fk" implied="false" onDeleteCascade="true" table="riders"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="recorded_at" nullable="false" remarks="When the phone recorded it, not when it was uploaded" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="id" nullable="false" remarks="Made on the phone, so a repeated upload is harmless" size="36" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="shift_id" nullable="false" remarks="Shift it belongs to. Not enforced, so a late shift cannot block points." size="36" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="lat" nullable="false" remarks="Latitude" size="22" type="DOUBLE" typeCode="8"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="lng" nullable="false" remarks="Longitude" size="22" type="DOUBLE" typeCode="8"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="accuracy" nullable="true" remarks="GPS accuracy in metres" size="12" type="FLOAT" typeCode="7"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="speed" nullable="true" remarks="Speed in metres per second" size="12" type="FLOAT" typeCode="7"/>
+         <primaryKey column="rider_id" sequenceNumberInPK="1"/>
+         <primaryKey column="recorded_at" sequenceNumberInPK="2"/>
+         <primaryKey column="id" sequenceNumberInPK="3"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="rider_id"/>
+            <column ascending="true" name="recorded_at"/>
+            <column ascending="true" name="id"/>
+         </index>
+      </table>
+      <table catalog="teamtracker" name="riders" numRows="0" remarks="People being tracked, one phone each" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Random ID" size="36" type="CHAR" typeCode="1">
+            <child catalog="teamtracker" column="rider_id" foreignKey="points_rider_fk" implied="false" onDeleteCascade="true" table="points"/>
+            <child catalog="teamtracker" column="rider_id" foreignKey="shifts_rider_fk" implied="false" onDeleteCascade="true" table="shifts"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="team_id" nullable="false" remarks="Team the rider belongs to" size="10" type="INT" typeCode="4">
+            <parent catalog="teamtracker" column="id" foreignKey="riders_team" implied="false" onDeleteCascade="false" table="teams"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="name" nullable="false" remarks="Code name, never a real name" size="30" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="code_hash" nullable="true" remarks="Scrambled rider code. Empty once used." size="64" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="token_hash" nullable="true" remarks="Scrambled secret of the phone that joined" size="64" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="last_seen_at" nullable="true" remarks="Time of the newest point" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="last_lat" nullable="true" remarks="Latitude of the newest point" size="22" type="DOUBLE" typeCode="8"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="last_lng" nullable="true" remarks="Longitude of the newest point" size="22" type="DOUBLE" typeCode="8"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="riders_code" unique="true">
+            <column ascending="true" name="code_hash"/>
+         </index>
+         <index name="riders_name" unique="true">
+            <column ascending="true" name="team_id"/>
+            <column ascending="true" name="name"/>
+         </index>
+         <index name="riders_token" unique="true">
+            <column ascending="true" name="token_hash"/>
+         </index>
+      </table>
+      <table catalog="teamtracker" name="shifts" numRows="0" remarks="One row per Start duty to End duty" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Made on the phone, so a repeated upload is harmless" size="36" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="rider_id" nullable="false" remarks="Who was on duty" size="36" type="CHAR" typeCode="1">
+            <parent catalog="teamtracker" column="id" foreignKey="shifts_rider_fk" implied="false" onDeleteCascade="true" table="riders"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="started_at" nullable="false" remarks="Start duty tapped" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="ended_at" nullable="true" remarks="End duty tapped. Empty while on duty." size="19" type="BIGINT" typeCode="-5"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="shifts_rider" unique="false">
+            <column ascending="true" name="rider_id"/>
+            <column ascending="true" name="started_at"/>
+         </index>
+      </table>
+      <table catalog="teamtracker" name="teams" numRows="0" remarks="The team being tracked" type="TABLE">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Always 1 for the hackathon" size="10" type="INT" typeCode="4">
+            <child catalog="teamtracker" column="team_id" foreignKey="riders_team" implied="false" onDeleteCascade="false" table="riders"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="name" nullable="false" remarks="Shown on the dashboard and in the app" size="60" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="code" nullable="false" remarks="Team code riders type when joining" size="12" type="VARCHAR" typeCode="12"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+      </table>
+   </tables>
+</database>

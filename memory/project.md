@@ -49,8 +49,8 @@ What this costs the owner today:
 - The owner uses a website. The Android app is only for riders and drivers.
 - One app, with no separate owner login inside it. The owner shares it as an APK file.
 - Website hosted on Vercel, with TiDB as the database.
-- TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Tables not created yet. Put Vercel functions in Singapore too.
-- Vercel project not created yet. Create it when the website is ready, so no build is wasted.
+- TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Database `teamtracker` has all five tables and the team Karachi Riders. The team code is in the `teams` table, not in this repo. Put Vercel functions in Singapore too.
+- Vercel project not created yet. The website is ready. Waiting for Adeel to enter the three secrets.
 - Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
 - Journey data is stored in TiDB.
 - Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.

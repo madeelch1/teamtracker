@@ -1,0 +1,5 @@
+failed_attempts
+shifts
+points
+riders
+teams

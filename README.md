@@ -17,10 +17,10 @@ See where your drivers and riders are, the path they took and how long it took, 
 |---|---|
 | Server logic: trips, stops, distance, codes, sync checks | Done, tested |
 | Phone logic: offline storage rules and sync | Done, tested |
-| Mock screens and design rules | Ready for review |
-| Database | Free TiDB instance created. Tables designed, not created there yet. |
+| Mock screens and design rules | Approved |
+| Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, admin | Done, tested |
-| Website: `/demo`, `/admin`, `/get-app` | Not started |
+| Website: `/demo`, `/admin`, `/get-app` | Built and checked locally with made-up riders. Not online yet. |
 | Android app screens and background tracking | Not started |
 | APK build on GitHub | Not started |
 | Demo video | Not started |
@@ -48,6 +48,7 @@ Read the PRD, Workflows, Architecture, then Setup. If you use an AI agent, point
 
 | Path | Contents |
 |---|---|
+| `web/app/` | Website pages and API routes |
 | `web/core/` | Server logic and its tests |
 | `web/db/` | Tables, SQL and database tests |
 | `.github/workflows/` | Jobs started by hand on GitHub |

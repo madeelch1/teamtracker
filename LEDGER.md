@@ -125,3 +125,8 @@ Format:
 - **Request:** Continue building.
 - **Action:** Built the website pages and API routes, and they compile locally. The first database check on GitHub failed: TiDB does not allow a subquery in a join condition. Rewrote that query and started the check again.
 - **Why:** The rider list depends on it. Testing on a real TiDB caught it before any Vercel deploy.
+
+## 2026-12-20 04:27 +0500 | Adeel
+- **Request:** Continue building, show how offline riders appear, and document the database with SchemaSpy.
+- **Action:** The second database check passed: all 12 SQL tests on a real TiDB. Added the SchemaSpy pages in docs/schemaspy. Created the tables and the team Karachi Riders in TiDB. Checked the website locally: map, full day, no signal, admin, joining by code, sync and phone layout. 92 local tests pass. GitHub jobs run so far: 2 database checks. Vercel builds: 0. APK builds: 0.
+- **Why:** Everything is proven before the first Vercel deploy.

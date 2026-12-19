@@ -18,25 +18,36 @@ The core logic uses Node's built-in test runner, so there is nothing to install.
 node --test "web/core/*.test.ts" "mobile/core/*.test.ts"
 ```
 
+## Try the website without a database
+
+```bash
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://localhost:3000`. With no `DATABASE_URL` set, it shows made-up riders in Karachi. The admin password for this preview is `preview`. The preview data never runs in production.
+
 ## Secrets
 
 | Name | Where | What |
 |---|---|---|
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
 | `ADMIN_PASSWORD` | Vercel, local `.env` | Password for `/admin` |
-| `SESSION_SECRET` | Vercel, local `.env` | Long random text that signs the admin session |
+| `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs the admin session and scrambles codes, so changing it makes every rider join again. |
 
 Each person enters their own. Never commit them, put them in the ledger or paste them into an AI chat.
 
-## Database *(not built yet)*
+## Database *(done for this project)*
 
 1. In TiDB Cloud, choose **Create Resource**, then **Starter**. The page starts on a paid plan, so check that the summary says **$0.00 maximum/month**. Use MySQL Compatible, AWS, Singapore, and a spending limit of $0. (Done for this project: `teamtracker`.)
-2. Copy its connection string into `DATABASE_URL`.
-3. Run the table creation script.
+2. Open **SQL Editor** and run `CREATE DATABASE teamtracker;` then `USE teamtracker;`, followed by everything in [schema.sql](../web/db/schema.sql). **Shift + Ctrl + Enter** runs it all.
+3. Add your team, with your own 6-character code: `INSERT INTO teams (id, name, code) VALUES (1, 'Your team name', 'YOURCODE');` Use letters and digits, without I, O, 0 and 1.
+4. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
 
-## Website *(not built yet)*
+## Website *(built, not online yet)*
 
-1. In Vercel, import this repo with the root directory set to `web`.
+1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed.
 2. Add the three secrets.
 3. Deploy.
 

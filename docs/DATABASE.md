@@ -36,6 +36,10 @@ erDiagram
       bigint at }
 ```
 
+The same tables as drawn by SchemaSpy:
+
+![Tables and how they connect, drawn by SchemaSpy](schemaspy/diagrams/summary/relationships.real.large.png)
+
 ## What each table is for
 
 | Table | One row is | Example |

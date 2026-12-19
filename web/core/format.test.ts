@@ -9,6 +9,7 @@ test('durations', () => {
   assert.equal(duration(72 * 60_000), '1 h 12 min')
   assert.equal(duration(120 * 60_000), '2 h')
   assert.equal(duration(20_000), 'under 1 min')
+  assert.equal(duration(0), '0 min')
 })
 
 test('distance in km and miles', () => {

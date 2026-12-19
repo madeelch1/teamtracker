@@ -6,6 +6,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export function duration(ms: number): string {
   const minutes = Math.round(ms / 60_000)
+  if (ms <= 0) return '0 min'
   if (minutes < 1) return 'under 1 min'
   const h = Math.floor(minutes / 60)
   const m = minutes % 60

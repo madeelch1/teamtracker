@@ -90,8 +90,10 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 | Status | Meaning |
 |---|---|
 | On duty | On duty, last update under 2 minutes ago |
-| No signal | On duty, last update 2 minutes ago or more. Shows the last known place and time. |
-| Off duty | Not on duty. Their marker is not shown. |
+| No signal | On duty, last update 2 minutes ago or more. Amber triangle at the last known place, with "Last seen 17:21, 31 min ago". |
+| Off duty | Not on duty. No marker. The list shows "Duty ended at 17:45". |
+
+The server cannot tell why a rider has no signal: no internet, phone off, GPS off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
 
 3. Click a rider, on the map or in the list, and choose a date (Pakistan time).
    - Only that rider's path, numbered stops and timeline are drawn.
