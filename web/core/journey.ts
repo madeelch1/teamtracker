@@ -11,7 +11,11 @@ export type Segment = {
   lat?: number
   lng?: number
 }
-export type Journey = { segments: Segment[]; path: [number, number][][]; distanceM: number; tripMs: number; stopMs: number }
+type LngLat = [number, number]
+/** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
+export type Journey = {
+  segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number
+}
 
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
@@ -32,7 +36,8 @@ export function distanceMetres(a: LatLng, b: LatLng): number {
 export function buildJourney(points: Point[], shifts: Shift[]): Journey {
   const clean = cleanPoints(points)
   const segments: Segment[] = []
-  const path: [number, number][][] = []
+  const path: LngLat[][] = []
+  const gaps: [LngLat, LngLat][] = []
   const windows = shifts.length
     ? [...shifts].sort((a, b) => a.startedAt - b.startedAt)
     : [{ startedAt: null, endedAt: null }]
@@ -42,11 +47,15 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
       (p) => p.recordedAt >= (startedAt ?? -Infinity) && p.recordedAt <= (endedAt ?? Infinity),
     )
     let lastEnd = startedAt
+    let lastPlace: LngLat | null = null
     for (const run of splitAtGaps(inShift)) {
       const start = run[0].recordedAt
       if (lastEnd !== null && start - lastEnd > GAP_MS) segments.push(gap(lastEnd, start))
       segments.push(...splitRun(run))
-      path.push(run.map((p) => [p.lng, p.lat]))
+      const line = run.map((p): LngLat => [p.lng, p.lat])
+      if (lastPlace) gaps.push([lastPlace, line[0]])
+      path.push(line)
+      lastPlace = line[line.length - 1]
       lastEnd = run[run.length - 1].recordedAt
     }
     if (endedAt !== null && lastEnd !== null && endedAt - lastEnd > GAP_MS) segments.push(gap(lastEnd, endedAt))
@@ -59,6 +68,7 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
   return {
     segments,
     path,
+    gaps,
     distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
     tripMs: time('trip'),
     stopMs: time('stop'),

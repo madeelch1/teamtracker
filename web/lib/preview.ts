@@ -1,0 +1,54 @@
+// Made-up riders for working on the website without a database. Never used in production.
+import { randomUUID } from 'node:crypto'
+import { createApi, type Api } from '../core/api.ts'
+import { memoryStore } from '../core/memoryStore.ts'
+
+const MIN = 60_000
+type Leg = { to: [number, number]; minutes: number } | { wait: number } | { silent: number; to: [number, number] }
+
+export async function previewApi(): Promise<Api> {
+  const api = createApi({
+    store: memoryStore({ name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret', adminPassword: 'preview',
+  })
+  const session = (await api.login('preview', 'preview')).body.session
+
+  async function rider(name: string, start: number, from: [number, number], legs: Leg[], ended: boolean) {
+    const { riderCode, teamCode } = (await api.addRider(session, name)).body
+    const { token } = (await api.join({ teamCode, riderCode }, name)).body
+    const shiftId = randomUUID()
+    const points: object[] = []
+    let [lng, lat] = from
+    let t = start
+    const add = (x: number, y: number) =>
+      points.push({ id: randomUUID(), shiftId, lng: x, lat: y, accuracy: 8, speed: null, recordedAt: t })
+    for (const leg of legs) {
+      if ('silent' in leg) {
+        t += leg.silent * MIN
+        ;[lng, lat] = leg.to
+        add(lng, lat)
+        continue
+      }
+      const minutes = 'wait' in leg ? leg.wait : leg.minutes
+      const to: [number, number] = 'wait' in leg ? [lng, lat] : leg.to
+      for (let i = 1; i <= minutes * 4; i++) {
+        t += 15_000
+        const f = i / (minutes * 4)
+        add(lng + (to[0] - lng) * f + Math.random() * 0.00005, lat + (to[1] - lat) * f + Math.random() * 0.00005)
+      }
+      ;[lng, lat] = to
+    }
+    for (let i = 0; i < points.length; i += 400)
+      await api.sync(token, { shifts: [{ id: shiftId, startedAt: start, endedAt: ended ? t : null }], points: points.slice(i, i + 400) })
+  }
+
+  const now = Date.now()
+  await rider('Falcon', now - 235 * MIN, [67.0099, 24.8615], [
+    { to: [67.0282, 24.8607], minutes: 12 }, { wait: 22 }, { to: [67.0305, 24.8138], minutes: 26 }, { wait: 45 },
+    { to: [67.0644, 24.8326], minutes: 18 }, { silent: 9, to: [67.0797, 24.8607] }, { to: [67.0971, 24.9204], minutes: 25 },
+    { wait: 30 }, { to: [67.0365, 24.9425], minutes: 28 },
+  ], true)
+  await rider('Markhor', now - 40 * MIN, [67.1308, 24.8303], [{ to: [67.0797, 24.8607], minutes: 30 }, { to: [67.0644, 24.8726], minutes: 10 }], false)
+  await rider('Chinar', now - 76 * MIN, [67.0822, 24.9056], [{ to: [67.0297, 24.9008], minutes: 45 }], false)
+  await rider('Ravi', now - 30 * 60 * MIN, [67.0282, 24.8607], [{ to: [67.0305, 24.8138], minutes: 25 }], true)
+  return api
+}

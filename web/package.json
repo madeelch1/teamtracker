@@ -10,7 +10,10 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test \"core/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "copy-worker": "node scripts/copy-map-worker.mjs",
+    "predev": "npm run copy-worker",
+    "prebuild": "npm run copy-worker"
   },
   "dependencies": {
     "@tidbcloud/serverless": "^0.3.0",

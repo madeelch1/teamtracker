@@ -9,3 +9,10 @@ memory/private/
 # Downloaded design tools and caches
 .tools/
 node_modules/
+
+# Build output
+.next/
+next-env.d.ts
+*.tsbuildinfo
+web/public/maplibre-gl-worker.mjs
+.vercel/

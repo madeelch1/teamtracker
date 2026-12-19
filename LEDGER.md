@@ -120,3 +120,8 @@ Format:
 - **Request:** Go ahead with building, using free resources only. Show what is stored in the database and in which tables, and document it with SchemaSpy. Keep GitHub updated.
 - **Action:** Built and tested the API logic, tables and SQL layer (87 tests pass locally). Added docs/DATABASE.md and a hand-started GitHub job for the TiDB tests and SchemaSpy, and started it once. Used plain SQL instead of Drizzle.
 - **Why:** The SQL must be proven on a real TiDB before the website depends on it. The job is free because the repo is public.
+
+## 2026-12-20 04:24 +0500 | Agent, for Adeel's build request
+- **Request:** Continue building.
+- **Action:** Built the website pages and API routes, and they compile locally. The first database check on GitHub failed: TiDB does not allow a subquery in a join condition. Rewrote that query and started the check again.
+- **Why:** The rider list depends on it. Testing on a real TiDB caught it before any Vercel deploy.

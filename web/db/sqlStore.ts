@@ -21,8 +21,10 @@ export function sqlStore(run: Run): Store {
       const { rows } = await run(`
         SELECT r.id, r.name, r.token_hash IS NOT NULL AS joined, r.last_seen_at, r.last_lat, r.last_lng, s.started_at, s.ended_at
         FROM riders r
-        LEFT JOIN shifts s ON s.rider_id = r.id
-          AND s.started_at = (SELECT MAX(x.started_at) FROM shifts x WHERE x.rider_id = r.id)
+        LEFT JOIN (
+          SELECT rider_id, started_at, ended_at, ROW_NUMBER() OVER (PARTITION BY rider_id ORDER BY started_at DESC) AS newest
+          FROM shifts
+        ) s ON s.rider_id = r.id AND s.newest = 1
         ORDER BY r.name`)
       return rows.map((r) => ({
         id: String(r.id), name: String(r.name), joined: Boolean(Number(r.joined)),
