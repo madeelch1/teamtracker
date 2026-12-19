@@ -63,7 +63,7 @@ What this costs the owner today:
 - The rider app always shows the team name and team code, with one small Start duty / End duty button. Minimal and sleek.
 - The dashboard lists every stop of the day, with the day's total distance in km and miles.
 - Team leads will evaluate the repo, so keep docs/EXTERNAL_SERVICES.md complete.
-- Rides will be in Karachi.
+- Rides will be in Karachi, and judges may test from the USA. Days and times follow the viewer's time zone.
 - Use only free resources.
 - Document the database with SchemaSpy, in docs/schemaspy.
 - Adeel has an Android phone for testing.

@@ -1,7 +1,7 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomUUID } from 'node:crypto'
 import { buildJourney } from './journey.ts'
-import { isBlocked, pakistanDay, riderStatus, ATTEMPT_WINDOW_MS } from './rules.ts'
+import { isBlocked, dayRange, riderStatus, ATTEMPT_WINDOW_MS } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newToken, safeEqual, signSession, verifySession } from './secrets.ts'
 import { parseSync } from './sync.ts'
 import type { Store } from './store.ts'
@@ -59,9 +59,9 @@ export function createApi(deps: { store: Store; now: () => number; key: string; 
       return ok({ teamName: team.name, riders })
     },
 
-    async journey(riderId: string, date: string): Promise<Reply> {
-      const range = pakistanDay(date)
-      if (!range) return fail(400, 'Not a valid date.')
+    async journey(riderId: string, date: string, timeZone: string): Promise<Reply> {
+      const range = dayRange(date, timeZone)
+      if (!range) return fail(400, 'Not a valid date or time zone.')
       const day = await store.day(riderId, range.start, range.end)
       if (!day) return fail(404, 'No such rider.')
       const shifts = day.shifts.map((s) => ({

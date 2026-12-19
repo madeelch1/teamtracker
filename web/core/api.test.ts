@@ -81,7 +81,7 @@ test('sync saves points, confirms each id, and repeating it changes nothing', as
   assert.equal(first.status, 200)
   assert.equal(first.body.savedIds.length, 21)
   await api.sync(token, batch)
-  const j = await api.journey(id, '2026-12-20')
+  const j = await api.journey(id, '2026-12-20', 'Asia/Karachi')
   assert.equal(j.body.journey.path[0].length, 20)
 })
 
@@ -132,12 +132,23 @@ test('a journey covers one Pakistan day, with a shift over midnight cut at midni
   const s = shift(1, midnight - 5 * MIN, midnight + 5 * MIN)
   now = midnight + 6 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 41, s.id, midnight - 5 * MIN) })
-  const a = (await api.journey(id, '2026-12-20')).body
-  const b = (await api.journey(id, '2026-12-21')).body
+  const a = (await api.journey(id, '2026-12-20', 'Asia/Karachi')).body
+  const b = (await api.journey(id, '2026-12-21', 'Asia/Karachi')).body
   assert.equal(a.shifts[0].endedAt, midnight)
   assert.equal(b.shifts[0].startedAt, midnight)
   assert.equal(a.journey.path[0].length + b.journey.path[0].length, 41)
   assert.equal(a.dutyMs, 5 * MIN)
+})
+
+test('the same shift falls on each viewer\'s own day', async () => {
+  const { token, id } = await joined('Eagle')
+  const start = Date.parse('2026-12-20T21:00:00Z') // 16:00 in New York, 02:00 the next day in Pakistan
+  const s = shift(1, start, start + 5 * MIN)
+  now = start + 6 * MIN
+  await api.sync(token, { shifts: [s], points: ride(100, 21, s.id, start) })
+  assert.equal((await api.journey(id, '2026-12-20', 'America/New_York')).body.dutyMs, 5 * MIN)
+  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).body.dutyMs, 0)
+  assert.equal((await api.journey(id, '2026-12-21', 'Asia/Karachi')).body.dutyMs, 5 * MIN)
 })
 
 test('duty time of a shift in progress runs to the last update', async () => {
@@ -145,13 +156,14 @@ test('duty time of a shift in progress runs to the last update', async () => {
   const s = shift(1, T0)
   now = T0 + 60 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 21, s.id, T0) })
-  assert.equal((await api.journey(id, '2026-12-20')).body.dutyMs, 5 * MIN)
+  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).body.dutyMs, 5 * MIN)
 })
 
 test('journey: unknown rider is 404, bad date is 400', async () => {
   const { id } = await addRider('Falcon')
-  assert.equal((await api.journey(uuid(5), '2026-12-20')).status, 404)
-  assert.equal((await api.journey(id, 'yesterday')).status, 400)
+  assert.equal((await api.journey(uuid(5), '2026-12-20', 'Asia/Karachi')).status, 404)
+  assert.equal((await api.journey(id, 'yesterday', 'Asia/Karachi')).status, 400)
+  assert.equal((await api.journey(id, '2026-12-20', 'Mars/Base')).status, 400)
 })
 
 test('admin actions need a session', async () => {
@@ -210,7 +222,7 @@ test('removing a rider deletes the journey and stops the phone', async () => {
   assert.equal((await api.removeRider(await admin(), id)).status, 200)
   assert.deepEqual((await api.riders()).body.riders, [])
   assert.equal((await api.sync(token, { shifts: [], points: [] })).status, 401)
-  assert.equal((await api.journey(id, '2026-12-20')).status, 404)
+  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).status, 404)
 })
 
 test('one rider cannot change another rider\'s shift', async () => {

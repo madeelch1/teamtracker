@@ -35,7 +35,7 @@ flowchart LR
 | App | `POST /api/join` | Team code and rider code. Returns the phone's token. |
 | App | `POST /api/sync` | Batch of points and duty start/end times, with the token. Returns the IDs saved. |
 | Website | `GET /api/riders` | Code names, status, last position |
-| Website | `GET /api/riders/:id/journey?date=` | Path, trips, stops, distance |
+| Website | `GET /api/riders/:id/journey?date=&zone=` | Path, trips, stops, distance |
 | Website | `/api/admin/*` | Add rider, new code, remove. Needs the admin password. |
 
 ## Repo layout

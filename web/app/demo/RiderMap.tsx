@@ -4,21 +4,26 @@ import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSO
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Day, Rider } from './types.ts'
 
-const KARACHI: [number, number] = [67.04, 24.88]
+const WORLD: [number, number] = [20, 25] // until we know where the riders are
 const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.org/styles/positron'
 const lines = (coordinates: [number, number][][]) =>
   ({ type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates } })
 
-type Props = { riders: Rider[]; selectedId: string | null; day: Day | null; onSelect: (id: string) => void }
+type Props = {
+  riders: Rider[]; selectedId: string | null; day: Day | null
+  /** Changes on every click, so clicking the same rider again brings them back into view. */
+  clicks: number
+  onSelect: (id: string) => void
+}
 
-export function RiderMap({ riders, selectedId, day, onSelect }: Props) {
+export function RiderMap({ riders, selectedId, day, clicks, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
-  const fittedFor = useRef('')
+  const shownFor = useRef('')
 
   useEffect(() => {
     setWorkerUrl('/maplibre-gl-worker.mjs')
-    const m = new Map({ container: box.current!, style: STYLE, center: KARACHI, zoom: 11 })
+    const m = new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5 })
     m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     m.on('load', () => {
       m.addSource('path', { type: 'geojson', data: lines([]) })
@@ -71,15 +76,23 @@ export function RiderMap({ riders, selectedId, day, onSelect }: Props) {
     if (day && all.length) {
       pins.push(pin('start', '', all[0]))
       if (day.shifts.at(-1)?.endedAt != null) pins.push(pin('end', '', all[all.length - 1]))
-      const key = `${selectedId} ${day.date}`
-      if (fittedFor.current !== key) {
-        fittedFor.current = key
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-        map.fitBounds(all.reduce((b, p) => b.extend(p), new LngLatBounds(all[0], all[0])), { padding: 60, maxZoom: 16, animate: !still })
-      }
     }
     return () => pins.forEach((p) => p.remove())
-  }, [map, day, selectedId])
+  }, [map, day])
+
+  // Move to the selected rider once per click or date, then leave the map where the viewer puts it
+  const position = riders.find((r) => r.id === selectedId)?.position
+  useEffect(() => {
+    if (!map || !day) return
+    const key = `${selectedId} ${day.date} ${clicks}`
+    if (shownFor.current === key) return
+    const all = day.journey.path.flat()
+    if (!all.length && position) all.push([position.lng, position.lat])
+    if (!all.length) return
+    const animate = shownFor.current !== '' && !matchMedia('(prefers-reduced-motion: reduce)').matches
+    shownFor.current = key
+    map.fitBounds(all.reduce((b, p) => b.extend(p), new LngLatBounds(all[0], all[0])), { padding: 60, maxZoom: 15, animate })
+  }, [map, day, position, selectedId, clicks])
 
   return <div ref={box} className="map" role="region" aria-label="Map of riders" />
 }

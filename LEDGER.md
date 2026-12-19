@@ -145,3 +145,8 @@ Format:
 - **Request:** Continue: test the live website and build the Android app.
 - **Action:** The website is live at https://teamtracker-eosin.vercel.app and reads the TiDB database. All pages load, and requests without valid codes are refused. Built the Android app: joining, duty button, background tracking and offline storage, with tests first (29 phone tests pass). It compiles and bundles locally. Started APK build 1.
 - **Why:** APK build 1 is needed for the ride test on a real phone. Everything that can be checked without a build has been.
+
+## 2026-12-20 04:55 +0500 | Adeel
+- **Request:** Say when the APK is ready. Make the dashboard work when one rider is in the USA and another in Karachi, and make the rider list clearer to click.
+- **Action:** APK build 1 succeeded (36 MB, Android 7 or newer) and is linked from /get-app. The map now opens on a rider instead of always Karachi, and moves to whoever is clicked. Days and times follow the viewer's time zone. The list has a heading, a hint and outlined riders. Checked locally with riders in New York and Karachi. Production deploy 2 started by this push.
+- **Why:** Judges may test from the USA. Totals so far: 2 Vercel builds, 1 APK build, 2 database checks.

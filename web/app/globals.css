@@ -29,8 +29,11 @@ h2 { font-size: 20px; line-height: 1.3; }
 .riders, .journey { padding: 20px 16px; overflow-y: auto; }
 .riders { border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 16px; }
 .journey { border-left: 1px solid var(--line); }
+.riders h2 { font-size: 15px; border-top: 1px solid var(--line); padding-top: 14px; }
+.riders h2 span { color: var(--muted); font-weight: 400; }
+.riders h2 small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
 .riders li + li { margin-top: 8px; }
-.riders button { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 12px; background: none; border: 1px solid transparent; border-radius: 6px; }
+.riders button { width: 100%; display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 12px; background: none; border: 1px solid var(--line); border-radius: 6px; }
 .riders button b, .heading h2 { overflow-wrap: anywhere; }
 .riders button:hover { background: var(--surface); }
 .riders button[aria-pressed='true'] { border-color: var(--blue); background: #eef3ff; }

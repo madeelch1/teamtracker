@@ -36,7 +36,7 @@ All map requests go to one host, with no API key:
 | `POST /api/join` | Rider app | Team code and rider code, limited attempts |
 | `POST /api/sync` | Rider app | Phone's secret token |
 | `GET /api/riders` | Website | Public for the hackathon |
-| `GET /api/riders/:id/journey?date=` | Website | Public for the hackathon |
+| `GET /api/riders/:id/journey?date=&zone=` | Website | Public for the hackathon |
 | `/api/admin/*` | Website | Admin password |
 
 ## Used only to build the project

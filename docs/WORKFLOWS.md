@@ -95,7 +95,8 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 The server cannot tell why a rider has no signal: no internet, phone off, GPS off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
 
-3. Click a rider, on the map or in the list, and choose a date (Pakistan time).
+3. Click a rider, on the map or in the list, and choose a date. Days and times follow the viewer's own time zone.
+   - The map moves to that rider, wherever they are. Riders can be in different countries.
    - Only that rider's path, numbered stops and timeline are drawn.
    - Other on-duty riders stay on the map as plain markers with their code names.
    - Clicking another rider switches to their path.

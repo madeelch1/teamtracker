@@ -24,7 +24,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 | API logic: join, sync, status, journeys, admin | Done, tested |
 | Website: `/demo`, `/admin`, `/get-app` | Live |
 | Android app screens and background tracking | Built. Not yet tested on a phone. |
-| APK build on GitHub | See [Releases](https://github.com/madeelch1/teamtracker/releases) |
+| APK build on GitHub | Version 1 is ready in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
 
 ## Documents

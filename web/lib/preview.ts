@@ -49,6 +49,7 @@ export async function previewApi(): Promise<Api> {
   ], true)
   await rider('Markhor', now - 40 * MIN, [67.1308, 24.8303], [{ to: [67.0797, 24.8607], minutes: 30 }, { to: [67.0644, 24.8726], minutes: 10 }], false)
   await rider('Chinar', now - 76 * MIN, [67.0822, 24.9056], [{ to: [67.0297, 24.9008], minutes: 45 }], false)
+  await rider('Eagle', now - 50 * MIN, [-73.9857, 40.7484], [{ to: [-73.9680, 40.7851], minutes: 20 }, { wait: 12 }, { to: [-73.9442, 40.6782], minutes: 18 }], false)
   await rider('Ravi', now - 30 * 60 * MIN, [67.0282, 24.8607], [{ to: [67.0305, 24.8138], minutes: 25 }], true)
   return api
 }

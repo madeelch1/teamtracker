@@ -41,6 +41,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate }: Props) 
           <ol className="timeline">
             {timeline(day.shifts, day.journey.segments).map((e) => <Row key={`${e.kind}${e.at}`} entry={e} />)}
           </ol>
+          <p className="note">Times are in your time zone.</p>
         </>
       )}
     </section>

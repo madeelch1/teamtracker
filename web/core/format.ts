@@ -1,7 +1,6 @@
-// Text shown on the website. Times are always Pakistan time.
+// Text shown on the website. Without a time zone, times are in the viewer's own.
 import type { Status } from './rules.ts'
 
-const ZONE = 'Asia/Karachi'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function duration(ms: number): string {
@@ -15,10 +14,10 @@ export function duration(ms: number): string {
 
 export const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`
 export const miles = (m: number) => `${(m / 1609.344).toFixed(1)} miles`
-export const clock = (t: number) =>
-  new Date(t).toLocaleTimeString('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' })
-/** YYYY-MM-DD in Pakistan. */
-export const today = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: ZONE })
+export const clock = (t: number, timeZone?: string) =>
+  new Date(t).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' })
+/** YYYY-MM-DD */
+export const today = (t: number, timeZone?: string) => new Date(t).toLocaleDateString('en-CA', { timeZone })
 
 export function shortDate(date: string): string {
   const [, month, day] = date.split('-').map(Number)
@@ -26,15 +25,15 @@ export function shortDate(date: string): string {
 }
 
 export function statusNote(
-  r: { status: Status; lastSeenAt: number | null; dutyEndedAt: number | null }, now: number,
+  r: { status: Status; lastSeenAt: number | null; dutyEndedAt: number | null }, now: number, timeZone?: string,
 ): string {
-  const when = (t: number) => (today(t) === today(now) ? clock(t) : `${shortDate(today(t))}, ${clock(t)}`)
+  const when = (t: number) => (today(t, timeZone) === today(now, timeZone) ? clock(t, timeZone) : `${shortDate(today(t, timeZone))}, ${clock(t, timeZone)}`)
   if (r.status === 'off_duty') {
     if (r.dutyEndedAt === null) return 'No duty yet'
-    return today(r.dutyEndedAt) === today(now) ? `Duty ended at ${clock(r.dutyEndedAt)}` : `Last duty ended ${when(r.dutyEndedAt)}`
+    return today(r.dutyEndedAt, timeZone) === today(now, timeZone) ? `Duty ended at ${clock(r.dutyEndedAt, timeZone)}` : `Last duty ended ${when(r.dutyEndedAt)}`
   }
   if (r.lastSeenAt === null) return 'Waiting for the first position'
   const age = Math.max(0, now - r.lastSeenAt)
   if (r.status === 'on_duty') return `Updated ${Math.round(age / 1000)} seconds ago`
-  return today(r.lastSeenAt) === today(now) ? `Last seen ${when(r.lastSeenAt)}, ${duration(age)} ago` : `Last seen ${when(r.lastSeenAt)}`
+  return today(r.lastSeenAt, timeZone) === today(now, timeZone) ? `Last seen ${when(r.lastSeenAt)}, ${duration(age)} ago` : `Last seen ${when(r.lastSeenAt)}`
 }
