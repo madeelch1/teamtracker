@@ -130,3 +130,8 @@ Format:
 - **Request:** Continue building, show how offline riders appear, and document the database with SchemaSpy.
 - **Action:** The second database check passed: all 12 SQL tests on a real TiDB. Added the SchemaSpy pages in docs/schemaspy. Created the tables and the team Karachi Riders in TiDB. Checked the website locally: map, full day, no signal, admin, joining by code, sync and phone layout. 92 local tests pass. GitHub jobs run so far: 2 database checks. Vercel builds: 0. APK builds: 0.
 - **Why:** Everything is proven before the first Vercel deploy.
+
+## 2026-12-20 04:37 +0500 | Adeel
+- **Request:** Asked the agent to do the Vercel steps, including the secrets.
+- **Action:** Prepared the Vercel import page (repo, web folder, Next.js). Added scripts/make-secrets.ps1, which builds the three secrets on the PC for Adeel to paste. The agent does not enter or see them.
+- **Why:** Agents must not handle passwords or keys, and one paste is quicker and less error-prone than three.

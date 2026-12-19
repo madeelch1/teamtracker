@@ -48,7 +48,7 @@ Each person enters their own. Never commit them, put them in the ledger or paste
 ## Website *(built, not online yet)*
 
 1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed.
-2. Add the three secrets.
+2. Add the three secrets. On Windows, copy the `mysql://` connection string from TiDB and run `powershell -ExecutionPolicy Bypass -File scripts/make-secrets.ps1`. It copies all three, ready to paste into the first **Key** box, and saves them in `.env`, which git ignores.
 3. Deploy.
 
 ## Android app *(not built yet)*
