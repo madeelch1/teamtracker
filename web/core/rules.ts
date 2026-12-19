@@ -3,7 +3,7 @@
 const SIGNAL_MS = 2 * 60_000
 const DAY_MS = 24 * 3_600_000
 const PAKISTAN_OFFSET_MS = 5 * 3_600_000
-const ATTEMPT_WINDOW_MS = 15 * 60_000
+export const ATTEMPT_WINDOW_MS = 15 * 60_000
 const MAX_ATTEMPTS = 5
 
 export type Status = 'on_duty' | 'no_signal' | 'off_duty'

@@ -47,6 +47,7 @@ All map requests go to one host, with no API key:
 | npm registry | `https://registry.npmjs.org` | Code libraries |
 | Google and Maven repositories | `https://dl.google.com`, `https://repo.maven.apache.org` | Android libraries, downloaded by GitHub during the APK build |
 | Google Fonts | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` | Fira Sans in the mock screens |
+| SchemaSpy, MySQL and TiDB images | `https://hub.docker.com` | Test the SQL and document the tables, on GitHub only |
 | UI UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | Starting point for the design (MIT) |
 
 ## Planned for later

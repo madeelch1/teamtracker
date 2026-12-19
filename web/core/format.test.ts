@@ -1,0 +1,39 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { duration, kilometres, miles, clock, today, statusNote } from './format.ts'
+
+const NOW = Date.parse('2026-12-20T12:52:00Z') // 17:52 in Pakistan
+
+test('durations', () => {
+  assert.equal(duration(38 * 60_000), '38 min')
+  assert.equal(duration(72 * 60_000), '1 h 12 min')
+  assert.equal(duration(120 * 60_000), '2 h')
+  assert.equal(duration(20_000), 'under 1 min')
+})
+
+test('distance in km and miles', () => {
+  assert.equal(kilometres(86_400), '86.4 km')
+  assert.equal(miles(86_400), '53.7 miles')
+})
+
+test('times and dates are Pakistan time', () => {
+  assert.equal(clock(NOW), '17:52')
+  assert.equal(today(Date.parse('2026-12-20T20:00:00Z')), '2026-12-21')
+})
+
+test('status note tells the owner how old the position is', () => {
+  const r = { lastSeenAt: NOW - 12_000, dutyEndedAt: null }
+  assert.equal(statusNote({ ...r, status: 'on_duty' }, NOW), 'Updated 12 seconds ago')
+  assert.equal(statusNote({ ...r, status: 'no_signal', lastSeenAt: NOW - 31 * 60_000 }, NOW), 'Last seen 17:21, 31 min ago')
+  assert.equal(statusNote({ ...r, status: 'no_signal', lastSeenAt: null }, NOW), 'Waiting for the first position')
+  assert.equal(statusNote({ ...r, status: 'off_duty', dutyEndedAt: NOW - 7 * 60_000 }, NOW), 'Duty ended at 17:45')
+  assert.equal(statusNote({ ...r, status: 'off_duty', dutyEndedAt: NOW - 24 * 3_600_000 }, NOW), 'Last duty ended 19 Dec, 17:52')
+  assert.equal(statusNote({ status: 'off_duty', lastSeenAt: null, dutyEndedAt: null }, NOW), 'No duty yet')
+})
+
+test('a last seen time from another day includes the date', () => {
+  assert.equal(
+    statusNote({ status: 'no_signal', lastSeenAt: NOW - 24 * 3_600_000, dutyEndedAt: null }, NOW),
+    'Last seen 19 Dec, 17:52',
+  )
+})

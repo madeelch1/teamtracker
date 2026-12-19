@@ -1,0 +1,39 @@
+# Started by hand only. Tests the SQL on a real TiDB, then documents the tables with SchemaSpy.
+name: Database check and SchemaSpy
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env: { MYSQL_ALLOW_EMPTY_PASSWORD: 'yes', MYSQL_DATABASE: teamtracker }
+        ports: ['3306:3306']
+        options: --health-cmd "mysqladmin ping" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web
+      - name: Start TiDB
+        run: |
+          docker run -d --name tidb -p 4000:4000 pingcap/tidb:v8.5.3
+          for i in $(seq 30); do mysql -h127.0.0.1 -P4000 -uroot -e 'CREATE DATABASE IF NOT EXISTS teamtracker' 2>/dev/null && exit 0; sleep 2; done
+          docker logs tidb | tail -50; exit 1
+      - name: Test the SQL on TiDB
+        working-directory: web
+        env: { TEST_DATABASE_URL: 'mysql://root@127.0.0.1:4000/teamtracker' }
+        run: node --test db/sqlStore.dbtest.ts
+      - name: Document the tables with SchemaSpy
+        run: |
+          mysql -h127.0.0.1 -P3306 -uroot teamtracker < web/db/schema.sql
+          mkdir -p schemaspy && chmod 777 schemaspy
+          docker run --rm --network host -v "$PWD/schemaspy:/output" schemaspy/schemaspy:latest \
+            -t mysql -host 127.0.0.1 -port 3306 -db teamtracker -s teamtracker -u root \
+            -connprops 'useSSL\=false;allowPublicKeyRetrieval\=true'
+      - uses: actions/upload-artifact@v4
+        with: { name: schemaspy, path: schemaspy, retention-days: 7 }

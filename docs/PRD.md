@@ -72,7 +72,7 @@ A rider code works for one phone. If the rider changes phone, the owner clicks *
 |---|---|---|
 | Website and API | Next.js (TypeScript) on Vercel | One project for both. Vercel was Adeel's choice. |
 | Database | TiDB Cloud Starter | Adeel's choice. Free quota of 5 GiB row storage and 50 million request units a month per instance. |
-| Database access | Drizzle ORM with TiDB's serverless driver | Connects over HTTP, which suits Vercel functions. The driver is in beta; a standard MySQL connection is the fallback. |
+| Database access | Plain SQL with TiDB's serverless driver | Connects over HTTP, which suits Vercel functions. Five small tables do not need an ORM. The driver is in beta; a standard MySQL connection is the fallback. |
 | Android app | React Native with Expo, built as an APK | TypeScript across the whole project, with background location support |
 | Map | MapLibre with OpenFreeMap | See section 6 |
 | Address | Vercel's free address first. `teamtracker.maloomat.pk` later. | Nothing to set up at the start. A subdomain leaves the existing website and email untouched. |
@@ -119,16 +119,9 @@ Key facts behind them:
 
 ## 9. Data
 
-| Table | Holds |
-|---|---|
-| riders | Team, name, status |
-| teams | Name, team code |
-| rider_codes | Rider, hashed code, used time |
-| devices | Rider, hashed token, last seen |
-| shifts | Rider, start, end |
-| location_points | Point ID, shift, latitude, longitude, accuracy, speed, recorded time, received time |
+Five tables: team, riders, shifts, points and failed attempts. See [DATABASE.md](DATABASE.md).
 
-Trips and stops are calculated from `location_points`, so the rules can change without losing data.
+Trips and stops are calculated from the points, so the rules can change without losing data.
 
 **Estimated load:** 10 riders working 8 hours a day for 30 days, uploading every 30 seconds, make about 288,000 requests a month. Vercel's free plan includes 1,000,000.
 
@@ -171,7 +164,6 @@ Checked on 2026-12-20.
 - [Android location permissions](https://developer.android.com/develop/sensors-and-location/location/permissions)
 - [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
 - [TiDB Cloud Starter pricing](https://www.pingcap.com/tidb-cloud-starter-pricing-details/), [TiDB Cloud Zero](https://zero.tidbcloud.com/) and [TiDB serverless driver](https://github.com/tidbcloud/serverless-js)
-- [Drizzle with TiDB](https://orm.drizzle.team/docs/connect-tidb)
 - [Resend pricing](https://resend.com/pricing) and [test domain limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
 - [OpenFreeMap](https://openfreemap.org/), [Mapbox pricing](https://www.mapbox.com/pricing), [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), [Google Maps pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/)
 - [awesome-design-md](https://github.com/voltagent/awesome-design-md) and [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)

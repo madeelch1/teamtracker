@@ -115,3 +115,8 @@ Format:
 - **Request:** Asked whether Vercel and the other services are being set up, with the browser signed in.
 - **Action:** Created the free TiDB Starter instance teamtracker in Singapore with a $0 spending limit. Vercel project not created yet.
 - **Why:** The database is needed next. Vercel waits until there is a website, so no build is wasted.
+
+## 2026-12-20 04:19 +0500 | Adeel
+- **Request:** Go ahead with building, using free resources only. Show what is stored in the database and in which tables, and document it with SchemaSpy. Keep GitHub updated.
+- **Action:** Built and tested the API logic, tables and SQL layer (87 tests pass locally). Added docs/DATABASE.md and a hand-started GitHub job for the TiDB tests and SchemaSpy, and started it once. Used plain SQL instead of Drizzle.
+- **Why:** The SQL must be proven on a real TiDB before the website depends on it. The job is free because the repo is public.

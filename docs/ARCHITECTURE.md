@@ -21,7 +21,7 @@ flowchart LR
     VIEW(["Owner, judges, public<br/>browser"])
 
     APP -- "HTTPS: join, send points ~30 s" --> API
-    API -- "HTTPS: Drizzle, TiDB driver" --> DB
+    API -- "HTTPS: SQL, TiDB driver" --> DB
     VIEW -- "opens" --> WEB
     WEB -- "refresh ~15 s" --> API
     VIEW -- "map tiles" --> MAP

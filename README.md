@@ -18,8 +18,8 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Server logic: trips, stops, distance, codes, sync checks | Done, tested |
 | Phone logic: offline storage rules and sync | Done, tested |
 | Mock screens and design rules | Ready for review |
-| Database | Free TiDB instance created, no tables yet |
-| API | Not started |
+| Database | Free TiDB instance created. Tables designed, not created there yet. |
+| API logic: join, sync, status, journeys, admin | Done, tested |
 | Website: `/demo`, `/admin`, `/get-app` | Not started |
 | Android app screens and background tracking | Not started |
 | APK build on GitHub | Not started |
@@ -34,6 +34,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 | [Mock screens](docs/mockups/index.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
+| [Database](docs/DATABASE.md) | The five tables, what is stored and what is not, SchemaSpy |
 | [External services](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, its cost, and who calls it |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Ledger](LEDGER.md) | What was asked, done and why |
@@ -48,6 +49,8 @@ Read the PRD, Workflows, Architecture, then Setup. If you use an AI agent, point
 | Path | Contents |
 |---|---|
 | `web/core/` | Server logic and its tests |
+| `web/db/` | Tables, SQL and database tests |
+| `.github/workflows/` | Jobs started by hand on GitHub |
 | `mobile/core/` | Phone logic and its tests |
 | `docs/` | PRD, workflows, architecture, setup |
 | `memory/` | Decisions and team, for people and agents |

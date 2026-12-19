@@ -62,6 +62,10 @@ What this costs the owner today:
 - The dashboard lists every stop of the day, with the day's total distance in km and miles.
 - Team leads will evaluate the repo, so keep docs/EXTERNAL_SERVICES.md complete.
 - Rides will be in Karachi.
+- Use only free resources.
+- Document the database with SchemaSpy, in docs/schemaspy.
+- Adeel has an Android phone for testing.
+- Push to GitHub as each part is finished, so the team can follow.
 - The rider app must be very simple and not annoying to use.
 - About 12 to 18 hours in total. Everything is built with AI, in Adeel's session.
 - Deliverables: PRD, architecture diagram, repo link, recorded demo video, live working application.
