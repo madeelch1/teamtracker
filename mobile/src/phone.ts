@@ -1,0 +1,86 @@
+// The phone's storage, the rider's sign-in and the connection to the server.
+import Constants from 'expo-constants'
+import * as Crypto from 'expo-crypto'
+import * as SecureStore from 'expo-secure-store'
+import * as SQLite from 'expo-sqlite'
+import { phoneStore } from '../core/phoneStore.ts'
+import { createSync, type Reply, type SyncResult } from '../core/sync.ts'
+
+const SERVER: string = Constants.expoConfig?.extra?.serverUrl
+const TIMEOUT_MS = 20_000
+const SYNC_EVERY_MS = 30_000
+
+export type Member = { token: string; riderName: string; teamName: string; teamCode: string }
+
+const opening = SQLite.openDatabaseAsync('teamtracker.db')
+export const store = phoneStore(
+  {
+    run: async (sql, values = []) => void (await (await opening).runAsync(sql, values)),
+    all: async (sql, values = []) => (await opening).getAllAsync<Record<string, unknown>>(sql, values),
+  },
+  Crypto.randomUUID,
+)
+export const ready = store.setUp()
+
+let member: Member | null | undefined
+export async function getMember(): Promise<Member | null> {
+  if (member === undefined) {
+    const saved = await SecureStore.getItemAsync('member')
+    member = saved ? (JSON.parse(saved) as Member) : null
+  }
+  return member
+}
+
+async function post(path: string, body: object, token?: string) {
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(SERVER + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+      body: JSON.stringify(body),
+      signal: stop.signal,
+    })
+    return { status: res.status, body: await res.json() }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/** Returns what went wrong, or null when the phone has joined. */
+export async function join(teamCode: string, riderCode: string): Promise<string | null> {
+  try {
+    const r = await post('/api/join', { teamCode, riderCode })
+    if (r.status !== 200) return r.body.error ?? 'Try again.'
+    await ready
+    await store.joinAs(r.body.riderName)
+    await SecureStore.setItemAsync('member', JSON.stringify(r.body))
+    member = r.body
+    lastResult = 'waiting'
+    return null
+  } catch {
+    return 'No internet. You need it once, to join.'
+  }
+}
+
+const sync = createSync(store, async (batch): Promise<Reply> => {
+  const me = await getMember()
+  if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
+  const r = await post('/api/sync', batch, me.token)
+  return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
+})
+
+let lastResult: SyncResult = 'synced'
+let lastTry = 0
+export const syncResult = () => lastResult
+
+export async function syncNow(): Promise<SyncResult> {
+  lastTry = Date.now()
+  await ready
+  lastResult = await sync()
+  return lastResult
+}
+
+export async function syncIfDue(): Promise<void> {
+  if (Date.now() - lastTry >= SYNC_EVERY_MS) await syncNow()
+}

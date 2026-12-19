@@ -140,3 +140,8 @@ Format:
 - **Request:** Deploy the website on Vercel.
 - **Action:** Adeel entered the secrets and clicked Deploy. Vercel cancelled it, because the build-skipping rule compared only the last commit, which had no website change. Changed the rule to always build when nothing has been deployed yet. Production deploy 1 started by this push.
 - **Why:** First time the website goes online.
+
+## 2026-12-20 04:45 +0500 | Adeel
+- **Request:** Continue: test the live website and build the Android app.
+- **Action:** The website is live at https://teamtracker-eosin.vercel.app and reads the TiDB database. All pages load, and requests without valid codes are refused. Built the Android app: joining, duty button, background tracking and offline storage, with tests first (29 phone tests pass). It compiles and bundles locally. Started APK build 1.
+- **Why:** APK build 1 is needed for the ride test on a real phone. Everything that can be checked without a build has been.

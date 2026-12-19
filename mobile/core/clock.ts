@@ -1,0 +1,11 @@
+const two = (n: number) => String(n).padStart(2, '0')
+
+export function timeOnDuty(ms: number): string {
+  const minutes = Math.max(0, Math.floor(ms / 60_000))
+  return `${Math.floor(minutes / 60)}:${two(minutes % 60)}`
+}
+
+export function hourMinute(time: number): string {
+  const d = new Date(time)
+  return `${two(d.getHours())}:${two(d.getMinutes())}`
+}

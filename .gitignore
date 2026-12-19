@@ -16,3 +16,7 @@ next-env.d.ts
 *.tsbuildinfo
 web/public/maplibre-gl-worker.mjs
 .vercel/
+mobile/android/
+mobile/dist/
+.expo/
+expo-env.d.ts
