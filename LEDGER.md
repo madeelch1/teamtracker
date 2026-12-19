@@ -1,0 +1,82 @@
+# Ledger
+
+Append-only. Add new entries at the bottom and never change old ones.
+
+Format:
+
+    ## YYYY-MM-DD HH:MM +ZZZZ | Who asked
+    - **Request:** what was asked
+    - **Action:** what was done
+    - **Why:** the reason
+
+---
+
+## 2026-12-20 02:41 +0500 | Adeel
+- **Request:** Clone the teamtracker repo and use it as the project repo, with the madeelch1 account only.
+- **Action:** Cloned into the local working folder and confirmed admin rights. Logged after the fact, when this ledger was created.
+- **Why:** This is the repo for the hackathon project.
+
+## 2026-12-20 02:41 +0500 | Adeel
+- **Request:** Set up the repo with agent instructions, memory files and an append-only ledger, and remember the team.
+- **Action:** Created CLAUDE.md, memory/, LEDGER.md, .gitignore and .gitattributes. Kept email addresses in a local file that git ignores.
+- **Why:** Shared context and a record of what happened, when and why. The repo is public, so emails stay out of it.
+
+## 2026-12-20 02:41 +0500 | Adeel
+- **Request:** Work through the submission one question at a time, starting with the problem statement and solution. Technology stack and diagram come later.
+- **Action:** Started the problem statement discussion.
+- **Why:** To agree the MVP scope before building.
+
+## 2026-12-20 02:58 +0500 | Adeel
+- **Request:** Gave the problem statement, the solution idea and the complete scope for now, and asked for more questions.
+- **Action:** Recorded the problem, users, MVP scope, assumption and open questions in memory/project.md.
+- **Why:** To fix the MVP scope before writing the submission text and choosing technology.
+
+## 2026-12-20 03:01 +0500 | Adeel
+- **Request:** Named the main problems for owners: constant phone calls, wasted time and fuel misuse.
+- **Action:** Added them to the problem section in memory/project.md and closed that open question.
+- **Why:** The problem statement needs to say what the lack of visibility costs the owner.
+
+## 2026-12-20 03:09 +0500 | Adeel
+- **Request:** Chose a website for the owner and an APK for riders, on Vercel and TiDB, with Resend if login is built. Asked for ideas on rider registration, stack and map API, and for a PRD. No implementation yet.
+- **Action:** Researched the options and wrote docs/PRD.md as a draft. Recorded the decisions in memory/project.md. No app code written.
+- **Why:** To finalise scope, tools and workflows before any building starts.
+
+## 2026-12-20 03:19 +0500 | Adeel
+- **Request:** Confirm that a React app can track in the background, keep the rider app very simple, use the maloomat.pk domain, and register riders with a team code plus a unique rider code. Journey data goes to TiDB.
+- **Action:** Checked the Android and Expo documentation and the domain's public DNS. Updated docs/PRD.md and memory/project.md. Changed nothing on the domain.
+- **Why:** Background tracking is the main technical risk, and the registration method is now decided.
+
+## 2026-12-20 03:22 +0500 | Adeel
+- **Request:** Use a Start duty / End duty button to control tracking.
+- **Action:** Marked it as agreed in docs/PRD.md and memory/project.md.
+- **Why:** It is simple for riders and keeps their location private when they are off duty.
+
+## 2026-12-20 03:23 +0500 | Adeel
+- **Request:** Sync about every 30 seconds. With no internet, the phone must keep everything locally and sync when the connection returns, even the next day.
+- **Action:** Marked both as agreed in docs/PRD.md, added an offline behaviour section, and updated memory/project.md.
+- **Why:** Riders lose signal on the road, and the journey record must not be lost.
+
+## 2026-12-20 03:28 +0500 | Adeel
+- **Request:** Drop email login for judges. Suggested an open page such as maloomat.pk/judges that shows the dashboard, and asked for thoughts.
+- **Action:** Added the open page to docs/PRD.md as agreed. Added read-only access, made-up data and the /demo address as proposals.
+- **Why:** The judges' emails are not known. The page is public, so it must not show real riders.
+
+## 2026-12-20 03:35 +0500 | Adeel
+- **Request:** Make the dashboard fully public at /demo for the hackathon, showing riders' live locations under code names.
+- **Action:** Marked it as agreed in docs/PRD.md and memory/project.md. This replaces the made-up data proposal in the previous entry. Added a consent and home address risk.
+- **Why:** The project is a throwaway for the hackathon. Public access will be removed if it becomes a production app.
+
+## 2026-12-20 03:38 +0500 | Adeel
+- **Request:** Protect rider management with one admin password for the hackathon. In production, each person would set up their own team, but leave that for now.
+- **Action:** Updated docs/PRD.md and memory/project.md. Moved owner accounts and Resend to production.
+- **Why:** It is the quickest safe option for a single team.
+
+## 2026-12-20 03:43 +0500 | Adeel
+- **Request:** Show the distance travelled for each trip.
+- **Action:** Marked it as agreed in docs/PRD.md and added it to the scope in memory/project.md.
+- **Why:** Owners can compare distance with fuel claims.
+
+## 2026-12-20 03:50 +0500 | Adeel
+- **Request:** Show the exact scope and workflows before building, explain access needs and how the APK will be made, and update the repo so the whole team has the same files. Gave 12 to 18 hours and the list of deliverables. UI look comes next.
+- **Action:** Added docs/WORKFLOWS.md and docs/ARCHITECTURE.md, rewrote README.md, updated the PRD, memory and CLAUDE.md, then committed and pushed to main. Checked the build machine. No app code written and nothing installed.
+- **Why:** Everyone, including anyone who wants to build it themselves, needs the same scope.

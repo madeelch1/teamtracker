@@ -1,0 +1,32 @@
+# Team Tracker: instructions for agents
+
+Team Tracker is a hackathon project to track a team on the road using mobile GPS.
+These rules apply to every agent and person working in this repo.
+
+## At the start of a session
+1. Read `memory/MEMORY.md` and the files it links that matter to the task.
+2. Read `docs/PRD.md`, `docs/WORKFLOWS.md` and `docs/ARCHITECTURE.md` before planning or building.
+3. Read the latest entries in `LEDGER.md`.
+
+## Ledger
+- `LEDGER.md` is the append-only log of what happened, when and why.
+- Log every request anyone makes of an agent in this repo, with what was done.
+- Add new entries at the bottom, using the format at the top of the file.
+- Never edit, reorder or delete an entry. To correct one, append a new entry that refers to it.
+
+## Memory
+- Anything worth remembering goes in `memory/`, one topic per file, indexed in `memory/MEMORY.md`.
+- Update the existing file when a fact changes, and log the change in the ledger.
+- Record decisions only once the team has made them. List anything unsettled as open.
+
+## Privacy and security
+- This repo is public. Never commit API keys, passwords, tokens or real location data.
+- Contact details such as email addresses go in `memory/private/`, which git ignores.
+- The same applies to ledger entries: leave out secrets and personal details.
+
+## Git
+- Use the `madeelch1` GitHub account when working on Adeel's machine.
+- Commit or push only when asked.
+
+## Scope
+- Build for the hackathon MVP. Do not add features the team has not agreed.

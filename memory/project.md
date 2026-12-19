@@ -1,0 +1,69 @@
+# Project
+
+- **Name:** Team Tracker
+- **Context:** hackathon project for a cohort
+- **Scope:** MVP / hackathon
+
+## Submission sections
+
+| Section | Status |
+|---|---|
+| Project name / problem statement | Draft in docs/PRD.md |
+| Problem solution | Draft in docs/PRD.md |
+| Technology stack used | Proposed in docs/PRD.md |
+| High-level diagram | Draft in docs/ARCHITECTURE.md |
+
+## Problem (from Adeel)
+
+In Pakistan and other developing countries, people hire private drivers or teams of
+bike riders and usually do not know where they are during the job. Trackers in cars
+are not commonly used.
+
+What this costs the owner today:
+
+- **Constant phone calls** to ask where the driver or rider is
+- **Wasted time** during work hours
+- **Fuel misuse**
+
+## Users
+
+- **Owner:** hires the drivers or riders and wants to know where they are.
+- **Driver / rider:** installs the app and uses it on the job, as a requirement of the work.
+
+## Agreed MVP scope
+
+1. Android app for drivers and riders, since Android is the common phone.
+2. The app runs in the background and syncs location to the application server at a set interval.
+3. The owner can see where each driver or rider is.
+4. The owner can see the journey path on a map.
+5. The owner can see how long the trip from point A to point B took.
+6. The owner can see how much time was spent at each place.
+7. The owner can see the estimated distance of each trip.
+
+## Assumptions
+
+- The driver or rider installs the app and keeps it running in the background.
+
+## Decisions
+
+- The owner uses a website. The Android app is only for riders and drivers.
+- One app, with no separate owner login inside it. The owner shares it as an APK file.
+- Website hosted on Vercel, with TiDB as the database.
+- Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
+- Journey data is stored in TiDB.
+- Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.
+- Tracking runs only between Start duty and End duty, tapped by the rider.
+- Location is synced about every 30 seconds.
+- With no internet, the phone stores everything and syncs when the connection returns, even the next day.
+- The dashboard is public at /demo with no login, showing live riders under code names. This is for the hackathon only and must be removed before any production version.
+- The rider app must be very simple and not annoying to use.
+- About 12 to 18 hours in total. Everything is built with AI, in Adeel's session.
+- Deliverables: PRD, architecture diagram, repo link, recorded demo video, live working application.
+- Start on Vercel's own address. Use maloomat.pk later.
+- Build the APK locally on Adeel's Windows machine. Install tools on D:, because C: is nearly full.
+- Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
+- Production, later: each owner signs up and sets up their own team. Resend would send login emails.
+- Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.
+- **No implementation until the UI look, PRD and workflows are approved.**
+
+Recommendations awaiting approval, and all open questions, are in docs/PRD.md.

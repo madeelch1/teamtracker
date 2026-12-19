@@ -1,0 +1,7 @@
+# Private notes (contact details etc.), never committed: this repo is public
+memory/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
