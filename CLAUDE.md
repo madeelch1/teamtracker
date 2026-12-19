@@ -37,3 +37,4 @@ These rules apply to every agent and person working in this repo.
 
 ## Scope
 - Build for the hackathon MVP. Do not add features the team has not agreed.
+- Put later work in `BACKLOG.md`. Do not start a backlog item until Adeel says so.

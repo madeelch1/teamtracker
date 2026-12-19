@@ -41,7 +41,7 @@ The app shows routes and distance. It does not measure fuel.
 | 13 | The page is at `/demo` and shows live riders under code names. Hackathon only, to be removed before any production version. | Agreed |
 | 14 | Visitors to `/demo` can view but not add, change or delete | Agreed |
 | 15 | One team for the hackathon | Agreed, may change with 16 |
-| 16 | Owners sign in with Google, each with their own team and private dashboard | Agreed. Whether it comes before or after the hackathon is open. |
+| 16 | Owners sign in with Google, each with their own team and private dashboard | Backlog. To be discussed after the end-to-end test. |
 | 17 | An owner's riders are all in one region, so the map opens on that owner's riders | Agreed |
 
 **Later, for production:** each owner signs up and sets up their own team, with a private dashboard. Resend would send the login emails.

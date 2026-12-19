@@ -77,7 +77,7 @@ What this costs the owner today:
 - Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
 - UI look: clean and light, approved with the mock screens.
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
-- Agreed on 2026-12-20: owners sign in with Google (Gmail), each with their own team. Open: in the hackathon version or after it. Resend would then not be needed for login.
+- Agreed on 2026-12-20: owners sign in with Google (Gmail), each with their own team. In BACKLOG.md, to be discussed after the end-to-end test. Resend would then not be needed for login.
 - Each owner's riders stay in one region.
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.
 - Adeel said to start the work on 2026-12-20, after seeing the scope and workflows.

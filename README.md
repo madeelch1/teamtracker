@@ -39,6 +39,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 | [Database](docs/DATABASE.md) | The five tables, what is stored and what is not, SchemaSpy |
 | [External services](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, its cost, and who calls it |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
+| [Backlog](BACKLOG.md) | What comes next, what is for later |
 | [Ledger](LEDGER.md) | What was asked, done and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI agents working here |
 

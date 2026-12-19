@@ -155,3 +155,8 @@ Format:
 - **Request:** Assume each owner's riders are always in one region. Add Google (Gmail) sign-in so there can be several owners.
 - **Action:** Recorded both in docs/PRD.md and memory/project.md. Not built yet. Suggested doing the ride test first.
 - **Why:** Several owners need separate teams and easy sign-in. It needs a Google sign-in key that Adeel must create.
+
+## 2026-12-20 04:56 +0500 | Adeel
+- **Request:** Test end to end first, discuss Google sign-in afterwards, and create a backlog file.
+- **Action:** Created BACKLOG.md with Google sign-in as item 1, and linked it from README.md, CLAUDE.md and memory.
+- **Why:** The core tracking must be proven on a real phone before new features.
