@@ -5,7 +5,7 @@ These rules apply to every agent and person working in this repo.
 
 ## At the start of a session
 1. Read `memory/MEMORY.md` and the files it links that matter to the task.
-2. Read `docs/PRD.md`, `docs/WORKFLOWS.md` and `docs/ARCHITECTURE.md` before planning or building.
+2. Read `DESIGN.md`, `docs/PRD.md`, `docs/WORKFLOWS.md` and `docs/ARCHITECTURE.md` before planning or building.
 3. Read the latest entries in `LEDGER.md`.
 
 ## Ledger
@@ -27,7 +27,7 @@ These rules apply to every agent and person working in this repo.
 ## Building
 - Test-driven development: write a failing test, run it and see it fail, then write the code to pass it.
 - Never start an APK build or a Vercel deploy to look for errors. Follow the build budget in `docs/SETUP.md`.
-- The APK is built by GitHub Actions only. Do not install anything on Adeel's PC without asking.
+- The APK is built by GitHub Actions only. On Adeel's PC, install no programs and keep libraries and caches inside the project folder.
 - When you build or change something, update `docs/SETUP.md` and `README.md` in the same commit.
 
 ## Git

@@ -5,3 +5,7 @@ memory/private/
 .env
 .env.*
 !.env.example
+
+# Downloaded design tools and caches
+.tools/
+node_modules/

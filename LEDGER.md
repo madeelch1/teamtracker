@@ -90,3 +90,8 @@ Format:
 - **Request:** Start the work, with tests written before the code.
 - **Action:** Wrote the tests, saw them fail, then wrote the server logic (web/core) and phone logic (mobile/core). All 49 tests pass. No APK build, no Vercel deploy and nothing installed.
 - **Why:** Trips, stops, codes and offline sync are the parts most likely to go wrong, and they can be proven without using build credits.
+
+## 2026-12-20 04:05 +0500 | Adeel
+- **Request:** Work only inside the project folder, and show the mock screens and workflows before building more.
+- **Action:** Added DESIGN.md and docs/mockups with every screen and the four workflows, using the UI UX Pro Max skill as the starting point. No builds used.
+- **Why:** To agree the look before writing the screens.
