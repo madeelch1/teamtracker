@@ -1,6 +1,6 @@
 # Team Tracker: product requirements (draft)
 
-**Status:** draft for discussion. Implementation has not started and must not start until the team approves this document.
+**Status:** scope, workflows and screens approved by Adeel on 2026-12-20. Being built.
 
 Each item is marked **Agreed** (Adeel said so) or **Proposed** (a recommendation awaiting approval).
 

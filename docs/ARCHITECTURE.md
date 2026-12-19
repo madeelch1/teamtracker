@@ -1,6 +1,6 @@
 # Architecture
 
-Status: for approval.
+Live site: https://teamtracker-eosin.vercel.app
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ flowchart LR
 | Website | `GET /api/riders/:id/journey?date=` | Path, trips, stops, distance |
 | Website | `/api/admin/*` | Add rider, new code, remove. Needs the admin password. |
 
-## Repo layout (planned)
+## Repo layout
 
 ```
 web/      Next.js website and API

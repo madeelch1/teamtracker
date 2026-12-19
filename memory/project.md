@@ -50,7 +50,9 @@ What this costs the owner today:
 - One app, with no separate owner login inside it. The owner shares it as an APK file.
 - Website hosted on Vercel, with TiDB as the database.
 - TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Database `teamtracker` has all five tables and the team Karachi Riders. The team code is in the `teams` table, not in this repo. Put Vercel functions in Singapore too.
-- Vercel project not created yet. The website is ready. Waiting for Adeel to enter the three secrets.
+- Live site: https://teamtracker-eosin.vercel.app. Vercel project `teamtracker`, root directory `web`.
+- Secrets were made by scripts/make-secrets.ps1. Adeel's copy, with the admin password, is in `.env` on Adeel's PC.
+- Background tracking has not been tested on a real phone yet. The ride test steps are in docs/SETUP.md.
 - Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
 - Journey data is stored in TiDB.
 - Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.
@@ -73,7 +75,7 @@ What this costs the owner today:
 - Build the APK on GitHub Actions only. Do not install programs on Adeel's PC. Work, libraries and caches stay inside the project folder.
 - Test-driven development: failing test first, then code.
 - Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
-- UI look: clean and light, as a working choice. Adeel has not confirmed it.
+- UI look: clean and light, approved with the mock screens.
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
 - Production, later: each owner signs up and sets up their own team. Resend would send login emails.
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.

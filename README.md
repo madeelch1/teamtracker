@@ -2,7 +2,9 @@
 
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone. A hackathon project.
 
-**Status:** building. See the progress table below.
+**Live site:** https://teamtracker-eosin.vercel.app
+
+**Status:** website live, Android app ready for its first ride test. See the progress table below.
 
 ## How it works
 
@@ -20,9 +22,9 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Mock screens and design rules | Approved |
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, admin | Done, tested |
-| Website: `/demo`, `/admin`, `/get-app` | Built and checked locally with made-up riders. Not online yet. |
-| Android app screens and background tracking | Not started |
-| APK build on GitHub | Not started |
+| Website: `/demo`, `/admin`, `/get-app` | Live |
+| Android app screens and background tracking | Built. Not yet tested on a phone. |
+| APK build on GitHub | See [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
 
 ## Documents
@@ -52,7 +54,9 @@ Read the PRD, Workflows, Architecture, then Setup. If you use an AI agent, point
 | `web/core/` | Server logic and its tests |
 | `web/db/` | Tables, SQL and database tests |
 | `.github/workflows/` | Jobs started by hand on GitHub |
+| `mobile/src/` | Rider app screens and tracking |
 | `mobile/core/` | Phone logic and its tests |
+| `scripts/` | Helper for the Vercel secrets |
 | `docs/` | PRD, workflows, architecture, setup |
 | `memory/` | Decisions and team, for people and agents |
 | `LEDGER.md` | Append-only log |

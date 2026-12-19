@@ -1,6 +1,6 @@
 # Setup and build guide
 
-For anyone who wants to run or rebuild the project. Steps marked *(not built yet)* describe the plan and will be filled in as each part is finished.
+For anyone who wants to run or rebuild the project. The live site is https://teamtracker-eosin.vercel.app.
 
 ## What you need
 
@@ -45,16 +45,38 @@ Each person enters their own. Never commit them, put them in the ledger or paste
 3. Add your team, with your own 6-character code: `INSERT INTO teams (id, name, code) VALUES (1, 'Your team name', 'YOURCODE');` Use letters and digits, without I, O, 0 and 1.
 4. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
 
-## Website *(built, not online yet)*
+## Website
 
 1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed.
 2. Add the three secrets. On Windows, copy the `mysql://` connection string from TiDB and run `powershell -ExecutionPolicy Bypass -File scripts/make-secrets.ps1`. It copies all three, ready to paste into the first **Key** box, and saves them in `.env`, which git ignores.
 3. Deploy.
 
-## Android app *(not built yet)*
+## Android app
+
+Check it on your computer first. This uses no build minutes:
+
+```bash
+cd mobile
+npm ci
+npm test
+npm run typecheck
+npm run bundle
+```
+
+Then build the APK:
 
 1. In GitHub, open **Actions**, choose **Build APK** and click **Run workflow**.
-2. Download the APK from **Releases** and install it on the phone.
+2. Enter your website address and the reason for the build.
+3. The APK appears in **Releases**, and `/get-app` always links to the newest one. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
+
+Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+
+## Ride test
+
+1. On `/admin`, add a rider and send yourself the message.
+2. Install the app, enter the codes and tap **Start duty**.
+3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes. Turn mobile data off for part of the way.
+4. Tap **End duty** and compare `/demo` with what really happened.
 
 ## Build budget
 

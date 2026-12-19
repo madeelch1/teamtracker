@@ -1,6 +1,6 @@
 # Workflows
 
-Status: for approval. Nothing is built until Adeel approves this. Scope and reasons are in [PRD.md](PRD.md).
+Approved by Adeel on 2026-12-20. Scope and reasons are in [PRD.md](PRD.md).
 
 ## Screens
 

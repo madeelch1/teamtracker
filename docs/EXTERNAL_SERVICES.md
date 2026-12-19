@@ -8,7 +8,7 @@ Every outside service the project uses, for reviewers. Checked on 2026-12-20. Up
 |---|---|---|---|---|---|
 | OpenFreeMap | `https://tiles.openfreemap.org` | Viewer's browser | Street map | None | Free, no limit on map views or requests. No uptime guarantee. |
 | TiDB Cloud Starter | Host in the `DATABASE_URL` secret | Our server only | Stores riders, shifts and location points | Adeel's account | Free quota per instance: 5 GiB row storage, 50 million request units a month |
-| Vercel | The project's `*.vercel.app` address | Rider app, viewer's browser | Runs the website and our API | Adeel's account | Free plan includes 1,000,000 function calls a month |
+| Vercel | `https://teamtracker-eosin.vercel.app` | Rider app, viewer's browser | Runs the website and our API | Adeel's account | Free plan includes 1,000,000 function calls a month |
 | GitHub Releases | `https://github.com/madeelch1/teamtracker/releases` | Rider's phone, once | APK download | None to download | Free |
 
 ### Map URLs in detail
@@ -29,7 +29,7 @@ All map requests go to one host, with no API key:
 - **Karachi:** tiles for Saddar, Clifton, Gulshan-e-Iqbal, Korangi and North Nazimabad were checked and contain named roads.
 - **What the map service can see:** the viewer's IP address and which area they look at. Riders' locations are drawn in the browser and are not sent to it.
 
-### Our own API (planned)
+### Our own API
 
 | Method and path | Called by | Protection |
 |---|---|---|
