@@ -1,29 +1,47 @@
 import { StyleSheet } from 'react-native'
 
 export const color = {
-  ink: '#14211B', muted: '#55635B', line: '#DCE3DE', white: '#FFFFFF',
-  green: '#0B7A43', amber: '#A34A00', red: '#B42318', field: '#8A978F',
+  ink: '#101A15', muted: '#5A6861', line: '#E1E7E3', soft: '#F4F7F5', white: '#FFFFFF', field: '#AEBBB4',
+  green: '#0B7A43', deep: '#0A3D29', mint: '#E3F3EA', warn: '#8A4B00', red: '#B42318',
 }
 
+/** The whole screen shows the state: white off duty, deep green on duty, light green on a break. */
+export const looks = {
+  off: { back: color.white, text: color.ink, quiet: color.muted, line: color.line, chip: color.soft, bar: 'dark-content' },
+  work: { back: color.deep, text: color.white, quiet: '#BFDACD', line: '#2A6B4F', chip: '#1B5A40', bar: 'light-content' },
+  break: { back: color.mint, text: color.deep, quiet: '#35604B', line: '#B9DCC8', chip: '#C6E6D4', bar: 'dark-content' },
+} as const
+export type Look = (typeof looks)[keyof typeof looks]
+
 export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.white },
+  screen: { flex: 1 },
   page: { flexGrow: 1, padding: 24, gap: 18 },
-  title: { fontSize: 26, color: color.ink, marginTop: 8 },
+  title: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5, color: color.ink, marginTop: 8 },
   text: { fontSize: 16, lineHeight: 23, color: color.ink },
   small: { fontSize: 14, lineHeight: 20, color: color.muted },
   label: { fontSize: 14, color: color.muted, marginBottom: 4 },
-  field: { borderWidth: 1, borderColor: color.field, borderRadius: 6, paddingHorizontal: 14, minHeight: 52, fontSize: 20, letterSpacing: 2, color: color.ink },
-  problem: { fontSize: 15, lineHeight: 21, color: color.amber, textAlign: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 14, borderBottomWidth: 1, borderColor: color.line },
-  team: { fontSize: 17, fontWeight: '700', color: color.ink, flexShrink: 1 },
-  code: { fontSize: 17, fontWeight: '500', letterSpacing: 1.5, color: color.ink },
+  field: { borderWidth: 1, borderColor: color.field, borderRadius: 12, paddingHorizontal: 16, minHeight: 54, fontSize: 20, letterSpacing: 2, color: color.ink },
+  problem: { fontSize: 15, lineHeight: 21, color: color.warn, textAlign: 'center' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
+  team: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
+  code: { fontSize: 16, fontWeight: '500', letterSpacing: 1.5 },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  clock: { fontSize: 76, fontWeight: '300', color: color.ink, fontVariant: ['tabular-nums'] },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 2 },
-  pill: { alignSelf: 'center', minWidth: 148, minHeight: 50, borderRadius: 25, paddingHorizontal: 26, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  pillText: { fontSize: 17, fontWeight: '500' },
-  check: { width: 26, height: 26, borderRadius: 6, borderWidth: 1.5, borderColor: color.field, alignItems: 'center', justifyContent: 'center' },
+  chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
+  chipText: { fontSize: 14, fontWeight: '600' },
+  clock: { fontSize: 88, fontWeight: '200', letterSpacing: -3, fontVariant: ['tabular-nums'] },
+  stats: { flexDirection: 'row' },
+  stat: { flex: 1, alignItems: 'center' },
+  statValue: { fontSize: 18, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  statLabel: { fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 12 },
+  button: { flex: 1, minHeight: 52, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  buttonText: { fontSize: 17, fontWeight: '600' },
+  footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  footText: { fontSize: 13, flexShrink: 1 },
+  link: { minHeight: 48, justifyContent: 'center' },
+  check: { width: 26, height: 26, borderRadius: 7, borderWidth: 1.5, borderColor: color.field, alignItems: 'center', justifyContent: 'center' },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
-  link: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  notice: { backgroundColor: '#FFF4E0', borderRadius: 14, padding: 14, gap: 4 },
+  day: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 34 },
+  bar: { height: 10, borderRadius: 5, backgroundColor: color.green },
 })

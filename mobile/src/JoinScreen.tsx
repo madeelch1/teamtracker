@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { join } from './phone.ts'
-import { Pill } from './Pill.tsx'
+import { Button } from './Button.tsx'
 import { color, styles } from './theme.ts'
 
 export function JoinScreen({ replaced, onJoined }: { replaced: boolean; onJoined: () => void }) {
@@ -32,7 +32,7 @@ export function JoinScreen({ replaced, onJoined }: { replaced: boolean; onJoined
         <TextInput style={styles.field} accessibilityLabel="Rider code" value={riderCode} onChangeText={setRiderCode} keyboardType="number-pad" autoComplete="off" maxLength={9} />
       </View>
       <Text style={styles.small}>
-        Your location is recorded only while you are on duty. For this hackathon the map is public and shows your code name.
+        Your location is recorded only while you are on duty, never during a break. Your team owner sees it, and can share it. A demo team may be shown publicly.
       </Text>
       <Pressable style={styles.checkRow} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)}>
         <View style={[styles.check, agreed && { backgroundColor: color.green, borderColor: color.green }]}>
@@ -42,7 +42,9 @@ export function JoinScreen({ replaced, onJoined }: { replaced: boolean; onJoined
       </Pressable>
       <View style={{ flex: 1 }} />
       {problem && <Text style={styles.problem} accessibilityLiveRegion="polite">{problem}</Text>}
-      <Pill label={busy ? 'Joining…' : 'Join'} disabled={busy || !agreed || !teamCode.trim() || !riderCode.trim()} onPress={send} />
+      <View style={styles.actions}>
+        <Button label={busy ? 'Joining…' : 'Join'} disabled={busy || !agreed || !teamCode.trim() || !riderCode.trim()} onPress={send} />
+      </View>
     </ScrollView>
   )
 }
