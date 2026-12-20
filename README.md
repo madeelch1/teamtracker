@@ -2,6 +2,10 @@
 
 # Team Tracker
 
+### Pak Aspire, Cohort 12 Hackathon
+
+**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.0)
+
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
 This project was created in the hackathon of **Pak Aspire, Cohort 12**.
@@ -58,7 +62,7 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 
 | Document | What it covers |
 |---|---|
-| [PRD](docs/PRD.md) | Problem, solution, scope, full technology stack, risks, progress, roadmap |
+| [PRD](docs/PRD.md), also as a [PDF](docs/Team-Tracker-PRD.pdf) | Problem, solution, scope, full technology stack, risks, progress, roadmap |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
 | [Mock screens](docs/mockups/v2.html) and the [demo page mock](docs/mockups/demo.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
@@ -85,7 +89,7 @@ Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a work
 | `.github/workflows/` | Jobs started by hand on GitHub |
 | `mobile/src/` | Rider app screens and tracking |
 | `mobile/core/` | Phone logic and its tests |
-| `scripts/` | Helper for the Vercel secrets |
+| `scripts/` | Helpers for the Vercel secrets and the PRD as a PDF |
 | `docs/` | PRD, workflows, architecture, setup |
 | `memory/` | Decisions and team, for people and agents |
 | `LEDGER.md` | Append-only log |

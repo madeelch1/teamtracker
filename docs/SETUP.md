@@ -96,3 +96,13 @@ Vercel and GitHub build minutes are limited, so:
 - Vercel deploys only from `main`, and only when files in `web/` change.
 - Group changes into one build. Do not use a build to find errors that a test could find.
 - Log every APK build and production deploy in the ledger with its reason.
+
+## PRD as a PDF
+
+[Team-Tracker-PRD.pdf](Team-Tracker-PRD.pdf) is made from [PRD.md](PRD.md). After changing the PRD, change its document version, the version next to the download link in the README, and run:
+
+```bash
+python scripts/make-prd-pdf.py
+```
+
+It needs Python, the GitHub CLI, and Chrome or Edge. Commit the PRD and the PDF together.

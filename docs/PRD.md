@@ -2,7 +2,9 @@
 
 This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 
-**Status on 2026-12-20:** version 2 is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test and the demo video are still to be done.
+**Document version:** 1.0, 20 December 2026
+
+**Status:** version 2 of the application is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test and the demo video are still to be done.
 
 | | |
 |---|---|
@@ -40,7 +42,7 @@ The app shows routes and distance. It does not measure fuel. It can estimate the
 
 ## 3. Scope
 
-Everything below was agreed by Adeel and is built. Items marked * still need the moving ride test on a real phone.
+Everything below was agreed by Adeel and is built. Items marked * still need the full ride test on a real phone.
 
 | # | Feature |
 |---|---|
@@ -110,7 +112,7 @@ Every technology in the project. Versions are the exact ones installed on 2026-1
 
 ### Website and API
 
-| Technology | Version | Used for | Licence |
+| Technology | Version | Used for | License |
 |---|---|---|---|
 | Next.js (App Router) | 16.5.3 | Website pages and API in one project | MIT |
 | React and React DOM | 19.3.1 | Screens | MIT |
@@ -120,7 +122,7 @@ Every technology in the project. Versions are the exact ones installed on 2026-1
 
 ### Android app
 
-| Technology | Version | Used for | Licence |
+| Technology | Version | Used for | License |
 |---|---|---|---|
 | React Native | 0.88.2 | Android app from TypeScript code | MIT |
 | React | 19.3.0 | Screens | MIT |
@@ -171,7 +173,7 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 | Technology | Version | Used for |
 |---|---|---|
 | Node.js | 24 | Runs the tests, tools and builds |
-| Node.js test runner | Part of Node.js | 187 automatic tests, written before the code |
+| Node.js test runner | Part of Node.js | 187 automatic tests |
 | TypeScript compiler | 7.1.2 website, 6.0.3 app | Finds type errors |
 | npm | Comes with Node.js | Installs libraries |
 | GitHub Actions | Ubuntu machines | Builds the APK and checks the database, started by hand |
@@ -184,7 +186,7 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 
 | Tool | Used for |
 |---|---|
-| Claude Code (Anthropic) | Wrote the code, tests and documents, directed by Adeel |
+| Claude Code (Anthropic) | Wrote most of the code, tests and documents, directed by Adeel |
 | UI UX Pro Max skill | Starting point for the design rules |
 | Excalidraw | Architecture diagrams |
 | Mermaid | Smaller diagrams in the documents |
@@ -223,6 +225,16 @@ The UI UX Pro Max skill gave the starting point. The awesome-design-md collectio
 
 ## 8. Architecture and workflows
 
+Three diagrams follow: how the parts work together, how a GPS point reaches the map, and who can use the API.
+
+Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
+
+Key facts:
+
+- Android lets an app that starts location tracking while open carry on in the background, as long as a notification stays visible. Expo supports this without asking for the stricter "allow all the time" permission.
+- If the rider closes the app from recent apps or force-stops it, tracking may stop, depending on the phone brand.
+- Every point has its own ID and keeps the time it was recorded, so late or repeated uploads stay correct.
+
 ### How the parts work together
 
 ![High-level component diagram](diagrams/1-components.png)
@@ -234,14 +246,6 @@ The UI UX Pro Max skill gave the starting point. The awesome-design-md collectio
 ### Who can use the API
 
 ![What each caller needs and what it can reach](diagrams/3-api-access.png)
-
-Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
-
-Key facts behind them:
-
-- Android lets an app that starts location tracking while open carry on in the background, as long as a notification stays visible. Expo supports this without asking for the stricter "allow all the time" permission.
-- If the rider closes the app from recent apps or force-stops it, tracking may stop, depending on the phone brand.
-- Every point has its own ID and keeps the time it was recorded, so late or repeated uploads stay correct.
 
 ## 9. Data
 

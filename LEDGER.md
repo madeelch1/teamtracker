@@ -260,3 +260,8 @@ Format:
 - **Request:** Confirmed access on GitHub, so that the branch rule could be created.
 - **Action:** The rule Protect main is active. Nobody can delete or force-push main, and normal pushes still work. This completes the entry above. No build or deploy.
 - **Why:** The history of the project cannot be lost by mistake.
+
+## 2026-12-20 19:37 +0500 | Adeel
+- **Request:** Make the PRD a PDF with the logo, team members and document version, downloadable from the main GitHub page, and make Cohort 12 visible. Show it, so that changes can be named.
+- **Action:** Added docs/Team-Tracker-PRD.pdf, version 1.0, with a cover page, and scripts/make-prd-pdf.py, which makes it from PRD.md. Put Pak Aspire, Cohort 12 and the download link at the top of the README, and added the cohort to the description of the repo. Waiting for Adeel's changes. No build or deploy.
+- **Why:** The PRD is a deliverable, and anyone should be able to download it.
