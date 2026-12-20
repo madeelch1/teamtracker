@@ -205,3 +205,8 @@ Format:
 - **Request:** Show all rides on /demo, with more users. Team members Taiwo, Daniyal and Ali may be shown. Say that some rides are public on /demo for the next 30 days, as the application is in beta.
 - **Action:** /demo opens on all rides of every public team, newest 60, with a list and a map. Owners turn their team on or off. New teams stay private, because people who signed up were told so. Added a beta notice on the sign-in, demo and privacy pages. The demo stops by itself after 18 January 2027. Production deploy 8 started by this push.
 - **Why:** Judges should see real use. Publishing every owner's rides without their choice would break what they were told.
+
+## 2026-12-20 16:07 +0500 | Adeel
+- **Request:** The list on /demo repeats the same riders and would scroll without end with many rides. Show a mock first, with many riders and rides, sorted properly by date and time, and wait for approval.
+- **Action:** Added a clickable mock, docs/mockups/demo.html, with 24 made-up riders and 232 rides. One row per rider or per day, periods, search and pages. The site has not changed. Waiting for approval.
+- **Why:** The demo must stay readable as riders are added.
