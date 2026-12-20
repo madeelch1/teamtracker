@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fuelCost, idlePercent, isValidFuel, summaryFilename, summaryToCsv } from './summaryExport.ts'
+import { fuelCost, fuelFrom, isValidFuel, readFuelInputs, stoppedPercent, summaryFilename, summaryToCsv } from './summaryExport.ts'
 
 test('fuelCost calculates cost from distance, price per litre, and km per litre', () => {
   assert.equal(fuelCost(0, 280, 40), 0)
@@ -20,19 +20,18 @@ test('fuelCost returns null for zero, negative, non-finite, or overflowing input
   assert.ok(Object.is(fuelCost(-0, 280, 40), 0))
 })
 
-test('idlePercent computes rounded integer percentage and handles zero-time edge case', () => {
-  assert.equal(idlePercent(0, 0), null)
-  assert.equal(idlePercent(3_600_000, 0), 0)
-  assert.equal(idlePercent(0, 3_600_000), 100)
-  assert.equal(idlePercent(3_000_000, 1_000_000), 25)
-  assert.equal(idlePercent(2_000_000, 1_000_000), 33)
-  assert.equal(idlePercent(1_000_000, 2_000_000), 67)
-  assert.equal(idlePercent(-1, 1000), null)
+test('stoppedPercent computes rounded integer percentage and handles zero-time edge case', () => {
+  assert.equal(stoppedPercent(0, 0), null)
+  assert.equal(stoppedPercent(3_600_000, 0), 0)
+  assert.equal(stoppedPercent(0, 3_600_000), 100)
+  assert.equal(stoppedPercent(3_000_000, 1_000_000), 25)
+  assert.equal(stoppedPercent(2_000_000, 1_000_000), 33)
+  assert.equal(stoppedPercent(1_000_000, 2_000_000), 67)
+  assert.equal(stoppedPercent(-1, 1000), null)
 })
 
 test('summaryToCsv formats header, riders, and team total without fuel settings', () => {
   const csv = summaryToCsv({
-    period: 'week',
     riders: [
       {
         name: 'Ali',
@@ -70,7 +69,7 @@ test('summaryToCsv formats header, riders, and team total without fuel settings'
   assert.ok(csv.startsWith('\uFEFF'), 'includes UTF-8 BOM')
   const lines = csv.slice(1).split('\r\n')
   assert.deepEqual(lines, [
-    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Idle %,Breaks',
+    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Stopped %,Breaks',
     'Ali,On duty,5:00,2,2:30,42.5,3:00,4,1:00,25%,0:30',
     'Bilal,Off duty,0:00,0,,0.0,0:00,0,0:00,,0:00',
     'Team Total,,5:00,,,42.5,3:00,4,1:00,25%,0:30',
@@ -79,7 +78,6 @@ test('summaryToCsv formats header, riders, and team total without fuel settings'
 
 test('summaryToCsv includes Est. Fuel column when fuel settings are configured', () => {
   const csv = summaryToCsv({
-    period: 'today',
     riders: [
       {
         name: 'Sana',
@@ -106,7 +104,7 @@ test('summaryToCsv includes Est. Fuel column when fuel settings are configured',
 
   const lines = csv.slice(1).split('\r\n')
   assert.deepEqual(lines, [
-    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Idle %,Breaks,Est. Fuel',
+    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Stopped %,Breaks,Est. Fuel',
     'Sana,On a break,1:00,1,1:00,20.0,0:45,2,0:15,25%,0:10,140.00',
     'Team Total,,1:00,,,20.0,0:45,2,0:15,25%,0:10,140.00',
   ])
@@ -114,7 +112,6 @@ test('summaryToCsv includes Est. Fuel column when fuel settings are configured',
 
 test('summaryToCsv keeps Est. Fuel column aligned when a row has negative distance', () => {
   const csv = summaryToCsv({
-    period: 'today',
     riders: [
       {
         name: 'BadGPS',
@@ -141,7 +138,7 @@ test('summaryToCsv keeps Est. Fuel column aligned when a row has negative distan
 
   const lines = csv.slice(1).split('\r\n')
   assert.deepEqual(lines, [
-    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Idle %,Breaks,Est. Fuel',
+    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Stopped %,Breaks,Est. Fuel',
     "BadGPS,No signal,1:00,1,1:00,'-0.1,0:00,0,0:00,,0:00,",
     'Team Total,,1:00,,,0.0,0:00,0,0:00,,0:00,0.00',
   ])
@@ -160,21 +157,19 @@ test('isValidFuel validates finite positive fuel configuration', () => {
 
 test('summaryToCsv handles empty riders list', () => {
   const csv = summaryToCsv({
-    period: 'month',
     riders: [],
     totals: { workedMs: 0, distanceM: 0, ridingMs: 0, stops: 0, stopMs: 0, breakMs: 0 },
   })
 
   const lines = csv.slice(1).split('\r\n')
   assert.deepEqual(lines, [
-    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Idle %,Breaks',
+    'Rider,Status,Hours Worked,Days,Avg Day,Distance (km),Riding,Stops,Stopped,Stopped %,Breaks',
     'Team Total,,0:00,,,0.0,0:00,0,0:00,,0:00',
   ])
 })
 
 test('summaryToCsv escapes commas, quotes, newlines, and neutralizes formula injection', () => {
   const csv = summaryToCsv({
-    period: 'week',
     riders: [
       {
         name: 'Khan, "Fast" Rider',
@@ -310,4 +305,50 @@ test('summaryFilename creates a sanitized lowercase slug', () => {
     'teamtracker-north-zone-team-1-month-2026-12-20.csv',
   )
   assert.equal(summaryFilename('---', 'today', '2026-12-20'), 'teamtracker-team-today-2026-12-20.csv')
+})
+
+const row = (o = {}) => ({
+  name: 'Falcon', status: 'off_duty' as const, workedMs: 0, daysWorked: 0, distanceM: 0, ridingMs: 0, stops: 0, stopMs: 0, breakMs: 0, ...o,
+})
+const cells = (csv: string) => csv.slice(1).split('\r\n').map((line) => line.split(','))
+
+test('every row has the same number of cells, with and without fuel', () => {
+  for (const fuel of [null, { pricePerLitre: 280, kmPerLitre: 40 }]) {
+    const table = cells(summaryToCsv({ riders: [row(), row({ distanceM: 5000, daysWorked: 1 })], totals: row(), fuel }))
+    assert.deepEqual([...new Set(table.map((r) => r.length))], [fuel ? 12 : 11])
+  }
+})
+
+test('fuel settings that cannot be used leave the column out', () => {
+  for (const fuel of [undefined, { pricePerLitre: 0, kmPerLitre: 40 }, { pricePerLitre: 280, kmPerLitre: Number.NaN }])
+    assert.ok(!summaryToCsv({ riders: [row()], totals: row(), fuel }).includes('Fuel'))
+})
+
+test('a month of work is written in hours, not days', () => {
+  assert.equal(cells(summaryToCsv({ riders: [row({ workedMs: 150.5 * 3_600_000, daysWorked: 20 })], totals: row() }))[1][2], '150:30')
+})
+
+test('each status is written in words', () => {
+  const statuses = ['on_duty', 'on_break', 'no_signal', 'off_duty'] as const
+  const table = cells(summaryToCsv({ riders: statuses.map((status) => ({ ...row(), status })), totals: row() }))
+  assert.deepEqual(table.slice(1, 5).map((r) => r[1]), ['On duty', 'On a break', 'No signal', 'Off duty'])
+})
+
+test('names in Urdu and other scripts are kept, in the file and in its name', () => {
+  assert.equal(cells(summaryToCsv({ riders: [row({ name: 'شاہین' })], totals: row() }))[1][0], 'شاہین')
+  assert.equal(summaryFilename('لاہور رائیڈرز', 'week', '2026-12-20'), 'teamtracker-لاہور-رائیڈرز-week-2026-12-20.csv')
+  assert.equal(summaryFilename('Équipe Nord', 'week', '2026-12-20'), 'teamtracker-équipe-nord-week-2026-12-20.csv')
+  assert.equal(summaryFilename('../a\\b:c*?"<>|', 'week', '2026-12-20'), 'teamtracker-a-b-c-week-2026-12-20.csv')
+})
+
+test('saved fuel settings are read back, and damaged ones are ignored', () => {
+  assert.deepEqual(readFuelInputs('{"price":"280.5","mileage":"40"}'), { price: '280.5', mileage: '40' })
+  assert.deepEqual(readFuelInputs('{"price":280,"mileage":"40"}'), { price: '', mileage: '40' })
+  for (const bad of [null, '', 'not json', 'null', '5', '[]', '{}']) assert.deepEqual(readFuelInputs(bad), { price: '', mileage: '' }, String(bad))
+})
+
+test('typed fuel settings count only when both are numbers above zero', () => {
+  assert.deepEqual(fuelFrom({ price: '280.5', mileage: ' 40 ' }), { pricePerLitre: 280.5, kmPerLitre: 40 })
+  for (const [price, mileage] of [['', ''], ['280', ''], ['', '40'], ['0', '40'], ['280', '0'], ['-1', '40'], ['abc', '40'], ['  ', '40']])
+    assert.equal(fuelFrom({ price, mileage }), null, `${price} and ${mileage}`)
 })

@@ -1,14 +1,15 @@
-import { hours } from './format.ts'
+// The summary as a spreadsheet, and what the fuel may have cost.
+import { hours, STATUS_WORDS } from './format.ts'
 import type { Status } from './rules.ts'
 
-export type SummaryPeriod = 'today' | 'week' | 'month'
-
+/** As typed, so a half-written number is not lost. */
+export type FuelInputs = { price: string; mileage: string }
 export type FuelConfig = {
   pricePerLitre: number
   kmPerLitre: number
 }
 
-export type SummaryRow = {
+type SummaryRow = {
   name: string
   status: Status
   workedMs: number
@@ -20,7 +21,7 @@ export type SummaryRow = {
   breakMs: number
 }
 
-export type SummaryTotals = {
+type SummaryTotals = {
   workedMs: number
   distanceM: number
   ridingMs: number
@@ -29,18 +30,10 @@ export type SummaryTotals = {
   breakMs: number
 }
 
-export type SummaryCsvInput = {
-  period?: SummaryPeriod
+type SummaryCsvInput = {
   riders: SummaryRow[]
   totals: SummaryTotals
   fuel?: FuelConfig | null
-}
-
-const STATUS_LABELS: Record<Status, string> = {
-  on_duty: 'On duty',
-  on_break: 'On a break',
-  no_signal: 'No signal',
-  off_duty: 'Off duty',
 }
 
 /** Estimated fuel cost from distance in metres, price per litre, and vehicle km/L. */
@@ -70,8 +63,26 @@ export function isValidFuel(fuel: FuelConfig | null | undefined): fuel is FuelCo
   )
 }
 
+/** Settings kept in the browser. Damaged ones count as empty. */
+export function readFuelInputs(saved: string | null): FuelInputs {
+  let found: Record<string, unknown> | null = null
+  try {
+    found = JSON.parse(saved ?? 'null')
+  } catch {
+    // Not ours, or damaged
+  }
+  const text = (v: unknown) => (typeof v === 'string' ? v : '')
+  return { price: text(found?.price), mileage: text(found?.mileage) }
+}
+
+/** The typed settings as numbers, or null until both can be used. */
+export function fuelFrom({ price, mileage }: FuelInputs): FuelConfig | null {
+  const fuel = { pricePerLitre: Number(price), kmPerLitre: Number(mileage) }
+  return isValidFuel(fuel) ? fuel : null
+}
+
 /** Rounded integer percentage of stopped time out of total riding + stopped time. */
-export function idlePercent(ridingMs: number, stopMs: number): number | null {
+export function stoppedPercent(ridingMs: number, stopMs: number): number | null {
   if (!Number.isFinite(ridingMs) || !Number.isFinite(stopMs) || ridingMs < 0 || stopMs < 0) return null
   const total = ridingMs + stopMs
   if (total <= 0) return null
@@ -102,16 +113,16 @@ export function summaryToCsv({ riders, totals, fuel }: SummaryCsvInput): string 
     'Riding',
     'Stops',
     'Stopped',
-    'Idle %',
+    'Stopped %',
     'Breaks',
     ...(activeFuel ? ['Est. Fuel'] : []),
   ]
 
   const riderRows = riders.map((r) => {
-    const idle = idlePercent(r.ridingMs, r.stopMs)
+    const stopped = stoppedPercent(r.ridingMs, r.stopMs)
     return [
       r.name,
-      STATUS_LABELS[r.status],
+      STATUS_WORDS[r.status],
       hours(r.workedMs),
       String(r.daysWorked),
       r.daysWorked > 0 ? hours(r.workedMs / r.daysWorked) : '',
@@ -119,13 +130,13 @@ export function summaryToCsv({ riders, totals, fuel }: SummaryCsvInput): string 
       hours(r.ridingMs),
       String(r.stops),
       hours(r.stopMs),
-      idle !== null ? `${idle}%` : '',
+      stopped !== null ? `${stopped}%` : '',
       hours(r.breakMs),
       ...formatFuelCell(r.distanceM, activeFuel),
     ]
   })
 
-  const totalIdle = idlePercent(totals.ridingMs, totals.stopMs)
+  const totalStopped = stoppedPercent(totals.ridingMs, totals.stopMs)
   const totalRow = [
     'Team Total',
     '',
@@ -136,7 +147,7 @@ export function summaryToCsv({ riders, totals, fuel }: SummaryCsvInput): string 
     hours(totals.ridingMs),
     String(totals.stops),
     hours(totals.stopMs),
-    totalIdle !== null ? `${totalIdle}%` : '',
+    totalStopped !== null ? `${totalStopped}%` : '',
     hours(totals.breakMs),
     ...formatFuelCell(totals.distanceM, activeFuel),
   ]
@@ -145,8 +156,9 @@ export function summaryToCsv({ riders, totals, fuel }: SummaryCsvInput): string 
   return `\uFEFF${lines.join('\r\n')}`
 }
 
+/** Keeps letters of every script, such as Urdu. */
 function slugPart(value: string, fallback: string): string {
-  const cleaned = value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  const cleaned = value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
   return cleaned || fallback
 }
 

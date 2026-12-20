@@ -35,7 +35,7 @@ Riders and drivers install an Android app as a requirement of the job. It record
 | Wasted time | Duration of each trip and each stop |
 | Fuel misuse | The actual path and estimated distance, to compare with fuel claims |
 
-The app shows routes and distance. It does not measure fuel.
+The app shows routes and distance. It does not measure fuel. It can estimate the cost from the distance, the fuel price and the kilometres per litre the owner enters.
 
 ## 3. Scope
 
@@ -57,7 +57,7 @@ Everything below was agreed by Adeel and is built. Items marked * still need the
 | 12 | Break and Resume, with hours worked today, this week and in total |
 | 13 | Owners sign in with Google and see only their own teams |
 | 14 | An owner can have up to 10 teams and switch between them |
-| 15 | Summary page with hours, distance, stops and breaks per rider and for the team |
+| 15 | Summary page with hours, distance, stops, share of time stopped and breaks per rider and for the team. It has a fuel cost estimate and a spreadsheet (CSV) download. |
 | 16 | Share one rider's live location by link, for 4 hours, with Stop sharing |
 | 17 | Public demo at `/demo`, with no login and view only, so judges can try it |
 | 18 | The demo shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. Riders appear under code names. |
@@ -170,7 +170,7 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 | Technology | Version | Used for |
 |---|---|---|
 | Node.js | 24 | Runs the tests, tools and builds |
-| Node.js test runner | Part of Node.js | 169 automatic tests, written before the code |
+| Node.js test runner | Part of Node.js | 187 automatic tests, written before the code |
 | TypeScript compiler | 7.1.2 website, 6.0.3 app | Finds type errors |
 | npm | Comes with Node.js | Installs libraries |
 | GitHub Actions | Ubuntu machines | Builds the APK and checks the database, started by hand |
@@ -281,7 +281,7 @@ The order shows what matters most. Only the first stage is needed for the hackat
 |---|---|---|
 | 1. Reliable on every phone | Owners can trust the route | Finish the ride test with the phone locked, a break and time offline. Find out why one phone saved only 2 points in each ride. Publish the next app version, with the new logo and a fix for riders who change team. |
 | 2. Ready for real customers | Safe to use after the hackathon | Remove the public demo. Sign the app with our own key. Warn the rider in the background when location is switched off. Let owners delete a team. |
-| 3. More useful for owners | Less manual work | Download the summary as a spreadsheet, for paying riders. Choose any dates in the summary. Show place names for stops. |
+| 3. More useful for owners | Less manual work | Choose any dates in the summary. Show place names for stops. |
 | 4. More useful for riders | Easier to use every day | App in Urdu. Today's route on a map in the app. SOS or running late button. |
 | 5. Open to other systems | Team data in other tools | API keys, so that an owner's other systems can read their team's data. |
 

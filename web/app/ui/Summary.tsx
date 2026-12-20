@@ -1,8 +1,8 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import { hours, kilometres, miles, shortDate, today } from '../../core/format.ts'
+import { hours, kilometres, miles, shortDate } from '../../core/format.ts'
 import type { Status } from '../../core/rules.ts'
-import { fuelCost, idlePercent, isValidFuel, summaryFilename, summaryToCsv } from '../../core/summaryExport.ts'
+import { fuelCost, fuelFrom, readFuelInputs, stoppedPercent, summaryFilename, summaryToCsv, type FuelInputs } from '../../core/summaryExport.ts'
 import { HttpError, load, useRefresh, ZONE } from './client.ts'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
@@ -10,37 +10,25 @@ import type { Team } from './types.ts'
 
 const PERIODS = [['today', 'Today'], ['week', 'This week'], ['month', 'This month']] as const
 type Period = (typeof PERIODS)[number][0]
-type FuelInputs = { price: string; mileage: string }
-const EMPTY_FUEL: FuelInputs = { price: '', mileage: '' }
-const fuelStorageKey = (teamId: number) => `teamtracker:fuel:${teamId}`
+const NO_FUEL: FuelInputs = { price: '', mileage: '' }
+const fuelKey = (teamId: number) => `teamtracker:fuel:${teamId}`
 
-function readFuelInputs(teamId: number): FuelInputs {
+/** The fuel settings stay in this browser. Without storage, as in some private windows, they last until the page closes. */
+function savedFuel(teamId: number): FuelInputs {
   try {
-    const raw = window.localStorage.getItem(fuelStorageKey(teamId))
-    if (!raw) return EMPTY_FUEL
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object') return EMPTY_FUEL
-    const { price, mileage } = parsed as Record<string, unknown>
-    return {
-      price: typeof price === 'string' ? price : '',
-      mileage: typeof mileage === 'string' ? mileage : '',
-    }
+    return readFuelInputs(localStorage.getItem(fuelKey(teamId)))
   } catch {
-    return EMPTY_FUEL
+    return NO_FUEL
+  }
+}
+function saveFuel(teamId: number, inputs: FuelInputs) {
+  try {
+    localStorage.setItem(fuelKey(teamId), JSON.stringify(inputs))
+  } catch {
+    // Still used on this page
   }
 }
 
-function writeFuelInputs(teamId: number, inputs: FuelInputs) {
-  try {
-    if (!inputs.price && !inputs.mileage) {
-      window.localStorage.removeItem(fuelStorageKey(teamId))
-    } else {
-      window.localStorage.setItem(fuelStorageKey(teamId), JSON.stringify(inputs))
-    }
-  } catch {
-    // Ignore storage errors (private mode or quota).
-  }
-}
 type Numbers = { workedMs: number; breakMs: number; ridingMs: number; stopMs: number; distanceM: number; stops: number }
 type Data = {
   dates: string[]
@@ -77,16 +65,16 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
   const [period, setPeriod] = useState<Period>('week')
   const [loaded, setLoaded] = useState<{ period: Period; data: Data } | null>(null)
   const [online, setOnline] = useState(true)
-  const [fuelInputs, setFuelInputs] = useState<FuelInputs>(EMPTY_FUEL)
+  const [fuelInputs, setFuelInputs] = useState(NO_FUEL)
 
   useEffect(() => {
-    setFuelInputs(readFuelInputs(team.teamId))
+    setFuelInputs(savedFuel(team.teamId))
   }, [team.teamId])
 
   const updateFuel = (patch: Partial<FuelInputs>) => {
     const next = { ...fuelInputs, ...patch }
     setFuelInputs(next)
-    writeFuelInputs(team.teamId, next)
+    saveFuel(team.teamId, next)
   }
 
   useRefresh(
@@ -103,21 +91,17 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
   const riders = [...(data?.riders ?? [])].sort((a, b) => b.workedMs - a.workedMs || a.name.localeCompare(b.name))
   const most = Math.max(1, ...riders.map((r) => r.workedMs))
 
-  const pricePerLitre = fuelInputs.price.trim() === '' ? Number.NaN : Number(fuelInputs.price)
-  const kmPerLitre = fuelInputs.mileage.trim() === '' ? Number.NaN : Number(fuelInputs.mileage)
-  const candidateFuel = { pricePerLitre, kmPerLitre }
-  const activeFuel = isValidFuel(candidateFuel) ? candidateFuel : null
+  const activeFuel = fuelFrom(fuelInputs)
   const totalFuel = data && activeFuel ? fuelCost(data.totals.distanceM, activeFuel.pricePerLitre, activeFuel.kmPerLitre) : null
 
   const downloadCsv = () => {
     if (!data || riders.length === 0) return
-    const csv = summaryToCsv({ period, riders, totals: data.totals, fuel: activeFuel })
-    const endDate = data.dates.at(-1) ?? today(Date.now())
+    const csv = summaryToCsv({ riders, totals: data.totals, fuel: activeFuel })
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = summaryFilename(team.teamName, period, endDate)
+    link.download = summaryFilename(team.teamName, period, data.dates.at(-1)!)
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -157,7 +141,7 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
             />
           </label>
           <label>
-            <span>Vehicle km / L</span>
+            <span>Kilometres per litre</span>
             <input
               type="number"
               min="0"
@@ -196,14 +180,14 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
                       <th scope="col">Riding</th>
                       <th scope="col">Stops</th>
                       <th scope="col">Stopped</th>
-                      <th scope="col">Idle %</th>
+                      <th scope="col">Stopped %</th>
                       <th scope="col">Breaks</th>
                       {activeFuel && <th scope="col">Est. fuel</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {riders.map((r) => {
-                      const idle = idlePercent(r.ridingMs, r.stopMs)
+                      const stopped = stoppedPercent(r.ridingMs, r.stopMs)
                       const riderFuel = activeFuel ? fuelCost(r.distanceM, activeFuel.pricePerLitre, activeFuel.kmPerLitre) : null
                       return (
                         <tr key={r.id}>
@@ -215,7 +199,7 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
                           <td>{hours(r.ridingMs)}</td>
                           <td>{r.stops}</td>
                           <td>{hours(r.stopMs)}</td>
-                          <td>{idle !== null ? `${idle}%` : '–'}</td>
+                          <td>{stopped !== null ? `${stopped}%` : '–'}</td>
                           <td>{hours(r.breakMs)}</td>
                           {activeFuel && <td>{riderFuel !== null ? riderFuel.toFixed(2) : '–'}</td>}
                         </tr>
