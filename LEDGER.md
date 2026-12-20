@@ -255,3 +255,8 @@ Format:
 - **Request:** Protect the branch in the GitHub settings, and add a license: free to use, but credit to this repo is required.
 - **Action:** Added the Apache License 2.0 with a NOTICE file that links to the repo, which anyone sharing the code must keep. Explained it in the README, and linked it from the PRD and BUILD.md. Filled in a GitHub rule, Protect main, that stops deleting and force-pushing main. It is not created yet: GitHub asks Adeel to confirm their identity first. No build or deploy.
 - **Why:** People may reuse the code, and the team should get credit.
+
+## 2026-12-20 19:33 +0500 | Adeel
+- **Request:** Confirmed access on GitHub, so that the branch rule could be created.
+- **Action:** The rule Protect main is active. Nobody can delete or force-push main, and normal pushes still work. This completes the entry above. No build or deploy.
+- **Why:** The history of the project cannot be lost by mistake.
