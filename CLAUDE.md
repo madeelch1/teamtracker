@@ -21,7 +21,7 @@ These rules apply to every agent and person working in this repo.
 
 ## Privacy and security
 - This repo is public. Never commit API keys, passwords, tokens or real location data.
-- Contact details such as email addresses go in `memory/private/`, which git ignores.
+- The team's names, LinkedIn profiles and emails in `README.md` are public at Adeel's request. All other contact details go in `memory/private/`, which git ignores.
 - The same applies to ledger entries: leave out secrets and personal details.
 
 ## Building

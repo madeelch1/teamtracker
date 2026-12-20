@@ -2,11 +2,28 @@
 
 # Team Tracker
 
-See where your drivers and riders are, the path they took and how long it took, using only their Android phone. A hackathon project.
+See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
+
+This project was created in the hackathon of **Pak Aspire, Cohort 12**.
+
+## Team
+
+| Name | Role | LinkedIn | Email |
+|---|---|---|---|
+| **Muhammad Adeel Chaudhry** | Team Lead | [LinkedIn profile](https://linkedin.com/in/muhammadadeelchaudhry) | [madeelch1@gmail.com](mailto:madeelch1@gmail.com) |
+| **Daniyal Hassan** | Team member | [LinkedIn profile](https://www.linkedin.com/in/syed-daniyal-hassan/) | [daniyal.hass@gmail.com](mailto:daniyal.hass@gmail.com) |
+| **Taiwo sesede zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
+| **Mohammed Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
+
+## Try it
 
 **Live site:** https://teamtracker-eosin.vercel.app
 
-**Status:** version 2 is live. The full ride test is next. See the progress table below.
+**Public demo, no sign-in:** https://teamtracker-eosin.vercel.app/demo
+
+**Android app:** https://teamtracker-eosin.vercel.app/get-app
+
+**Status:** version 2 is live. A first real ride worked, and the full ride test is next. See the progress table below.
 
 ## How it works
 
@@ -29,7 +46,7 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, teams, sharing | Done, tested |
 | Website version 2: Google sign-in, several private teams, summary, share links, public demo with rides by rider or day | Live |
-| Android app: background tracking, breaks, hours | 1.0.2 is out and phones have sent real data. The moving ride test is still to do. |
+| Android app: background tracking, breaks, hours | 1.0.2 is out. A real 9 km ride was recorded without gaps. Breaks and time offline still need a test on the road. |
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
 
@@ -41,7 +58,7 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 
 | Document | What it covers |
 |---|---|
-| [PRD](docs/PRD.md) | Problem, solution, scope, full technology stack, risks, progress |
+| [PRD](docs/PRD.md) | Problem, solution, scope, full technology stack, risks, progress, roadmap |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
 | [Mock screens](docs/mockups/v2.html) and the [demo page mock](docs/mockups/demo.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
@@ -73,7 +90,3 @@ Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a work
 | `memory/` | Decisions and team, for people and agents |
 | `LEDGER.md` | Append-only log |
 | `CLAUDE.md` | Rules for AI agents |
-
-## Team
-
-See [memory/team.md](memory/team.md).

@@ -1,6 +1,8 @@
 # Team Tracker: product requirements
 
-**Status on 2026-12-20:** version 2 is built and live. The moving ride test and the demo video are still to be done.
+This project was created in the hackathon of **Pak Aspire, Cohort 12**.
+
+**Status on 2026-12-20:** version 2 is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test and the demo video are still to be done.
 
 | | |
 |---|---|
@@ -9,7 +11,15 @@
 | Android app | https://teamtracker-eosin.vercel.app/get-app |
 | Code | https://github.com/madeelch1/teamtracker |
 | Architecture diagrams | Section 8, and [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Team | Muhammad Adeel Chaudhry (lead), Daniyal Hassan, Taiwo sesede zannu, Mohammed Ali |
+
+### Team
+
+| Name | Role | LinkedIn | Email |
+|---|---|---|---|
+| **Muhammad Adeel Chaudhry** | Team Lead | [LinkedIn profile](https://linkedin.com/in/muhammadadeelchaudhry) | [madeelch1@gmail.com](mailto:madeelch1@gmail.com) |
+| **Daniyal Hassan** | Team member | [LinkedIn profile](https://www.linkedin.com/in/syed-daniyal-hassan/) | [daniyal.hass@gmail.com](mailto:daniyal.hass@gmail.com) |
+| **Taiwo sesede zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
+| **Mohammed Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
 
 ## 1. Problem
 
@@ -56,7 +66,7 @@ The demo is for the beta only. It stops by itself after 18 January 2027.
 
 An owner's riders are expected to be in one region, so the map opens on that owner's riders.
 
-**Later:** see the [backlog](../BACKLOG.md).
+**Later:** see the [roadmap](#12-future-roadmap).
 
 **Out of scope:** iPhone app, owner mobile app, Play Store release, fuel measurement, job assignment, chat, payments, route planning, alerts.
 
@@ -244,7 +254,7 @@ Trips and stops are calculated from the points, so the rules can change without 
 
 | Risk | Response |
 |---|---|
-| Android stops the app in the background. In first tests one phone recorded 26 points in 30 minutes, but another only 2 points in each of two short rides. The cause is not known yet. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Ride test on the team's real phones before the demo. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
+| Android stops the app in the background. In first tests one phone recorded a 9 km ride without gaps, but another saved only 2 points in each of two short rides. The cause is not known yet. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Ride test on the team's real phones before the demo. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
 | Rider turns off GPS, internet or the app | Owner sees "last seen" and gaps. The app cannot prevent it. |
 | Riders' location is sensitive personal data | Clear consent, tracking only while on duty, public page shows code names only. A code name does not hide where a person lives, so each tracked person must agree to be shown publicly and should start and end duty away from home. |
 | Vercel's free plan may restrict commercial use | Check the terms before any use beyond the hackathon |
@@ -254,19 +264,28 @@ Trips and stops are calculated from the points, so the rules can change without 
 | Phase | Work | Status |
 |---|---|---|
 | 0 | Scope, workflows and look approved | Done |
-| 1 | Core logic with tests first, then the tracking app | Built. Ride test to do. |
+| 1 | Core logic with tests first, then the tracking app | Built. A 9 km ride was recorded without gaps. Still to test: a ride that is known to have had the phone locked all the time. |
 | 2 | Database, API and joining by code | Done. Phones have joined and sent data. |
 | 3 | Live map and path | Live |
-| 4 | Trips, stops, distance and offline sync | Built and tested in code. Ride test to do. |
+| 4 | Trips, stops, distance and offline sync | Built and tested in code. Trips, stops and distance worked on a real ride. Offline sync still to test on the road. |
 | 5 | Google sign-in, teams, summary, share links, public demo | Live |
 | 6 | Demo video and final check | To do |
 
 **Deliverables:** PRD, high-level architecture diagram, repo link, recorded demo video, live working application.
 
-## 12. Open questions
+## 12. Future roadmap
 
-1. Does tracking keep working through a 30-minute ride with the phone locked?
-2. Why did one phone record only 2 points in each ride?
+The order shows what matters most. Only the first stage is needed for the hackathon. The later stages are ideas, and the team has not committed to them yet.
+
+| Stage | Goal | Work |
+|---|---|---|
+| 1. Reliable on every phone | Owners can trust the route | Finish the ride test with the phone locked, a break and time offline. Find out why one phone saved only 2 points in each ride. Publish the next app version, with the new logo and a fix for riders who change team. |
+| 2. Ready for real customers | Safe to use after the hackathon | Remove the public demo. Sign the app with our own key. Warn the rider in the background when location is switched off. Let owners delete a team. |
+| 3. More useful for owners | Less manual work | Download the summary as a spreadsheet, for paying riders. Choose any dates in the summary. Show place names for stops. |
+| 4. More useful for riders | Easier to use every day | App in Urdu. Today's route on a map in the app. SOS or running late button. |
+| 5. Open to other systems | Team data in other tools | API keys, so that an owner's other systems can read their team's data. |
+
+Details are in the [backlog](../BACKLOG.md).
 
 ## Sources
 

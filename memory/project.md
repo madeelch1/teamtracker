@@ -1,6 +1,6 @@
 # Project
 
-Team Tracker is a hackathon project for a cohort. Owners in Pakistan and other developing countries see where their drivers and riders are, using only an Android phone. This page is the situation on 2026-12-20. History and reasons are in LEDGER.md.
+Team Tracker was created in the hackathon of Pak Aspire, Cohort 12. Owners in Pakistan and other developing countries see where their drivers and riders are, using only an Android phone. This page is the situation on 2026-12-20. History and reasons are in LEDGER.md.
 
 ## Deliverables
 
@@ -22,7 +22,7 @@ Team Tracker is a hackathon project for a cohort. Owners in Pakistan and other d
 
 ## Not proven yet
 
-- **Moving ride with a locked phone**, with a stop, a break and time offline. Steps are in docs/SETUP.md.
+- **The full ride test.** A real ride of 9 km on 2026-12-20 was recorded without gaps, with one stop. Still to prove: the phone locked all the time, a break, and time offline. Steps are in docs/SETUP.md.
 - **One phone recorded only 2 points** in each of two short rides. Another recorded 26 in 30 minutes in one place. Cause unknown.
 - **In the code, not in an APK yet:** the new logo, and the fix for joining another team under the same code name.
 
@@ -46,4 +46,4 @@ Team Tracker is a hackathon project for a cohort. Owners in Pakistan and other d
 - The Android package name in mobile/app.config.js must not change, or phones would install a second app instead of an update.
 - TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and try new ones on the live database before a deploy.
 
-Open questions are in docs/PRD.md, later work in BACKLOG.md.
+The roadmap is in docs/PRD.md section 12, details in BACKLOG.md.

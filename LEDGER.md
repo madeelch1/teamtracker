@@ -235,3 +235,8 @@ Format:
 - **Request:** Add another build instructions file to the repo.
 - **Action:** Added BUILD.md, a step by step guide from an empty folder to an own website, database and Android app. Its local commands were run in a fresh clone and all passed. The steps on TiDB, Vercel, Google and GitHub were not repeated with new accounts. Linked it from the README, and removed a step from docs/SETUP.md that is no longer needed, because the first sign-in makes a team. No build or deploy.
 - **Why:** So anyone can rebuild the project without asking.
+
+## 2026-12-20 19:23 +0500 | Adeel
+- **Request:** Show the team with LinkedIn profiles and emails in the public repo, say that the project was created in the hackathon of Pak Aspire, Cohort 12, and turn the open questions in the PRD into a future roadmap.
+- **Action:** Added both to the top of the README and the PRD, and to memory/team.md. Updated the privacy rule in CLAUDE.md to allow the team's emails. Replaced PRD section 12 with a roadmap in five stages, made from the backlog. Recorded that a real 9 km ride was tracked without gaps. No build or deploy.
+- **Why:** The repo is public, and people should see who made the project.
