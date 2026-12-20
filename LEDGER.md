@@ -315,3 +315,8 @@ Format:
 - **Request:** Continue the login page.
 - **Action:** Deploy 12 failed before building, and the live site stayed as it was. The rule that skips builds compared with the version that is live, but Vercel downloads only the 10 newest commits, and that version was older. The rule is now web/scripts/skip-build.sh. It fetches the missing commit, and builds when in doubt. Tested in a copy with 10 commits. Production deploy 13 started by this push.
 - **Why:** Ten commits without a website change must not stop the next deploy.
+
+## 2026-12-20 22:25 +0500 | Adeel
+- **Request:** Put the 2-minute video in the videos folder of the repo as well.
+- **Action:** Added demo-videos/Team-Tracker-demo-2-minutes.mp4. All riders and routes in it are synthetic. No build or deploy.
+- **Why:** The video should be with the project.
