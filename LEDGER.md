@@ -210,3 +210,8 @@ Format:
 - **Request:** The list on /demo repeats the same riders and would scroll without end with many rides. Show a mock first, with many riders and rides, sorted properly by date and time, and wait for approval.
 - **Action:** Added a clickable mock, docs/mockups/demo.html, with 24 made-up riders and 232 rides. One row per rider or per day, periods, search and pages. The site has not changed. Waiting for approval.
 - **Why:** The demo must stay readable as riders are added.
+
+## 2026-12-20 16:15 +0500 | Adeel
+- **Request:** In the mock, 7 days and All drew every route at once and looked like a mesh. Show individual rides instead, as a mock first.
+- **Action:** Reworked docs/mockups/demo.html. The map first shows where each rider last was. After choosing a rider or a day, it draws one ride at a time, with arrows to step through and a small picture of each route in the list. The site has not changed. Waiting for approval.
+- **Why:** Overlapping routes cannot be read.
