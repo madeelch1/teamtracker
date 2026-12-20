@@ -249,12 +249,55 @@ test('a team has a limit on riders', async () => {
   assert.equal((await api.addRider(owner, 'One more')).status, 400)
 })
 
-test('the public demo shows only the demo team', async () => {
+test('the public demo shows only teams that chose to be on it', async () => {
   const { id } = await joined('Falcon')
-  const demo = (await api.demoRiders()).body
-  assert.equal(demo.teamName, 'Karachi Riders')
-  assert.deepEqual(demo.riders, [])
+  assert.deepEqual((await api.demoRiders()).body.riders, [])
+  assert.deepEqual((await api.demoRides()).body.rides, [])
   assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
+  assert.equal((await api.teamView(owner)).body.isPublic, false)
+
+  assert.equal((await api.setPublic(owner, true)).status, 200)
+  assert.equal((await api.teamView(owner)).body.isPublic, true)
+  const other = await signIn('taiwo')
+  const eagle = await joined('Eagle', other)
+  await joined('Hidden', await signIn('daniyal'))
+  await api.setPublic(other, true)
+  const riders = (await api.demoRiders()).body.riders
+  assert.deepEqual(riders.map((r: { name: string; teamName: string }) => [r.name, r.teamName]).sort(), [['Eagle', "taiwo's team"], ['Falcon', "adeel's team"]])
+  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 200)
+  assert.equal((await api.demoJourney(eagle.id, '2026-12-20', 'UTC')).status, 200)
+
+  await api.setPublic(owner, false)
+  assert.deepEqual((await api.demoRiders()).body.riders.map((r: { name: string }) => r.name), ['Eagle'])
+  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
+})
+
+test('only the owner can make a team public, and only with a clear yes or no', async () => {
+  assert.equal((await api.setPublic(undefined, true)).status, 401)
+  assert.equal((await api.setPublic(owner, 'yes')).status, 400)
+  const mine = (await api.teamView(owner)).body.teamId
+  assert.equal((await api.setPublic({ session: await signIn('taiwo'), team: mine }, true)).status, 404)
+})
+
+test('the demo lists every ride, newest first, with its path', async () => {
+  const { token } = await joined('Falcon')
+  await api.setPublic(owner, true)
+  const day = 24 * 60 * MIN
+  now = T0 + 120 * MIN
+  await api.sync(token, { shifts: [{ ...shift(1, T0 - 3 * day, T0 - 3 * day + 30 * MIN), kind: 'work' }], points: ride(100, 41, uuid(1), T0 - 3 * day) })
+  await api.sync(token, {
+    shifts: [work(2, T0, T0 + 20 * MIN), rest(3, T0 + 20 * MIN, T0 + 30 * MIN), work(4, T0 + 30 * MIN, T0 + 50 * MIN)],
+    points: [...ride(200, 21, uuid(2), T0), ...ride(300, 21, uuid(4), T0 + 30 * MIN)],
+  })
+  const { rides } = (await api.demoRides()).body
+  assert.equal(rides.length, 2)
+  const [last, first] = rides
+  assert.deepEqual([last.startedAt, last.endedAt, last.workedMs], [T0, T0 + 50 * MIN, 40 * MIN])
+  assert.equal(last.path.length, 2, 'one line before the break and one after')
+  assert.equal(last.name, 'Falcon')
+  assert.ok(Math.abs(first.distanceM - 40 * 111.2) < 10, String(first.distanceM))
+  const text = JSON.stringify(rides)
+  for (const secret of [token, 'Hash', 'hash', 'code']) assert.ok(!text.includes(secret), secret)
 })
 
 test('rider names are trimmed, limited and unique', async () => {

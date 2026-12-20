@@ -52,7 +52,7 @@ storeContract('new tidb', fresh.store)
 
 test('upgrade keeps riders, codes and shifts, and hands the team to its owner once', async () => {
   const { store } = upgraded
-  assert.equal((await store.demoTeam())?.name, 'Karachi Riders')
+  assert.equal((await store.demoTeams())[0]?.name, 'Karachi Riders')
   const joined = await store.claimCode('OLDONE', 'old-code', 'sealed', 'phone')
   assert.equal(joined?.name, 'Tango')
   assert.deepEqual(await store.history('r1'), [{ id: 's1', kind: 'work', startedAt: 100, endedAt: 200 }])
