@@ -200,6 +200,23 @@
                                     <td><p>1 for the one team shown on /demo</p></td>
                                 </tr>
                                 <tr>
+                                    <td class='indexedColumn' title='Indexed'><i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i><span id="owner_id">owner_id</span></td>
+                                    <td>CHAR</td>
+                                    <td>36</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>Who owns the team. An owner can have several.</p></td>
+                                </tr>
+                                <tr>
                                     <td><span id="claim_email">claim_email</span></td>
                                     <td>VARCHAR</td>
                                     <td>255</td>
@@ -258,6 +275,12 @@
                                     <td><span title='Ascending'>Asc</span></td>
                                     <td>code</td>
                                 </tr>
+                                <tr>
+                                    <td title='Indexed'>teams_owner</td>
+                                    <td>Performance</td>
+                                    <td><span title='Ascending'>Asc</span></td>
+                                    <td>owner_id</td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div><!-- /.box-body -->
@@ -284,7 +307,7 @@
                                     <div class="chart tab-pane active" id="oneDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagram" name="oneDegreeRelationshipsDiagram">
 <area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="326,5,485,181">
-<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,360">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,389">
 <area shape="rect" id="node3" href="riders.html" target="_top" title="riders" alt="" coords="321,199,489,433">
 </map>
                                         <a name='diagram'><img id="oneDegreeImg" src="../diagrams/tables/teams.1degree.png" usemap="#oneDegreeRelationshipsDiagram" class="diagram" border="0" align="left"></a>
@@ -292,7 +315,7 @@
                                     <div class="chart tab-pane " id="twodegreesDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="twoDegreesRelationshipsDiagram" name="twoDegreesRelationshipsDiagram">
 <area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="326,5,485,181">
-<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,360">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,389">
 <area shape="rect" id="node3" href="points.html" target="_top" title="points" alt="" coords="535,96,679,184">
 <area shape="rect" id="node4" href="riders.html" target="_top" title="riders" alt="" coords="321,199,489,433">
 <area shape="rect" id="node5" href="shares.html" target="_top" title="shares" alt="" coords="533,201,681,289">
@@ -303,7 +326,7 @@
                                     <div class="chart tab-pane " id="oneimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagramImplied" name="oneDegreeRelationshipsDiagramImplied">
 <area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="326,5,485,181">
-<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,360">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,144,277,389">
 <area shape="rect" id="node3" href="riders.html" target="_top" title="riders" alt="" coords="321,199,489,433">
 </map>
                                         <a name='diagram'><img id="oneimpliedDegreeImg" src="../diagrams/tables/teams.implied1degrees.png" usemap="#oneDegreeRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
@@ -311,11 +334,11 @@
                                     <div class="chart tab-pane " id="twoimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="twoDegreesRelationshipsDiagramImplied" name="twoDegreesRelationshipsDiagramImplied">
 <area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="326,5,485,181">
-<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,73,277,289">
-<area shape="rect" id="node3" href="points.html" target="_top" title="points" alt="" coords="533,149,677,237">
-<area shape="rect" id="node4" href="riders.html" target="_top" title="riders" alt="" coords="321,199,489,433">
-<area shape="rect" id="node5" href="shares.html" target="_top" title="shares" alt="" coords="67,312,215,400">
-<area shape="rect" id="node6" href="shifts.html" target="_top" title="shifts" alt="" coords="536,255,675,343">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,61,277,307">
+<area shape="rect" id="node3" href="points.html" target="_top" title="points" alt="" coords="533,155,677,243">
+<area shape="rect" id="node4" href="riders.html" target="_top" title="riders" alt="" coords="321,204,489,439">
+<area shape="rect" id="node5" href="shares.html" target="_top" title="shares" alt="" coords="67,324,215,412">
+<area shape="rect" id="node6" href="shifts.html" target="_top" title="shifts" alt="" coords="536,260,675,348">
 </map>
                                         <a name='diagram'><img id="twoimpliedDegreeImg" src="../diagrams/tables/teams.implied2degrees.png" usemap="#twoDegreesRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
                                     </div>

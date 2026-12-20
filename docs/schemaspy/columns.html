@@ -206,7 +206,7 @@
         "nullable": "",
         "autoUpdated": "",
         "defaultValue": "null",
-        "comments": "<p>The team they own</p>"
+        "comments": "<p>The team they opened last</p>"
     },
     {
         "tableName": "points",
@@ -559,6 +559,62 @@
         "comments": "<p>Break, Resume or End duty tapped. Empty while it goes on.</p>"
     },
     {
+        "tableName": "shifts",
+        "tableFileName": "shifts",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "distance_m",
+        "type": "DOUBLE",
+        "length": 22,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Worked out from the points for the summary. Emptied when more points arrive.</p>"
+    },
+    {
+        "tableName": "shifts",
+        "tableFileName": "shifts",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "riding_ms",
+        "type": "BIGINT",
+        "length": 19,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>As above: time riding</p>"
+    },
+    {
+        "tableName": "shifts",
+        "tableFileName": "shifts",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "stop_ms",
+        "type": "BIGINT",
+        "length": 19,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>As above: time stopped</p>"
+    },
+    {
+        "tableName": "shifts",
+        "tableFileName": "shifts",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "stops",
+        "type": "INT",
+        "length": 10,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>As above: number of stops</p>"
+    },
+    {
         "tableName": "teams",
         "tableFileName": "teams",
         "tableType": "Table",
@@ -613,6 +669,20 @@
         "autoUpdated": "",
         "defaultValue": "0",
         "comments": "<p>1 for the one team shown on /demo</p>"
+    },
+    {
+        "tableName": "teams",
+        "tableFileName": "teams",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>owner_id",
+        "type": "CHAR",
+        "length": 36,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Who owns the team. An owner can have several.</p>"
     },
     {
         "tableName": "teams",

@@ -211,6 +211,74 @@
                                     </td>
                                     <td><p>Break, Resume or End duty tapped. Empty while it goes on.</p></td>
                                 </tr>
+                                <tr>
+                                    <td><span id="distance_m">distance_m</span></td>
+                                    <td>DOUBLE</td>
+                                    <td>22</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>Worked out from the points for the summary. Emptied when more points arrive.</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="riding_ms">riding_ms</span></td>
+                                    <td>BIGINT</td>
+                                    <td>19</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>As above: time riding</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="stop_ms">stop_ms</span></td>
+                                    <td>BIGINT</td>
+                                    <td>19</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>As above: time stopped</p></td>
+                                </tr>
+                                <tr>
+                                    <td><span id="stops">stops</span></td>
+                                    <td>INT</td>
+                                    <td>10</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>As above: number of stops</p></td>
+                                </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -278,35 +346,35 @@
                                 <div class="tab-content no-padding">
                                     <div class="chart tab-pane active" id="oneDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagram" name="oneDegreeRelationshipsDiagram">
-<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,456,221">
+<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,469,339">
 <area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="5,37,173,272">
 </map>
                                         <a name='diagram'><img id="oneDegreeImg" src="../diagrams/tables/shifts.1degree.png" usemap="#oneDegreeRelationshipsDiagram" class="diagram" border="0" align="left"></a>
                                     </div>
                                     <div class="chart tab-pane " id="twodegreesDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="twoDegreesRelationshipsDiagram" name="twoDegreesRelationshipsDiagram">
-<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="453,5,597,93">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="459,5,603,93">
 <area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="193,108,361,343">
 <area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="5,140,149,228">
-<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="451,111,599,199">
-<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="405,216,644,432">
+<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="457,111,605,199">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="405,216,657,549">
 </map>
                                         <a name='diagram'><img id="twodegreesDegreeImg" src="../diagrams/tables/shifts.2degrees.png" usemap="#twoDegreesRelationshipsDiagram" class="diagram" border="0" align="left"></a>
                                     </div>
                                     <div class="chart tab-pane " id="oneimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagramImplied" name="oneDegreeRelationshipsDiagramImplied">
-<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,456,221">
+<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,469,339">
 <area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="5,37,173,272">
 </map>
                                         <a name='diagram'><img id="oneimpliedDegreeImg" src="../diagrams/tables/shifts.implied1degrees.png" usemap="#oneDegreeRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
                                     </div>
                                     <div class="chart tab-pane " id="twoimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="twoDegreesRelationshipsDiagramImplied" name="twoDegreesRelationshipsDiagramImplied">
-<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="458,5,602,93">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="465,5,609,93">
 <area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="199,73,367,308">
 <area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="9,181,153,269">
 <area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="7,76,155,164">
-<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="411,111,649,327">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="411,111,663,444">
 </map>
                                         <a name='diagram'><img id="twoimpliedDegreeImg" src="../diagrams/tables/shifts.implied2degrees.png" usemap="#twoDegreesRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
                                     </div>
