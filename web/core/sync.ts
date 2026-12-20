@@ -12,7 +12,7 @@ export type SyncPoint = {
 }
 export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
 /** The phone may delete rejected items, because they can never be saved. */
-export type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
+type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max

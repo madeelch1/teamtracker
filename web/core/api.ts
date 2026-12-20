@@ -263,7 +263,7 @@ export function createApi(deps: {
     openTeam: async (session: Session, teamId: number): Promise<Reply> => {
       const ownerId = ownerOf(session)
       if (!ownerId) return SIGN_IN
-      return (await store.openTeam(ownerId, teamId)) ? ok({ teamId }) : NO_TEAM
+      return Number.isSafeInteger(teamId) && (await store.openTeam(ownerId, teamId)) ? ok({ teamId }) : NO_TEAM
     },
 
     teamView: (session: Session) =>

@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { clock, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
+import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { call, copy } from './client.ts'
 import { StatusTag } from './StatusTag.tsx'
@@ -86,7 +86,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, o
           </div>
           <dl className="totals">
             <div><dt>Riding</dt><dd>{hours(day.journey.tripMs)}</dd></div>
-            <div><dt>{stops === 1 ? '1 stop' : `${stops} stops`}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
+            <div><dt>{count(stops, 'stop')}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
           <ol className="timeline">

@@ -63,7 +63,7 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
     }
   }, [])
 
-  // Riders who are on duty
+  // One marker for each rider with a place to show
   useEffect(() => {
     if (!map) return
     const markers = riders.flatMap((r) => {
@@ -78,9 +78,10 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       el.addEventListener('click', () => onSelect(r.id))
       return [new Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat(r.position).addTo(map)]
     })
-    // The chosen rider's tag comes first, then those on duty.
-    const order = (m: Marker) => ['.selected', '.on_duty', '.on_break, .no_signal'].findIndex((c) => m.getElement().matches(c)) >>> 0
-    const tags = [...markers].sort((a, b) => order(a) - order(b)).map((m) => m.getElement().querySelector('span')!)
+    // The chosen rider's tag comes first, then those on duty, and those off duty last.
+    const tags = ['.selected', '.on_duty', '.on_break, .no_signal', '*']
+      .flatMap((kind) => markers.map((m) => m.getElement()).filter((el) => el.matches(kind)))
+      .map((el) => el.querySelector('span')!)
     const place = () => tidy(tags)
     place()
     map.on('moveend', place)

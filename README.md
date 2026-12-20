@@ -33,6 +33,10 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
 
+## Architecture
+
+![High-level component diagram](docs/diagrams/1-components.png)
+
 ## Documents
 
 | Document | What it covers |
@@ -41,9 +45,9 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
 | [Mock screens](docs/mockups/v2.html) and the [demo page mock](docs/mockups/demo.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
-| [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
+| [Architecture](docs/ARCHITECTURE.md) | Three diagrams, components, how they communicate, APK build, accounts |
 | [Database](docs/DATABASE.md) | The seven tables, what is stored and what is not, SchemaSpy |
-| [External services](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, its cost, and who calls it |
+| [External services and API](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, our own API and who can use it |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Backlog](BACKLOG.md) | What comes next, what is for later |
 | [Ledger](LEDGER.md) | What was asked, done and why |

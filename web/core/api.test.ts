@@ -542,3 +542,10 @@ test('the public demo ends with the beta', async () => {
   assert.deepEqual((await api.demoRides()).body, { rides: [], riders: [] })
   assert.equal((await api.demoRide(uuid(1))).status, 404)
 })
+
+test('a team ID that is not a number never reaches the database', async () => {
+  const store = memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' })
+  store.openTeam = async () => assert.fail('asked the database')
+  const strict = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
+  for (const id of [NaN, 1.5, Infinity]) assert.equal((await strict.openTeam(owner, id)).status, 404)
+})

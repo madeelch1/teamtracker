@@ -1,14 +1,13 @@
 'use client'
-import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { clock, statusNote } from '../../../core/format.ts'
 import type { Status } from '../../../core/rules.ts'
-import { HttpError, load, useRefresh } from '../../ui/client.ts'
+import { HttpError, load, useNow, useRefresh } from '../../ui/client.ts'
+import { RiderMap } from '../../ui/LazyMap.tsx'
 import { Brand } from '../../ui/Logo.tsx'
 import { StatusTag } from '../../ui/StatusTag.tsx'
 import { NO_DAY } from '../../ui/types.ts'
 
-const RiderMap = dynamic(() => import('../../ui/RiderMap.tsx').then((m) => m.RiderMap), { ssr: false, loading: () => <div className="map" /> })
 type Live = { teamName: string; name: string; status: Status; lastSeenAt: number | null; position: { lat: number; lng: number } | null; expiresAt: number }
 const nothing = () => {}
 
@@ -16,14 +15,8 @@ export function Shared({ token }: { token: string }) {
   const [live, setLive] = useState<Live | null>(null)
   const [ended, setEnded] = useState(false)
   const [online, setOnline] = useState(true)
-  const [now, setNow] = useState(0)
+  const now = useNow()
 
-  useEffect(() => {
-    const tick = () => setNow(Date.now())
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [])
   useRefresh(
     useCallback(async (signal) => setLive(await load(`/api/share/${encodeURIComponent(token)}`, signal)), [token]),
     useCallback((problem: unknown) => {

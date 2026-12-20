@@ -225,3 +225,8 @@ Format:
 - **Request:** Update all documents in the repo, and list every technology used in the PRD. Adeel will export the PRD as a PDF at the end.
 - **Action:** Rewrote the PRD from a draft to the built version, with the full technology stack, exact versions and licences, current scope, progress and open questions. Corrected outdated lines in the README, architecture, workflows, setup, external services, backlog and memory. No code changed, so no build or deploy.
 - **Why:** The documents still described early plans, and the PRD is a deliverable.
+
+## 2026-12-20 17:31 +0500 | Adeel
+- **Request:** Draw the component diagram in Excalidraw and add 1 or 2 more, keep the stack and architecture in the repo, explain whether others can use the API and how sign-in works, check the code for AI slop and fix it, run the tests, remove the own-domain and login-email plans from the references, and make the memory file match the real situation.
+- **Action:** Added three Excalidraw diagrams to the architecture document and the PRD. Documented API access. Reviewed all code. Fixed: the demo ride list always showed 4 rides, a malformed Origin header or team ID made the API fail with a server error, and a rider joining another team under the same code name kept the old team's unsent points. Removed repeated and unused code. 169 tests pass. Rewrote memory/project.md. The old plans stay in earlier ledger entries, because the ledger is append-only. Production deploy 10 started by this push. No APK build: the rider app fix waits for the next one.
+- **Why:** The repo is evaluated by the team leads.

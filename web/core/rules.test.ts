@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { riderStatus, dayRange, weekStart, timeIn, period, isBlocked } from './rules.ts'
+import { riderStatus, dayRange, weekStart, timeIn, period, isBlocked, sameSite } from './rules.ts'
 
 const NOW = Date.parse('2026-12-20T10:00:00Z')
 
@@ -70,4 +70,10 @@ test('periods run from their first day to the end of today', () => {
   assert.equal(month.start, at('2026-12-01').start)
   assert.equal(period('year', '2026-12-03', 'Asia/Karachi'), null)
   assert.equal(period('week', '2026-12-03', 'Mars/Base'), null)
+})
+
+test('changes are accepted only from our own pages', () => {
+  assert.equal(sameSite('https://tracker.example', 'tracker.example'), true)
+  assert.equal(sameSite('https://evil.example', 'tracker.example'), false)
+  for (const odd of [null, '', 'null', 'not an address']) assert.equal(sameSite(odd, 'tracker.example'), false, String(odd))
 })

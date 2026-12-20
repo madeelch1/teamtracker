@@ -8,7 +8,7 @@
 | Public demo | https://teamtracker-eosin.vercel.app/demo |
 | Android app | https://teamtracker-eosin.vercel.app/get-app |
 | Code | https://github.com/madeelch1/teamtracker |
-| Architecture diagram | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Architecture diagrams | Section 8, and [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Team | Muhammad Adeel Chaudhry (lead), Daniyal Hassan, Taiwo sesede zannu, Mohammed Ali |
 
 ## 1. Problem
@@ -138,7 +138,7 @@ The SQL is written by hand, without an ORM.
 
 | Technology | Used for |
 |---|---|
-| Google Identity Services | Owner sign-in. The server checks Google's RS256 signature. No passwords are stored. |
+| Google Identity Services | Owner sign-in with OpenID Connect. Google sends a JWT, and the server checks its RS256 signature. No passwords are stored. |
 | HMAC-SHA-256 | Signs the owner's session cookie, and scrambles phone tokens and shared links before they are stored |
 | AES-256-GCM | Encrypts rider codes in the database |
 | HTTPS | All traffic between the phone, website, API and database |
@@ -160,7 +160,7 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 | Technology | Version | Used for |
 |---|---|---|
 | Node.js | 24 | Runs the tests, tools and builds |
-| Node.js test runner | Part of Node.js | 165 automatic tests, written before the code |
+| Node.js test runner | Part of Node.js | 169 automatic tests, written before the code |
 | TypeScript compiler | 7.1.2 website, 6.0.3 app | Finds type errors |
 | npm | Comes with Node.js | Installs libraries |
 | GitHub Actions | Ubuntu machines | Builds the APK and checks the database, started by hand |
@@ -175,7 +175,8 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 |---|---|
 | Claude Code (Anthropic) | Wrote the code, tests and documents, directed by Adeel |
 | UI UX Pro Max skill | Starting point for the design rules |
-| Mermaid | Diagrams in the documents |
+| Excalidraw | Architecture diagrams |
+| Mermaid | Smaller diagrams in the documents |
 | SVG | Logo and favicon |
 
 The running application does not use AI.
@@ -209,9 +210,21 @@ Clean and light, in green and white, with blue only for routes. The rules are in
 
 The UI UX Pro Max skill gave the starting point. The awesome-design-md collection was looked at as a reference. Both are MIT licensed.
 
-## 8. Workflows
+## 8. Architecture and workflows
 
-Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md). Components and the APK build are in [ARCHITECTURE.md](ARCHITECTURE.md).
+### How the parts work together
+
+![High-level component diagram](diagrams/1-components.png)
+
+### From the phone to the map, also offline
+
+![How a GPS point reaches the map, with and without internet](diagrams/2-journey-of-a-point.png)
+
+### Who can use the API
+
+![What each caller needs and what it can reach](diagrams/3-api-access.png)
+
+Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
 
 Key facts behind them:
 
