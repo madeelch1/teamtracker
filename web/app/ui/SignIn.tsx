@@ -1,7 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { BETA_LAST_DAY } from '../../core/beta.ts'
 import { call } from './client.ts'
+import { Brand } from './Logo.tsx'
 
 type Google = { accounts: { id: {
   initialize(o: { client_id: string; callback: (r: { credential: string }) => void }): void
@@ -47,7 +49,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
         </svg>
       </div>
       <section>
-        <p className="logo">Team Tracker</p>
+        <Brand size={44} />
         <h1>Know where your team is, without calling.</h1>
         <p>Live location, routes, stops and hours for every rider.</p>
         <div className="signin">
@@ -64,7 +66,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           <Link className="button" href="/get-app">Download the Android app</Link>
         </div>
         <Link href="/demo">See the live demo</Link>
-        <p className="note">We keep your Google email address to recognise you. <Link href="/privacy">Privacy</Link></p>
+        <p className="note">Team Tracker is in beta until {BETA_LAST_DAY}. During that time, some rides are shown publicly on the live demo. New teams are private unless their owner shares them. <Link href="/privacy">Privacy</Link></p>
       </section>
     </main>
   )

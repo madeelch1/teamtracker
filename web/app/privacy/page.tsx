@@ -1,12 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { BETA_LAST_DAY } from '../../core/beta.ts'
+import { Brand } from '../ui/Logo.tsx'
 
 export const metadata: Metadata = { title: 'Privacy, Team Tracker' }
 
 export default function Page() {
   return (
     <main className="page text">
-      <p className="logo">Team Tracker</p>
+      <Link href="/"><Brand size={36} /></Link>
       <h1>Privacy</h1>
       <p>Team Tracker is a hackathon project. It shows a team owner where their riders are while they are on duty.</p>
 
@@ -20,7 +22,7 @@ export default function Page() {
       <ul className="bullets">
         <li>The owner of the rider&apos;s team.</li>
         <li>Anyone with a link the owner shares. It shows one rider&apos;s live location, and ends after 4 hours or when the owner stops it.</li>
-        <li>For one demo team, everyone, on the <Link href="/demo">live demo</Link>.</li>
+        <li>Everyone, on the <Link href="/demo">live demo</Link>, if the owner chooses to show the team there. During the beta, until {BETA_LAST_DAY}, it shows live places and past rides. Teams are private until the owner changes it, and the demo stops when the beta ends.</li>
       </ul>
       <p>We do not sell this data, show adverts or use it for anything else.</p>
 

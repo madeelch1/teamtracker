@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createApi, type Api } from './api.ts'
+import { BETA_ENDS } from './beta.ts'
 import { memoryStore } from './memoryStore.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z') // 09:00 in Pakistan
@@ -510,4 +511,15 @@ test('the summary matches the day page', async () => {
   assert.equal(r.ridingMs, day.journey.tripMs)
   assert.equal(r.stops, 1)
   assert.equal(r.workedMs, day.workedMs)
+})
+
+test('the public demo ends with the beta', async () => {
+  const { id } = await joined('Falcon')
+  await api.setPublic(owner, true)
+  now = BETA_ENDS - 1
+  assert.equal((await api.demoRiders()).body.riders.length, 1)
+  now = BETA_ENDS
+  assert.deepEqual((await api.demoRiders()).body.riders, [])
+  assert.deepEqual((await api.demoRides()).body.rides, [])
+  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
 })

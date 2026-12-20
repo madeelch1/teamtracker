@@ -44,7 +44,8 @@ All map requests go to one host, with no API key:
 | `GET /api/summary?period=&zone=` | Website | Signed-in owner, own team only |
 | `POST` and `DELETE /api/session` | Website | Google token to sign in |
 | `GET /api/share/:token` | Anyone with the link | Secret link, ends after 4 hours |
-| `GET /api/demo/riders`, `GET /api/demo/riders/:id/journey` | Anyone | Public, one demo team only |
+| `GET /api/demo/rides`, `GET /api/demo/riders`, `GET /api/demo/riders/:id/journey` | Anyone | Public, only teams whose owner opted in, until the beta ends |
+| `PUT /api/team/public` | Website | Signed-in owner, own team only |
 
 ## Used only to build the project
 

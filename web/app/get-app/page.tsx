@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Brand } from '../ui/Logo.tsx'
 
 export const metadata: Metadata = { title: 'Install Team Tracker' }
 export const revalidate = 300
@@ -20,7 +21,7 @@ export default async function Page() {
   const { url, version } = await newest()
   return (
     <main className="page">
-      <Link className="logo" href="/">Team Tracker</Link>
+      <Link href="/"><Brand size={36} /></Link>
       <h1>Install the rider app</h1>
       <a className="main" href={url}>Download for Android</a>
       <p className="note">{version && `Version ${version}. `}Android 7 or newer. Not available for iPhone.</p>

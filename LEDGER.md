@@ -195,3 +195,13 @@ Format:
 - **Request:** Put a link to download the Android app on the main page.
 - **Action:** Added "Are you a rider? Download the Android app" to the sign-in page, and an Android app link to the top bar for owners and the demo. Production deploy 7 started by this push.
 - **Why:** The download page existed but nothing on the site linked to it.
+
+## 2026-12-20 13:50 +0500 | Adeel
+- **Request:** Create a logo and favicon. Chose idea A, a T made of three riders joined by one road.
+- **Action:** Put the logo on every web page, made the favicon and home screen icon, and prepared the app's icon files for its next build.
+- **Why:** The project needed its own look.
+
+## 2026-12-20 13:50 +0500 | Adeel
+- **Request:** Show all rides on /demo, with more users. Team members Taiwo, Daniyal and Ali may be shown. Say that some rides are public on /demo for the next 30 days, as the application is in beta.
+- **Action:** /demo opens on all rides of every public team, newest 60, with a list and a map. Owners turn their team on or off. New teams stay private, because people who signed up were told so. Added a beta notice on the sign-in, demo and privacy pages. The demo stops by itself after 18 January 2027. Production deploy 8 started by this push.
+- **Why:** Judges should see real use. Publishing every owner's rides without their choice would break what they were told.

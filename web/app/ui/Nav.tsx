@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { call } from './client.ts'
+import { Brand, Logo } from './Logo.tsx'
 import type { Team } from './types.ts'
 
 const PAGES = [['map', '/', 'Map'], ['summary', '/summary', 'Summary'], ['riders', '/riders', 'Riders']] as const
@@ -61,15 +62,16 @@ function TeamPicker({ owner }: { owner: Team }) {
 }
 
 /** With an owner, the private pages. Without one, the public demo. */
-export function Nav({ page, owner, team }: { page: 'map' | 'summary' | 'riders' | 'demo'; owner?: Team; team?: string }) {
+export function Nav({ page, owner }: { page: 'map' | 'summary' | 'riders' | 'demo'; owner?: Team }) {
   if (!owner)
     return (
       <header className="nav">
-        <b>{team ?? 'Team Tracker'}</b><span className="tag">Live demo</span><span className="who" /><Link href="/get-app">Android app</Link><Link href="/">Sign in</Link>
+        <Link href="/" aria-label="Team Tracker, home"><Brand size={30} /></Link><span className="tag">Live demo</span><span className="who" /><Link href="/get-app">Android app</Link><Link href="/">Sign in</Link>
       </header>
     )
   return (
     <header className="nav">
+      <Link href="/" aria-label="Team Tracker, home"><Logo size={32} /></Link>
       <TeamPicker owner={owner} />
       <nav aria-label="Pages">
         {PAGES.map(([id, href, name]) => <Link key={id} href={href} aria-current={page === id ? 'page' : undefined}>{name}</Link>)}

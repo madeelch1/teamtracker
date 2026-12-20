@@ -1,5 +1,6 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomInt, randomUUID } from 'node:crypto'
+import { BETA_ENDS } from './beta.ts'
 import type { Person } from './google.ts'
 import { buildJourney } from './journey.ts'
 import { today } from './format.ts'
@@ -54,9 +55,11 @@ export function createApi(deps: {
     return out
   }
 
+  const publicTeams = async () => (now() < BETA_ENDS ? store.demoTeams() : [])
+
   /** The newest rides of every public team. */
   async function demoRides(): Promise<Reply> {
-    const teams = await store.demoTeams()
+    const teams = await publicTeams()
     const found = await inTurn(teams, async (team) => {
       const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, 0, now())])
       return rows.flatMap((r) => duties(shifts.filter((s) => s.riderId === r.id)).map((parts) => ({ team, rider: r, parts })))
@@ -80,7 +83,7 @@ export function createApi(deps: {
   }
 
   async function demoJourney(riderId: string, date: string, zone: string): Promise<Reply> {
-    for (const team of await store.demoTeams()) {
+    for (const team of await publicTeams()) {
       const r = await journeyOf(team, riderId, date, zone)
       if (r.status !== 404) return r
     }
@@ -88,7 +91,7 @@ export function createApi(deps: {
   }
 
   async function demoRiders(zone: string): Promise<Reply> {
-    const teams = await store.demoTeams()
+    const teams = await publicTeams()
     const replies = await inTurn(teams, (team) => ridersOf(team, zone))
     const bad = replies.find((r) => r.status !== 200)
     if (bad) return bad
