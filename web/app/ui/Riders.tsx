@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react'
 import { hours } from '../../core/format.ts'
 import { call, copy, load, type Result } from './client.ts'
 import { Nav } from './Nav.tsx'
-import type { Rider } from './types.ts'
+import type { Rider, Team } from './types.ts'
 
-type Row = { id: string; name: string; joined: boolean; riderCode: string | null }
-export type Team = { teamName: string; teamCode: string; email: string; riders: Row[] }
+type Row = Team['riders'][number]
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
 export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<void> }) {
+  const query = `?team=${team.teamId}`
   const [week, setWeek] = useState<Record<string, number>>({})
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
@@ -20,7 +20,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
 
   useEffect(() => {
     const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
-    load<{ riders: Rider[] }>(`/api/riders?zone=${zone}`)
+    load<{ riders: Rider[] }>(`/api/riders?zone=${zone}&team=${team.teamId}`)
       .then((r) => setWeek(Object.fromEntries(r.riders.map((x) => [x.id, x.workedWeekMs]))), () => {})
   }, [team])
 
@@ -43,13 +43,13 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
 
   return (
     <div className="shell">
-      <Nav team={team.teamName} page="riders" email={team.email} />
+      <Nav page="riders" owner={team} />
       <main className="page">
         {renaming ? (
           <form className="row" onSubmit={(e) => {
             e.preventDefault()
             const name = String(new FormData(e.currentTarget).get('name'))
-            void act(call('PATCH', 'team', { name }), () => setRenaming(false))
+            void act(call('PATCH', `team${query}`, { name }), () => setRenaming(false))
           }}>
             <input name="name" aria-label="Team name" defaultValue={team.teamName} maxLength={40} required autoFocus />
             <button className="main" disabled={busy}>Save</button>
@@ -64,7 +64,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
           e.preventDefault()
           const form = e.currentTarget
           const name = String(new FormData(form).get('name')).trim()
-          void act(call('POST', 'riders', { name }), () => {
+          void act(call('POST', `riders${query}`, { name }), () => {
             form.reset()
             setMessage(`${name} added. Choose Send codes to invite them.`)
           })
@@ -87,7 +87,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
                   <span>{asking.about === 'code' ? 'The old code stops working.' : `Delete ${r.name} and all journeys?`}</span>
                   <button type="button" onClick={() => setAsking(null)}>Cancel</button>
                   <button type="button" className="danger" disabled={busy} onClick={() => void act(
-                    asking.about === 'code' ? call('POST', `riders/${r.id}/code`) : call('DELETE', `riders/${r.id}`),
+                    asking.about === 'code' ? call('POST', `riders/${r.id}/code${query}`) : call('DELETE', `riders/${r.id}${query}`),
                     asking.about === 'code' ? `${r.name} has a new code.` : `${r.name} was deleted.`)}>
                     {asking.about === 'code' ? 'Make new code' : 'Delete'}
                   </button>

@@ -40,6 +40,8 @@ All map requests go to one host, with no API key:
 | `POST /api/riders`, `DELETE /api/riders/:id`, `POST /api/riders/:id/code` | Website | Signed-in owner, own team only |
 | `POST` and `DELETE /api/riders/:id/share` | Website | Signed-in owner, own team only |
 | `GET` and `PATCH /api/team` | Website | Signed-in owner |
+| `POST /api/teams`, `POST /api/teams/:id/open` | Website | Signed-in owner, own teams only |
+| `GET /api/summary?period=&zone=` | Website | Signed-in owner, own team only |
 | `POST` and `DELETE /api/session` | Website | Google token to sign in |
 | `GET /api/share/:token` | Anyone with the link | Secret link, ends after 4 hours |
 | `GET /api/demo/riders`, `GET /api/demo/riders/:id/journey` | Anyone | Public, one demo team only |

@@ -20,14 +20,14 @@ function Row({ entry }: { entry: Entry }) {
 }
 
 /** A link anyone can open for 4 hours, without signing in. */
-function Share({ rider, onChange }: { rider: Rider; onChange: () => void }) {
+function Share({ rider, teamId, onChange }: { rider: Rider; teamId: number; onChange: () => void }) {
   const [link, setLink] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
   async function share() {
     setBusy(true)
-    const r = await call('POST', `riders/${rider.id}/share`)
+    const r = await call('POST', `riders/${rider.id}/share?team=${teamId}`)
     if (r.status === 200) {
       const url = `${location.origin}/share/${r.body.token}`
       setLink(url)
@@ -38,7 +38,7 @@ function Share({ rider, onChange }: { rider: Rider; onChange: () => void }) {
   }
   async function stop() {
     setBusy(true)
-    const r = await call('DELETE', `riders/${rider.id}/share`)
+    const r = await call('DELETE', `riders/${rider.id}/share?team=${teamId}`)
     setLink('')
     setMessage(r.status === 200 ? 'Sharing stopped. The links no longer work.' : r.body.error)
     onChange()
@@ -63,16 +63,17 @@ type Props = {
   rider: Rider; day: Day | null; date: string; maxDate: string; now: number
   onDate: (date: string) => void
   /** Only for the owner. */
-  onShared?: () => void
+  teamId?: number
+  onShared: () => void
 }
 
-export function JourneyPanel({ rider, day, date, maxDate, now, onDate, onShared }: Props) {
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, onShared }: Props) {
   const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
       <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
       <p className="note">{now ? statusNote(rider, now) : ''}</p>
-      {onShared && <Share rider={rider} onChange={onShared} />}
+      {teamId !== undefined && <Share rider={rider} teamId={teamId} onChange={onShared} />}
       <label className="date">Day
         <input type="date" value={date} max={maxDate} onChange={(e) => e.target.value && onDate(e.target.value)} />
       </label>

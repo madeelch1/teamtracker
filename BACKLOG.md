@@ -22,6 +22,9 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 | Idea | Notes |
 |---|---|
 | Rider app in Urdu | Suggested on 2026-12-20, not decided |
+| Delete a team | Teams can be renamed, not deleted |
+| Download the summary as a spreadsheet | Useful for paying riders |
+| Choose any dates in the summary | Today, this week and this month for now |
 | Today's route on a map in the rider app | Suggested on 2026-12-20 |
 | SOS or running late button | Suggested on 2026-12-20 |
 | Warn the rider in the background when location is switched off | Needs native Android code. Today the warning shows when the app is open. |
