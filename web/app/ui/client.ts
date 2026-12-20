@@ -1,5 +1,5 @@
 'use client'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 export type Result = { status: number; body: any }
 
@@ -46,6 +46,21 @@ export function useRefresh(task: (signal: AbortSignal) => Promise<void>, onResul
       document.removeEventListener('visibilitychange', run)
     }
   }, [task, onResult, every])
+}
+
+/** The viewer's time zone, ready for a URL. */
+export const ZONE = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
+
+/** The time now, kept up to date. 0 until the page is running in a browser. */
+export function useNow(every = 1000) {
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    tick()
+    const timer = setInterval(tick, every)
+    return () => clearInterval(timer)
+  }, [every])
+  return now
 }
 
 export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => true, () => false)

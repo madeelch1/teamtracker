@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { BETA_LAST_DAY } from '../../core/beta.ts'
 import { hours } from '../../core/format.ts'
-import { call, copy, load, type Result } from './client.ts'
+import { call, copy, load, ZONE, type Result } from './client.ts'
 import { Nav } from './Nav.tsx'
 import type { Rider, Team } from './types.ts'
 
@@ -20,8 +20,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
   const [renaming, setRenaming] = useState(false)
 
   useEffect(() => {
-    const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
-    load<{ riders: Rider[] }>(`/api/riders?zone=${zone}&team=${team.teamId}`)
+    load<{ riders: Rider[] }>(`/api/riders?zone=${ZONE}&team=${team.teamId}`)
       .then((r) => setWeek(Object.fromEntries(r.riders.map((x) => [x.id, x.workedWeekMs]))), () => {})
   }, [team])
 

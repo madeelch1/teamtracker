@@ -1,5 +1,5 @@
 // A ride is one duty: stretches of work and breaks that touch each other.
-import type { LngLat, Shift } from './journey.ts'
+import type { Shift } from './journey.ts'
 
 export function duties<S extends Shift>(shifts: S[]): S[][] {
   const out: S[][] = []
@@ -9,11 +9,4 @@ export function duties<S extends Shift>(shifts: S[]): S[][] {
     else out.push([s])
   }
   return out
-}
-
-/** Fewer points for an overview map, always with both ends. */
-export function thin(line: LngLat[], most: number): LngLat[] {
-  if (line.length <= most) return line
-  const step = (line.length - 1) / (most - 1)
-  return Array.from({ length: most }, (_, i) => line[Math.round(i * step)])
 }

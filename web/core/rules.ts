@@ -70,7 +70,11 @@ function midnight(utc: number, timeZone: string): number {
   return utc - offset(guess) // again, in case the clocks changed in between
 }
 
-/** True when there were too many wrong codes or passwords recently. */
+/** True when there were too many wrong codes recently. */
 export function isBlocked(failedAt: number[], now: number): boolean {
   return failedAt.filter((t) => now - t < ATTEMPT_WINDOW_MS).length >= MAX_ATTEMPTS
 }
+
+/** True when a browser says the request came from a page on the same host. */
+export const sameSite = (origin: string | null, host: string | null): boolean =>
+  origin !== null && URL.canParse(origin) && new URL(origin).host === host

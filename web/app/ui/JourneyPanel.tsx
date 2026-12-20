@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { clock, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
+import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { call, copy } from './client.ts'
 import { StatusTag } from './StatusTag.tsx'
@@ -62,8 +62,7 @@ function Share({ rider, teamId, onChange }: { rider: Rider; teamId: number; onCh
 type Props = {
   rider: Rider; day: Day | null; date: string; maxDate: string; now: number
   onDate: (date: string) => void
-  /** Only for the owner. */
-  teamId?: number
+  teamId: number
   onShared: () => void
 }
 
@@ -73,7 +72,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, o
     <section className="float journey" aria-label={`${rider.name}'s day`}>
       <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
       <p className="note">{now ? statusNote(rider, now) : ''}</p>
-      {teamId !== undefined && <Share rider={rider} teamId={teamId} onChange={onShared} />}
+      <Share rider={rider} teamId={teamId} onChange={onShared} />
       <label className="date">Day
         <input type="date" value={date} max={maxDate} onChange={(e) => e.target.value && onDate(e.target.value)} />
       </label>
@@ -87,7 +86,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, o
           </div>
           <dl className="totals">
             <div><dt>Riding</dt><dd>{hours(day.journey.tripMs)}</dd></div>
-            <div><dt>{stops === 1 ? '1 stop' : `${stops} stops`}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
+            <div><dt>{count(stops, 'stop')}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
           <ol className="timeline">

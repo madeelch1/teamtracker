@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { hours, kilometres, miles, shortDate, today } from '../../core/format.ts'
 import type { Status } from '../../core/rules.ts'
 import { fuelCost, idlePercent, isValidFuel, summaryFilename, summaryToCsv } from '../../core/summaryExport.ts'
-import { HttpError, load, useRefresh } from './client.ts'
+import { HttpError, load, useRefresh, ZONE } from './client.ts'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
 import type { Team } from './types.ts'
@@ -91,8 +91,7 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
 
   useRefresh(
     useCallback(async (signal) => {
-      const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
-      setLoaded({ period, data: await load(`/api/summary?period=${period}&zone=${zone}&team=${team.teamId}`, signal) })
+      setLoaded({ period, data: await load(`/api/summary?period=${period}&zone=${ZONE}&team=${team.teamId}`, signal) })
     }, [period, team.teamId]),
     useCallback((problem: unknown) => {
       setOnline(!problem)

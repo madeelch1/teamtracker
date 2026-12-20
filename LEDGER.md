@@ -211,3 +211,32 @@ Format:
 - **Action:** Added `web/core/summaryExport.ts` and `web/core/summaryExport.test.ts` (`fuelCost`, `idlePercent`, `summaryToCsv` with UTF-8 BOM, RFC 4180 escaping, and formula-injection neutralization, plus `summaryFilename`), updated `web/app/ui/Summary.tsx` and `web/app/globals.css` with per-team `localStorage` fuel settings, `Idle %` and `Est. fuel` display, and a `Download CSV` button.
 - **Why:** Gives owners quick idle-time visibility, distance-based fuel cost estimates without database changes, and a clean CSV export for payroll.
 
+## 2026-12-20 16:07 +0500 | Adeel
+- **Request:** The list on /demo repeats the same riders and would scroll without end with many rides. Show a mock first, with many riders and rides, sorted properly by date and time, and wait for approval.
+- **Action:** Added a clickable mock, docs/mockups/demo.html, with 24 made-up riders and 232 rides. One row per rider or per day, periods, search and pages. The site has not changed. Waiting for approval.
+- **Why:** The demo must stay readable as riders are added.
+
+## 2026-12-20 16:15 +0500 | Adeel
+- **Request:** In the mock, 7 days and All drew every route at once and looked like a mesh. Show individual rides instead, as a mock first.
+- **Action:** Reworked docs/mockups/demo.html. The map first shows where each rider last was. After choosing a rider or a day, it draws one ride at a time, with arrows to step through and a small picture of each route in the list. The site has not changed. Waiting for approval.
+- **Why:** Overlapping routes cannot be read.
+
+## 2026-12-20 16:29 +0500 | Adeel
+- **Request:** Approved the demo page mock: build it.
+- **Action:** Rebuilt /demo: one row per rider or per day, periods, search, pages, small route pictures, and one ride at a time on the map with arrows. It now has every past ride, not only the newest 60. The list loads without routes, and each route is loaded when it is shown. The SQL did not change. Production deploy 9 started by this push.
+- **Why:** The old list repeated riders and drew all routes over each other.
+
+## 2026-12-20 17:16 +0500 | Adeel
+- **Request:** Update all documents in the repo, and list every technology used in the PRD. Adeel will export the PRD as a PDF at the end.
+- **Action:** Rewrote the PRD from a draft to the built version, with the full technology stack, exact versions and licences, current scope, progress and open questions. Corrected outdated lines in the README, architecture, workflows, setup, external services, backlog and memory. No code changed, so no build or deploy.
+- **Why:** The documents still described early plans, and the PRD is a deliverable.
+
+## 2026-12-20 17:31 +0500 | Adeel
+- **Request:** Draw the component diagram in Excalidraw and add 1 or 2 more, keep the stack and architecture in the repo, explain whether others can use the API and how sign-in works, check the code for AI slop and fix it, run the tests, remove the own-domain and login-email plans from the references, and make the memory file match the real situation.
+- **Action:** Added three Excalidraw diagrams to the architecture document and the PRD. Documented API access. Reviewed all code. Fixed: the demo ride list always showed 4 rides, a malformed Origin header or team ID made the API fail with a server error, and a rider joining another team under the same code name kept the old team's unsent points. Removed repeated and unused code. 169 tests pass. Rewrote memory/project.md. The old plans stay in earlier ledger entries, because the ledger is append-only. Production deploy 10 started by this push. No APK build: the rider app fix waits for the next one.
+- **Why:** The repo is evaluated by the team leads.
+
+## 2026-12-20 17:36 +0500 | Adeel
+- **Request:** Add another build instructions file to the repo.
+- **Action:** Added BUILD.md, a step by step guide from an empty folder to an own website, database and Android app. Its local commands were run in a fresh clone and all passed. The steps on TiDB, Vercel, Google and GitHub were not repeated with new accounts. Linked it from the README, and removed a step from docs/SETUP.md that is no longer needed, because the first sign-in makes a team. No build or deploy.
+- **Why:** So anyone can rebuild the project without asking.

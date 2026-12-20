@@ -1,4 +1,4 @@
-import type { Journey, LngLat, Shift } from '../../core/journey.ts'
+import type { Journey, Shift } from '../../core/journey.ts'
 import type { Status } from '../../core/rules.ts'
 
 export type Rider = {
@@ -13,13 +13,13 @@ export type Rider = {
   workedWeekMs: number
   sharedUntil: number | null
 }
-/** One duty on the public demo. */
+/** One duty on the public demo. Its route is loaded on its own. */
 export type Ride = {
-  id: string; riderId: string; name: string; teamName: string
+  id: string; riderId: string
   startedAt: number; endedAt: number | null
-  workedMs: number; distanceM: number; stops: number
-  path: LngLat[][]
+  workedMs: number; breakMs: number; distanceM: number; stops: number
 }
+export type DemoRider = Pick<Rider, 'id' | 'name' | 'status' | 'lastSeenAt' | 'position'> & { teamName: string }
 export type Team = {
   teamId: number; teamName: string; teamCode: string; email: string; isPublic: boolean
   teams: { id: number; name: string }[]

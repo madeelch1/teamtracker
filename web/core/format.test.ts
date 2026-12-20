@@ -29,6 +29,7 @@ test('times and dates follow the viewer\'s time zone', () => {
 test('status note tells the owner how old the position is', () => {
   const r = { lastSeenAt: NOW - 12_000, dutyEndedAt: null }
   assert.equal(statusNote({ ...r, status: 'on_duty' }, NOW, PK), 'Updated 12 seconds ago')
+  assert.equal(statusNote({ ...r, status: 'on_duty', lastSeenAt: NOW - 1000 }, NOW, PK), 'Updated 1 second ago')
   assert.equal(statusNote({ ...r, status: 'no_signal', lastSeenAt: NOW - 31 * 60_000 }, NOW, PK), 'Last seen 17:21, 31 min ago')
   assert.equal(statusNote({ ...r, status: 'no_signal', lastSeenAt: null }, NOW, PK), 'Waiting for the first position')
   assert.equal(statusNote({ ...r, status: 'off_duty', dutyEndedAt: NOW - 7 * 60_000 }, NOW, PK), 'Duty ended at 17:45')

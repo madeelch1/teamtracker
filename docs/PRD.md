@@ -1,8 +1,15 @@
-# Team Tracker: product requirements (draft)
+# Team Tracker: product requirements
 
-**Status:** scope, workflows and screens approved by Adeel on 2026-12-20. Being built.
+**Status on 2026-12-20:** version 2 is built and live. The moving ride test and the demo video are still to be done.
 
-Each item is marked **Agreed** (Adeel said so) or **Proposed** (a recommendation awaiting approval).
+| | |
+|---|---|
+| Live application | https://teamtracker-eosin.vercel.app |
+| Public demo | https://teamtracker-eosin.vercel.app/demo |
+| Android app | https://teamtracker-eosin.vercel.app/get-app |
+| Code | https://github.com/madeelch1/teamtracker |
+| Architecture diagrams | Section 8, and [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Team | Muhammad Adeel Chaudhry (lead), Daniyal Hassan, Taiwo sesede zannu, Mohammed Ali |
 
 ## 1. Problem
 
@@ -22,38 +29,40 @@ The app shows routes and distance. It does not measure fuel.
 
 ## 3. Scope
 
-| # | Feature | Status |
-|---|---|---|
-| 1 | Android app for riders and drivers, shared by the owner as an APK file | Agreed |
-| 2 | Background location, synced about every 30 seconds | Agreed |
-| 3 | Website where the owner sees everything | Agreed |
-| 4 | Latest location of each rider on a map | Agreed |
-| 5 | Journey path on a map | Agreed |
-| 6 | Time taken from point A to point B | Agreed |
-| 7 | Time spent at each place | Agreed |
-| 8 | Owner adds one or more riders, who join with a team code and a rider code | Agreed |
-| 8a | Tracking runs only between **Start duty** and **End duty**, which the rider taps | Agreed |
-| 9 | Owners sign in with Google. Each gets a team and a private dashboard. Replaces the admin password. | Agreed |
-| 10 | Points saved on the phone when offline and sent when internet returns, even the next day | Agreed |
-| 11 | Estimated distance per trip, and the day's total in km and miles | Agreed |
-| 11a | Every stop of the day listed with arrival time, leaving time and length, and numbered on the map | Agreed |
-| 12 | Judges open the dashboard from a link, with no login | Agreed |
-| 13 | The page is at `/demo` and shows live riders under code names. Hackathon only, to be removed before any production version. | Agreed |
-| 14 | Visitors to `/demo` can view but not add, change or delete | Agreed |
-| 15 | Break and Resume, with hours worked today, this week and in total | Agreed |
-| 15a | An owner can have several teams and switch between them | Agreed |
-| 15b | Summary page with stats per rider and for the team | Agreed |
-| 15c | The public demo shows all rides of teams that opt in, during the 30-day beta | Agreed |
-| 16 | Share one rider's live location by link, for 4 hours, with Stop sharing | Agreed |
-| 17 | An owner's riders are all in one region, so the map opens on that owner's riders | Agreed |
+Everything below was agreed by Adeel and is built. Items marked * still need the moving ride test on a real phone.
 
-**Later, for production:** each owner signs up and sets up their own team, with a private dashboard. Resend would send the login emails.
+| # | Feature |
+|---|---|
+| 1 | Android app for riders and drivers, shared by the owner as an APK file |
+| 2 | Background location, synced about every 30 seconds * |
+| 3 | Website where the owner sees everything |
+| 4 | Latest location of each rider on a map |
+| 5 | Journey path on a map * |
+| 6 | Time taken from point A to point B * |
+| 7 | Time spent at each place, with every stop listed and numbered on the map * |
+| 8 | Estimated distance per trip, and the day's total in km and miles * |
+| 9 | Points saved on the phone when offline and sent when internet returns, even the next day * |
+| 10 | Riders join with a team code and a rider code |
+| 11 | Tracking only between **Start duty** and **End duty**, which the rider taps |
+| 12 | Break and Resume, with hours worked today, this week and in total |
+| 13 | Owners sign in with Google and see only their own teams |
+| 14 | An owner can have up to 10 teams and switch between them |
+| 15 | Summary page with hours, distance, stops and breaks per rider and for the team |
+| 16 | Share one rider's live location by link, for 4 hours, with Stop sharing |
+| 17 | Public demo at `/demo`, with no login and view only, so judges can try it |
+| 18 | The demo shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. Riders appear under code names. |
+
+The demo is for the beta only. It stops by itself after 18 January 2027.
+
+An owner's riders are expected to be in one region, so the map opens on that owner's riders.
+
+**Later:** see the [backlog](../BACKLOG.md).
 
 **Out of scope:** iPhone app, owner mobile app, Play Store release, fuel measurement, job assignment, chat, payments, route planning, alerts.
 
 ## 4. How a rider registers
 
-**Agreed:** joining by code, for one rider or many, using two codes. No SMS, email or password for riders.
+Riders join by code, for one rider or many, using two codes. No SMS, email or password for riders.
 
 | Code | Belongs to | Purpose |
 |---|---|---|
@@ -62,50 +71,160 @@ The app shows routes and distance. It does not measure fuel.
 
 The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
 
-## 5. Recommended stack
+## 5. Technology stack
 
-| Part | Choice | Why |
+Every technology in the project. Versions are the exact ones installed on 2026-12-20.
+
+### Summary
+
+| Layer | Technology |
+|---|---|
+| Website and API | Next.js, React and TypeScript, on Vercel |
+| Android app | React Native with Expo and TypeScript |
+| Database | TiDB Cloud Starter. SQLite on the phone. |
+| Map | MapLibre GL JS with OpenFreeMap |
+| Sign-in | Google Identity Services |
+| Tests | Node.js test runner |
+| Build and hosting | GitHub Actions, GitHub Releases, Vercel |
+
+### Languages
+
+| Language | Used for |
+|---|---|
+| TypeScript | Website, API and Android app |
+| SQL | Database tables and queries |
+| HTML and CSS | Website pages. Plain CSS, no CSS framework. |
+| JavaScript, Python and PowerShell | Small helper scripts for icons, mock screens and secrets |
+| YAML | GitHub Actions workflows |
+
+### Website and API
+
+| Technology | Version | Used for | Licence |
+|---|---|---|---|
+| Next.js (App Router) | 16.5.3 | Website pages and API in one project | MIT |
+| React and React DOM | 19.3.1 | Screens | MIT |
+| MapLibre GL JS | 6.23.0 | Draws the map, routes and riders | BSD-3-Clause |
+| TiDB serverless driver (`@tidbcloud/serverless`) | 0.3.0 | Sends SQL to the database over HTTPS | Apache-2.0 |
+| Geist | Not versioned | Website font, loaded through Next.js | OFL-1.1 |
+
+### Android app
+
+| Technology | Version | Used for | Licence |
+|---|---|---|---|
+| React Native | 0.88.2 | Android app from TypeScript code | MIT |
+| React | 19.3.0 | Screens | MIT |
+| Expo SDK | 58.1.4 | App framework and access to phone features | MIT |
+| expo-location | 58.0.24 | GPS, also with the screen locked, with a visible notice | MIT |
+| expo-task-manager | 58.0.16 | Runs the recording task in the background | MIT |
+| expo-sqlite | 58.0.19 | Keeps points on the phone until the server confirms them | MIT |
+| expo-secure-store | 58.0.4 | Keeps the phone's secret token safe | MIT |
+| expo-crypto | 58.0.9 | Makes a unique ID for every point | MIT |
+| expo-constants | 58.0.16 | Reads the app version and server address | MIT |
+| react-native-safe-area-context | 5.11.1 | Keeps content clear of the status bar | MIT |
+
+The app runs on Android 7 or newer.
+
+### Data
+
+| Technology | Used for |
+|---|---|
+| TiDB Cloud Starter (MySQL compatible), AWS Singapore | Owners, teams, riders, shifts, GPS points and shared links |
+| SQLite | Unsent points on the rider's phone |
+| SchemaSpy | Database documentation and table diagram |
+
+The SQL is written by hand, without an ORM.
+
+### Sign-in and security
+
+| Technology | Used for |
+|---|---|
+| Google Identity Services | Owner sign-in with OpenID Connect. Google sends a JWT, and the server checks its RS256 signature. No passwords are stored. |
+| HMAC-SHA-256 | Signs the owner's session cookie, and scrambles phone tokens and shared links before they are stored |
+| AES-256-GCM | Encrypts rider codes in the database |
+| HTTPS | All traffic between the phone, website, API and database |
+
+### Hosting and outside services
+
+| Service | Used for | Cost |
 |---|---|---|
-| Website and API | Next.js (TypeScript) on Vercel | One project for both. Vercel was Adeel's choice. |
-| Database | TiDB Cloud Starter | Adeel's choice. Free quota of 5 GiB row storage and 50 million request units a month per instance. |
-| Database access | Plain SQL with TiDB's serverless driver | Connects over HTTP, which suits Vercel functions. Five small tables do not need an ORM. The driver is in beta; a standard MySQL connection is the fallback. |
-| Android app | React Native with Expo, built as an APK | TypeScript across the whole project, with background location support |
-| Map | MapLibre with OpenFreeMap | See section 6 |
-| Address | Vercel's free address first. `teamtracker.maloomat.pk` later. | Nothing to set up at the start. A subdomain leaves the existing website and email untouched. |
-| Owner sign-in | Google Identity Services | Free, no passwords to keep, and no secret key |
-| Login email | Resend, production only | Not needed for the hackathon. Free plan: 3,000 emails a month, 100 a day. |
-| Tests | Node's built-in test runner | Nothing to install. Tests are written before the code. |
-| APK build | GitHub Actions, started by hand | Nothing installed on our computers, and limited build credits |
-| Design | Clean and light style (working choice). One `DESIGN.md` plus the UI UX Pro Max skill | See section 7 |
+| Vercel | Runs the website and API, in Singapore | Free plan |
+| TiDB Cloud | Runs the database | Free quota, $0 spending limit |
+| OpenFreeMap | Street map tiles, made from OpenStreetMap data with the OpenMapTiles layout | Free, no key |
+| Google Cloud | Sign-in client | Free |
+| GitHub | Code, APK builds and APK downloads | Free for public repos |
 
-**Native Kotlin** is the main alternative for the Android app. It gives more control over background work, but adds a second language. We switch to it only if the Expo app fails the test in section 10.
+Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 
-**TiDB Cloud Zero**, the database PingCAP offers for AI agents, is not recommended here. It is disposable and expires after up to 30 days unless claimed. Starter is the safer place for project data.
+### Tests and builds
+
+| Technology | Version | Used for |
+|---|---|---|
+| Node.js | 24 | Runs the tests, tools and builds |
+| Node.js test runner | Part of Node.js | 169 automatic tests, written before the code |
+| TypeScript compiler | 7.1.2 website, 6.0.3 app | Finds type errors |
+| npm | Comes with Node.js | Installs libraries |
+| GitHub Actions | Ubuntu machines | Builds the APK and checks the database, started by hand |
+| Java (Eclipse Temurin), Gradle and Kotlin | 17, 9.4.1 and 2.2.10 | Builds the Android app, on GitHub only |
+| Docker | TiDB 8.5.3, MySQL 8.4 | Tests the SQL on a real TiDB and makes the SchemaSpy pages, on GitHub only |
+| mysql2 | 3.27.0 | Connects the database tests to TiDB. Not in the live website. |
+| Git | | Version history |
+
+### Design and AI tools
+
+| Tool | Used for |
+|---|---|
+| Claude Code (Anthropic) | Wrote the code, tests and documents, directed by Adeel |
+| UI UX Pro Max skill | Starting point for the design rules |
+| Excalidraw | Architecture diagrams |
+| Mermaid | Smaller diagrams in the documents |
+| SVG | Logo and favicon |
+
+The running application does not use AI.
+
+### Main choices and alternatives
+
+| Choice | Why | Alternative |
+|---|---|---|
+| React Native with Expo | One language for the whole project | Native Kotlin gives more control over background work. We switch only if the ride test fails. |
+| TiDB Cloud Starter | Adeel's choice, with a free quota of 5 GiB row storage and 50 million request units a month | TiDB Cloud Zero, which expires after up to 30 days |
+| Vercel | Adeel's choice, website and API together | |
+| GitHub Actions for the APK | Nothing to install on our computers | Expo's build service, which needs an account |
 
 ## 6. Map
 
 | Option | Free allowance | Sign-up | Verdict |
 |---|---|---|---|
-| **OpenFreeMap with MapLibre** | No limit on map views or requests | None, no API key | **Recommended** |
-| Mapbox | 50,000 map loads a month | Account | Good backup |
+| **OpenFreeMap with MapLibre** | No limit on map views or requests | None, no API key | **Used** |
+| Mapbox | 50,000 map loads a month | Account | Backup |
 | MapTiler | 5,000 sessions a month | Account, no card | Pauses when used up |
 | Google Maps | 10,000 map loads a month | Billing expected for production | Familiar, but more setup |
 | OpenStreetMap's own tile server | Best effort | None | Access can be withdrawn at any time |
 
-We only need to draw markers and lines from our own GPS points, so no paid routing service is required. OpenFreeMap has no uptime guarantee, so the map address should be a setting we can change. Check how well it covers the demo area before committing.
+We only need to draw markers and lines from our own GPS points, so no paid routing service is required. OpenFreeMap has no uptime guarantee, so Mapbox is the backup. Karachi was checked and is well covered.
 
-Stops will appear as map pins with times. Showing street or place names would need an extra address lookup service and is not in scope.
+Stops appear as numbered points on the map, with times in the list. Showing street or place names would need an extra address lookup service and is not in scope.
 
-## 7. Design sources
+## 7. Design
 
-- **awesome-design-md:** a collection of `DESIGN.md` files based on well-known websites. Choose one as a starting point and adapt it. Do not copy another company's logo or brand.
-- **ui-ux-pro-max-skill:** an AI skill that generates a design system from a project description.
+Clean and light, in green and white, with blue only for routes. The rules are in [DESIGN.md](../DESIGN.md). Adeel approved the [mock screens](mockups/v2.html) and the [demo page mock](mockups/demo.html) before they were built.
 
-Use the skill to produce our design system, then keep the result in a single `DESIGN.md` so the website and app match. Both repositories are MIT licensed. Review the skill's contents before installing it.
+The UI UX Pro Max skill gave the starting point. The awesome-design-md collection was looked at as a reference. Both are MIT licensed.
 
-## 8. Workflows
+## 8. Architecture and workflows
 
-Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md). Components and the APK build are in [ARCHITECTURE.md](ARCHITECTURE.md).
+### How the parts work together
+
+![High-level component diagram](diagrams/1-components.png)
+
+### From the phone to the map, also offline
+
+![How a GPS point reaches the map, with and without internet](diagrams/2-journey-of-a-point.png)
+
+### Who can use the API
+
+![What each caller needs and what it can reach](diagrams/3-api-access.png)
+
+Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
 
 Key facts behind them:
 
@@ -125,32 +244,29 @@ Trips and stops are calculated from the points, so the rules can change without 
 
 | Risk | Response |
 |---|---|
-| Android stops the app in the background. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Test first, on the team's real phones. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
+| Android stops the app in the background. In first tests one phone recorded 26 points in 30 minutes, but another only 2 points in each of two short rides. The cause is not known yet. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Ride test on the team's real phones before the demo. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
 | Rider turns off GPS, internet or the app | Owner sees "last seen" and gaps. The app cannot prevent it. |
 | Riders' location is sensitive personal data | Clear consent, tracking only while on duty, public page shows code names only. A code name does not hide where a person lives, so each tracked person must agree to be shown publicly and should start and end duty away from home. |
 | Vercel's free plan may restrict commercial use | Check the terms before any use beyond the hackathon |
 
-## 11. Build order
+## 11. Progress
 
-The team has about 12 to 18 hours in total, and everything is built with AI in one session.
-
-| Phase | Work | Done when |
+| Phase | Work | Status |
 |---|---|---|
-| 0 | Approve scope, workflows and look | Adeel approves |
-| 1 | Core logic with tests first, then a small tracking app built by GitHub | A phone with the screen locked records a 30-minute ride |
-| 2 | Database, API and joining by code | A phone joins and its points reach TiDB |
-| 3 | `/demo`: live map and path | A real ride shows on the live site |
-| 4 | Trips, stops, distance and offline sync | Times match a ride timed by hand |
-| 5 | Sign-in, riders page, `/get-app` and design polish | A judge can use it unaided |
-| 6 | Record the demo video, final check | All deliverables ready |
-
-Phases 2 and 3 can go ahead while the ride test runs. If time runs short, cut from phase 5 first.
+| 0 | Scope, workflows and look approved | Done |
+| 1 | Core logic with tests first, then the tracking app | Built. Ride test to do. |
+| 2 | Database, API and joining by code | Done. Phones have joined and sent data. |
+| 3 | Live map and path | Live |
+| 4 | Trips, stops, distance and offline sync | Built and tested in code. Ride test to do. |
+| 5 | Google sign-in, teams, summary, share links, public demo | Live |
+| 6 | Demo video and final check | To do |
 
 **Deliverables:** PRD, high-level architecture diagram, repo link, recorded demo video, live working application.
 
 ## 12. Open questions
 
-1. Which Android phones can we test on?
+1. Does tracking keep working through a 30-minute ride with the phone locked?
+2. Why did one phone record only 2 points in each ride?
 
 ## Sources
 
@@ -160,6 +276,5 @@ Checked on 2026-12-20.
 - [Android location permissions](https://developer.android.com/develop/sensors-and-location/location/permissions)
 - [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
 - [TiDB Cloud Starter pricing](https://www.pingcap.com/tidb-cloud-starter-pricing-details/), [TiDB Cloud Zero](https://zero.tidbcloud.com/) and [TiDB serverless driver](https://github.com/tidbcloud/serverless-js)
-- [Resend pricing](https://resend.com/pricing) and [test domain limits](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
 - [OpenFreeMap](https://openfreemap.org/), [Mapbox pricing](https://www.mapbox.com/pricing), [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), [Google Maps pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/)
 - [awesome-design-md](https://github.com/voltagent/awesome-design-md) and [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)

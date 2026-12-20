@@ -24,7 +24,7 @@ export type Summary = {
 export type PhoneStore = Outbox & {
   setUp(): Promise<void>
   /** Keeps the data when the same rider joins again. History is what the server remembers. */
-  joinAs(rider: string, history?: SavedShift[]): Promise<void>
+  joinAs(teamCode: string, name: string, history?: SavedShift[]): Promise<void>
   duty(): Promise<Duty>
   startDuty(now: number): Promise<void>
   takeBreak(now: number): Promise<void>
@@ -68,12 +68,13 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
     },
 
-    async joinAs(rider, history = []) {
+    async joinAs(teamCode, name, history = []) {
+      const rider = `${teamCode}/${name}`
       const [old] = await sql.all('SELECT name FROM rider')
-      if (old?.name !== rider) {
-        for (const table of ['points', 'shifts', 'rider']) await sql.run(`DELETE FROM ${table}`)
-        await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
-      }
+      const same = old?.name === rider || old?.name === name // up to 1.0.2, only the name was kept
+      if (!same) for (const table of ['points', 'shifts']) await sql.run(`DELETE FROM ${table}`)
+      await sql.run('DELETE FROM rider')
+      await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
       for (const s of history)
         if (s.endedAt !== null)
           await sql.run('INSERT OR IGNORE INTO shifts (id, kind, started_at, ended_at, state) VALUES (?, ?, ?, ?, ?)', [s.id, s.kind, s.startedAt, s.endedAt, SENT])

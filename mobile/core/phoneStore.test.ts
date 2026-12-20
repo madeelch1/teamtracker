@@ -112,12 +112,12 @@ test('a long offline day syncs completely when internet returns', async () => {
 })
 
 test('joining as someone else clears the old rider\'s data, rejoining as the same one keeps it', async () => {
-  await store.joinAs('Falcon')
+  await store.joinAs('K7MPQ4', 'Falcon')
   await store.startDuty(T0)
   await store.record(fix(0))
-  await store.joinAs('Falcon')
+  await store.joinAs('K7MPQ4', 'Falcon')
   assert.equal(await store.waiting(), 2)
-  await store.joinAs('Markhor')
+  await store.joinAs('K7MPQ4', 'Markhor')
   assert.equal(await store.waiting(), 0)
   assert.deepEqual(await store.duty(), { state: 'off', startedAt: null, since: null, endedAt: null })
 })
@@ -156,7 +156,7 @@ test('duty can end during a break, and buttons pressed at the wrong time do noth
 test('hours today, this week and in total, without breaks', async () => {
   const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime() // 14 December 2026 is a Monday
   const H = 60 * MIN
-  await store.joinAs('Falcon', [
+  await store.joinAs('K7MPQ4', 'Falcon', [
     { id: 'old', kind: 'work', startedAt: at(11, 9), endedAt: at(11, 12) },
     { id: 'mon', kind: 'work', startedAt: at(14, 9), endedAt: at(14, 17) },
   ])
@@ -172,7 +172,7 @@ test('hours today, this week and in total, without breaks', async () => {
 })
 
 test('past hours from the server are not sent back', async () => {
-  await store.joinAs('Falcon', [{ id: 'old', kind: 'work', startedAt: T0, endedAt: T0 + MIN }])
+  await store.joinAs('K7MPQ4', 'Falcon', [{ id: 'old', kind: 'work', startedAt: T0, endedAt: T0 + MIN }])
   assert.equal(await store.waiting(), 0)
 })
 
@@ -204,4 +204,22 @@ test('a phone updated from version 1 keeps its duty and unsent points', async ()
   assert.equal(await store.record(fix(30)), true)
   assert.equal((await store.nextBatch(10)).points.length, 2)
   assert.equal((await store.nextBatch(10)).shifts[0].kind, 'work')
+})
+
+test('the same code name in another team is someone else', async () => {
+  await store.joinAs('K7MPQ4', 'Falcon')
+  await store.startDuty(T0)
+  await store.record(fix(0))
+  await store.joinAs('LAH0RE', 'Falcon')
+  assert.equal(await store.waiting(), 0)
+})
+
+test('data from an app version that kept only the name is not lost', async () => {
+  await sql().run('INSERT INTO rider (name) VALUES (?)', ['Falcon'])
+  await store.startDuty(T0)
+  await store.record(fix(0))
+  await store.joinAs('K7MPQ4', 'Falcon')
+  assert.equal(await store.waiting(), 2)
+  await store.joinAs('LAH0RE', 'Falcon')
+  assert.equal(await store.waiting(), 0)
 })

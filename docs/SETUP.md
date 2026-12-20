@@ -1,6 +1,6 @@
 # Setup and build guide
 
-For anyone who wants to run or rebuild the project. The live site is https://teamtracker-eosin.vercel.app.
+Reference for this project's own setup. To build your own copy from the start, follow [BUILD.md](../BUILD.md). The live site is https://teamtracker-eosin.vercel.app.
 
 ## What you need
 
@@ -35,14 +35,15 @@ Open `http://localhost:3000`. With no `DATABASE_URL` set, **Sign in to the previ
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
 | `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs owners' sessions and encrypts rider codes, so changing it makes every rider join again. |
 
-Each person enters their own. Never commit them, put them in the ledger or paste them into an AI chat.
+`GOOGLE_CLIENT_ID` is a setting, not a secret. Set it when you use your own Google project.
+
+Each person enters their own secrets. Never commit them, put them in the ledger or paste them into an AI chat.
 
 ## Database *(done for this project)*
 
 1. In TiDB Cloud, choose **Create Resource**, then **Starter**. The page starts on a paid plan, so check that the summary says **$0.00 maximum/month**. Use MySQL Compatible, AWS, Singapore, and a spending limit of $0. (Done for this project: `teamtracker`.)
 2. Open **SQL Editor** and run `CREATE DATABASE teamtracker;` then `USE teamtracker;`, followed by everything in [schema.sql](../web/db/schema.sql). **Shift + Ctrl + Enter** runs it all.
-3. Add your team, with your own 6-character code: `INSERT INTO teams (id, name, code) VALUES (1, 'Your team name', 'YOURCODE');` Use letters and digits, without I, O, 0 and 1.
-4. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
+3. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
 
 ## Google sign-in
 
@@ -84,7 +85,7 @@ Each build gets the next version number, shown in the app and in the file name, 
 1. Sign in, add a rider on the **Riders** page, and choose **Send codes**.
 2. Install the app, enter the codes and tap **Start duty**.
 3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes and one break. Turn mobile data off for part of the way.
-4. Tap **End duty** and compare `/demo` with what really happened.
+4. Tap **End duty** and compare the dashboard with what really happened.
 
 ## Build budget
 

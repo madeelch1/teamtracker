@@ -2,6 +2,7 @@
 import { connect } from '@tidbcloud/serverless'
 import { createApi, SESSION_MS, type Api, type Reply } from '../core/api.ts'
 import { googleKeys, googleVerifier } from '../core/google.ts'
+import { sameSite } from '../core/rules.ts'
 import { sqlStore } from '../db/sqlStore.ts'
 
 const SESSION_COOKIE = 'tt_owner'
@@ -38,8 +39,8 @@ export async function respond(action: (api: Api) => Promise<Reply>, cache = 'no-
   }
 }
 
-/** Shared by everyone watching, so many viewers do not mean many database reads. */
-export const BRIEF_CACHE = 'public, max-age=0, s-maxage=5'
+/** Kept for a minute and shared by everyone watching, so many viewers do not mean many database reads. */
+export const SHARED_CACHE = 'public, max-age=0, s-maxage=60, stale-while-revalidate=60'
 
 export const bodyOf = (req: Request): Promise<unknown> => req.json().catch(() => null)
 export const visitorIp = (req: Request) => req.headers.get('x-real-ip') ?? 'unknown'
@@ -51,8 +52,7 @@ export const sessionCookie = (value: string) =>
 
 /** Changes are accepted only from our own pages. */
 export async function change(req: Request, action: (api: Api) => Promise<Reply>) {
-  const origin = req.headers.get('origin')
-  if (!origin || new URL(origin).host !== req.headers.get('host')) return Response.json({ error: 'Not allowed.' }, { status: 403 })
+  if (!sameSite(req.headers.get('origin'), req.headers.get('host'))) return Response.json({ error: 'Not allowed.' }, { status: 403 })
   return respond(action)
 }
 export const query = (req: Request, name: string) => new URL(req.url).searchParams.get(name) ?? undefined

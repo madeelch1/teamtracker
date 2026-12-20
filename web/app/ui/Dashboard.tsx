@@ -1,56 +1,32 @@
 'use client'
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
-import { BETA_LAST_DAY } from '../../core/beta.ts'
+import { useCallback, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
-import { HttpError, load, useRefresh } from './client.ts'
+import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
+import { RiderMap } from './LazyMap.tsx'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
-import { RidesList } from './RidesList.tsx'
-import type { Day, Ride, Rider, Team } from './types.ts'
+import type { Day, Rider, Team } from './types.ts'
 
-const RiderMap = dynamic(() => import('./RiderMap.tsx').then((m) => m.RiderMap), { ssr: false, loading: () => <div className="map" /> })
-const ZONE = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 
-/** The private dashboard, or the public demo when there is no email. */
-export function Dashboard({ owner, onSignedOut }: { owner?: Team; onSignedOut?: () => void }) {
-  const base = owner ? '/api/riders' : '/api/demo/riders'
-  const common = owner ? `zone=${ZONE}&team=${owner.teamId}` : `zone=${ZONE}`
+/** The owner's private map of one team. */
+export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: () => void }) {
+  const common = `zone=${ZONE}&team=${owner.teamId}`
   const [team, setTeam] = useState<{ teamName: string; riders: Rider[] } | null>(null)
   const [online, setOnline] = useState(true)
   const [chosenId, setChosenId] = useState<string | null>(null)
   const [clicks, setClicks] = useState(0)
   const [chosenDate, setChosenDate] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; day: Day } | null>(null)
-  const [now, setNow] = useState(0)
-  // The demo opens on all rides. One can be chosen to see that rider's whole day.
-  const [showRides, setShowRides] = useState(!owner)
-  const [rides, setRides] = useState<Ride[] | null>(null)
-  const [rideId, setRideId] = useState<string | null>(null)
-
-  useEffect(() => {
-    const tick = () => setNow(Date.now())
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
 
   const onResult = useCallback((problem: unknown) => {
     setOnline(!problem)
-    if (problem instanceof HttpError && problem.status === 401) onSignedOut?.()
+    if (problem instanceof HttpError && problem.status === 401) onSignedOut()
   }, [onSignedOut])
-  const loadTeam = useCallback(async (signal?: AbortSignal) => setTeam(await load(`${base}?${common}`, signal)), [base, common])
+  const loadTeam = useCallback(async (signal?: AbortSignal) => setTeam(await load(`/api/riders?${common}`, signal)), [common])
   useRefresh(loadTeam, onResult)
-
-  useRefresh(useCallback(async (signal) => {
-    if (showRides) setRides((await load<{ rides: Ride[] }>('/api/demo/rides', signal)).rides)
-  }, [showRides]), onResult, 60_000)
-  const chooseRide = useCallback((id: string) => {
-    setRideId((old) => (old === id ? null : id))
-    setClicks((n) => n + 1)
-  }, [])
 
   const choose = useCallback((id: string) => {
     setChosenId(id)
@@ -58,41 +34,25 @@ export function Dashboard({ owner, onSignedOut }: { owner?: Team; onSignedOut?: 
   }, [])
 
   const riders = team?.riders ?? []
-  const ride = showRides ? rides?.find((r) => r.id === rideId) : undefined
-  const rider = showRides ? riders.find((r) => r.id === ride?.riderId)
-    : riders.find((r) => r.id === chosenId) ?? riders.find((r) => r.status === 'on_duty') ?? riders[0]
+  const rider = riders.find((r) => r.id === chosenId) ?? riders.find((r) => r.status === 'on_duty') ?? riders[0]
   const maxDate = now ? today(now) : ''
-  const date = ride ? today(ride.startedAt) : chosenDate ?? maxDate
+  const date = chosenDate ?? maxDate
   const key = rider && date ? `${rider.id}/journey?date=${date}&${common}` : ''
 
   useRefresh(useCallback(async (signal) => {
-    if (key) setLoaded({ key, day: await load(`${base}/${key}`, signal) })
-  }, [base, key]), onResult)
+    if (key) setLoaded({ key, day: await load(`/api/riders/${key}`, signal) })
+  }, [key]), onResult)
   const day = loaded?.key === key ? loaded.day : null
-
-  const showLive = useCallback((id: string) => {
-    setShowRides(false)
-    setChosenDate(null)
-    choose(id)
-  }, [choose])
 
   return (
     <div className="shell">
-      <Nav page={owner ? 'map' : 'demo'} owner={owner} />
+      <Nav page="map" owner={owner} />
       <main className="stage">
-        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={day} clicks={clicks} onSelect={showRides ? showLive : choose}
-          rides={showRides && !ride ? rides ?? undefined : undefined} onRide={chooseRide} />
+        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={day} clicks={clicks} onSelect={choose} />
         <section className="float riders" aria-label="Riders">
-          {owner ? <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1> : (
-            <div className="switch" role="group" aria-label="What to show">
-              <button type="button" aria-pressed={showRides} onClick={() => { setShowRides(true); setRideId(null) }}>All rides</button>
-              <button type="button" aria-pressed={!showRides} onClick={() => setShowRides(false)}>Riders</button>
-            </div>
-          )}
+          <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1>
           {!online && <p className="warning" role="status">Cannot reach the server. Trying again.</p>}
-          {team && riders.length === 0 && <p className="note">No riders yet. {owner && <Link href="/riders">Add your first rider</Link>}</p>}
-          {!owner && <p className="note beta">Beta: real rides, shown until {BETA_LAST_DAY}.</p>}
-          {showRides ? <RidesList rides={rides} selectedId={rideId} onSelect={chooseRide} /> : (
+          {team && riders.length === 0 && <p className="note">No riders yet. <Link href="/riders">Add your first rider</Link></p>}
           <ul>
             {riders.map((r) => (
               <li key={r.id}>
@@ -103,14 +63,10 @@ export function Dashboard({ owner, onSignedOut }: { owner?: Team; onSignedOut?: 
               </li>
             ))}
           </ul>
-          )}
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={(d) => {
-              if (ride) showLive(ride.riderId)
-              setChosenDate(d)
-            }} teamId={owner?.teamId} onShared={() => void loadTeam().catch(() => {})} />
+            onDate={setChosenDate} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} />
         )}
       </main>
     </div>

@@ -251,26 +251,30 @@ test('a team has a limit on riders', async () => {
 })
 
 test('the public demo shows only teams that chose to be on it', async () => {
-  const { id } = await joined('Falcon')
-  assert.deepEqual((await api.demoRiders()).body.riders, [])
-  assert.deepEqual((await api.demoRides()).body.rides, [])
-  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
+  const day = (n: number) => ({ shifts: [{ ...shift(n, T0, T0 + 20 * MIN), kind: 'work' }], points: ride(n * 100, 41, uuid(n), T0) })
+  now = T0 + 60 * MIN
+  const falcon = await joined('Falcon')
+  await api.sync(falcon.token, day(1))
+  assert.deepEqual((await api.demoRides()).body, { rides: [], riders: [] })
+  assert.equal((await api.demoRide(uuid(1))).status, 404)
   assert.equal((await api.teamView(owner)).body.isPublic, false)
 
   assert.equal((await api.setPublic(owner, true)).status, 200)
   assert.equal((await api.teamView(owner)).body.isPublic, true)
   const other = await signIn('taiwo')
-  const eagle = await joined('Eagle', other)
-  await joined('Hidden', await signIn('daniyal'))
+  await api.sync((await joined('Eagle', other)).token, day(2))
+  await api.sync((await joined('Hidden', await signIn('daniyal'))).token, day(3))
   await api.setPublic(other, true)
-  const riders = (await api.demoRiders()).body.riders
+  const { riders, rides } = (await api.demoRides()).body
   assert.deepEqual(riders.map((r: { name: string; teamName: string }) => [r.name, r.teamName]).sort(), [['Eagle', "taiwo's team"], ['Falcon', "adeel's team"]])
-  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 200)
-  assert.equal((await api.demoJourney(eagle.id, '2026-12-20', 'UTC')).status, 200)
+  assert.equal(rides.length, 2)
+  assert.equal((await api.demoRide(uuid(1))).status, 200)
+  assert.equal((await api.demoRide(uuid(2))).status, 200)
+  assert.equal((await api.demoRide(uuid(3))).status, 404)
 
   await api.setPublic(owner, false)
-  assert.deepEqual((await api.demoRiders()).body.riders.map((r: { name: string }) => r.name), ['Eagle'])
-  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
+  assert.equal((await api.demoRides()).body.rides.length, 1)
+  assert.equal((await api.demoRide(uuid(1))).status, 404)
 })
 
 test('only the owner can make a team public, and only with a clear yes or no', async () => {
@@ -280,8 +284,9 @@ test('only the owner can make a team public, and only with a clear yes or no', a
   assert.equal((await api.setPublic({ session: await signIn('taiwo'), team: mine }, true)).status, 404)
 })
 
-test('the demo lists every ride, newest first, with its path', async () => {
+test('the demo lists every ride, newest first, and gives each route on its own', async () => {
   const { token } = await joined('Falcon')
+  await joined('Never rode')
   await api.setPublic(owner, true)
   const day = 24 * 60 * MIN
   now = T0 + 120 * MIN
@@ -290,15 +295,28 @@ test('the demo lists every ride, newest first, with its path', async () => {
     shifts: [work(2, T0, T0 + 20 * MIN), rest(3, T0 + 20 * MIN, T0 + 30 * MIN), work(4, T0 + 30 * MIN, T0 + 50 * MIN)],
     points: [...ride(200, 21, uuid(2), T0), ...ride(300, 21, uuid(4), T0 + 30 * MIN)],
   })
-  const { rides } = (await api.demoRides()).body
+  const { rides, riders } = (await api.demoRides()).body
   assert.equal(rides.length, 2)
   const [last, first] = rides
-  assert.deepEqual([last.startedAt, last.endedAt, last.workedMs], [T0, T0 + 50 * MIN, 40 * MIN])
-  assert.equal(last.path.length, 2, 'one line before the break and one after')
-  assert.equal(last.name, 'Falcon')
+  assert.deepEqual([last.id, last.startedAt, last.endedAt, last.workedMs, last.breakMs], [uuid(2), T0, T0 + 50 * MIN, 40 * MIN, 10 * MIN])
   assert.ok(Math.abs(first.distanceM - 40 * 111.2) < 10, String(first.distanceM))
-  const text = JSON.stringify(rides)
-  for (const secret of [token, 'Hash', 'hash', 'code']) assert.ok(!text.includes(secret), secret)
+  assert.deepEqual(riders.map((r: { name: string }) => r.name), ['Falcon'], 'only riders with rides')
+  assert.ok(riders[0].position)
+  const text = JSON.stringify([rides, riders])
+  for (const secret of [token, 'Hash', 'hash', 'code', 'path']) assert.ok(!text.includes(secret), secret)
+
+  const route = (await api.demoRide(last.id)).body
+  assert.equal(route.journey.path.length, 2, 'one line before the break and one after')
+  assert.equal(route.journey.distanceM, last.distanceM)
+  assert.equal((await api.demoRide(uuid(3))).status, 404, 'a break is not a ride')
+})
+
+test('more than 60 rides are all there', async () => {
+  const { token } = await joined('Falcon')
+  await api.setPublic(owner, true)
+  const day = 24 * 60 * MIN
+  await api.sync(token, { points: [], shifts: Array.from({ length: 90 }, (_, i) => work(i + 1, T0 - (i + 1) * day, T0 - (i + 1) * day + MIN)) })
+  assert.equal((await api.demoRides()).body.rides.length, 90)
 })
 
 test('rider names are trimmed, limited and unique', async () => {
@@ -514,12 +532,20 @@ test('the summary matches the day page', async () => {
 })
 
 test('the public demo ends with the beta', async () => {
-  const { id } = await joined('Falcon')
+  const { token } = await joined('Falcon')
   await api.setPublic(owner, true)
+  now = T0 + MIN
+  await api.sync(token, { shifts: [work(1, T0, T0 + MIN)], points: ride(100, 4, uuid(1), T0) })
   now = BETA_ENDS - 1
-  assert.equal((await api.demoRiders()).body.riders.length, 1)
+  assert.equal((await api.demoRides()).body.rides.length, 1)
   now = BETA_ENDS
-  assert.deepEqual((await api.demoRiders()).body.riders, [])
-  assert.deepEqual((await api.demoRides()).body.rides, [])
-  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
+  assert.deepEqual((await api.demoRides()).body, { rides: [], riders: [] })
+  assert.equal((await api.demoRide(uuid(1))).status, 404)
+})
+
+test('a team ID that is not a number never reaches the database', async () => {
+  const store = memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' })
+  store.openTeam = async () => assert.fail('asked the database')
+  const strict = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
+  for (const id of [NaN, 1.5, Infinity]) assert.equal((await strict.openTeam(owner, id)).status, 404)
 })
