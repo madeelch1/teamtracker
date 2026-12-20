@@ -1,5 +1,6 @@
 // Store kept in TiDB. `run` sends one SQL statement, so tests can use another driver.
-import type { Store } from '../core/store.ts'
+import type { Kind } from '../core/journey.ts'
+import type { RiderRow, Store, Team } from '../core/store.ts'
 
 type Value = string | number | null
 export type Run = (sql: string, values?: Value[]) => Promise<{ rows: Record<string, unknown>[]; affected: number }>
@@ -9,53 +10,121 @@ const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 const marks = (rows: number, columns: number) =>
   Array(rows).fill(`(${Array(columns).fill('?').join(',')})`).join(',')
 
-export function sqlStore(run: Run): Store {
+const toTeam = (t: Record<string, unknown>): Team => ({ id: Number(t.id), name: String(t.name), code: String(t.code) })
+const toShift = (s: Record<string, unknown>) => ({
+  kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
+})
+
+// Every rider with their newest shift and the end of their last shared link.
+const RIDERS = `
+  SELECT r.*, s.kind, s.started_at, s.ended_at, h.shared_until
+  FROM riders r
+  LEFT JOIN (
+    SELECT rider_id, kind, started_at, ended_at, ROW_NUMBER() OVER (PARTITION BY rider_id ORDER BY started_at DESC) AS newest
+    FROM shifts
+  ) s ON s.rider_id = r.id AND s.newest = 1
+  LEFT JOIN (SELECT rider_id, MAX(expires_at) AS shared_until FROM shares GROUP BY rider_id) h ON h.rider_id = r.id`
+function toRider(r: Record<string, unknown>): RiderRow {
+  const onDuty = r.started_at !== null && r.ended_at === null
   return {
-    async team() {
-      const [t] = (await run('SELECT name, code FROM teams WHERE id = 1')).rows
-      if (!t) throw new Error('No team yet. Run the team setup step in docs/SETUP.md.')
-      return { name: String(t.name), code: String(t.code) }
+    id: String(r.id), name: String(r.name), joined: r.token_hash !== null, codeSealed: r.code_sealed === null ? null : String(r.code_sealed),
+    onDuty, onBreak: onDuty && r.kind === 'break', since: num(r.started_at), dutyEndedAt: num(r.ended_at),
+    lastSeenAt: num(r.last_seen_at), lat: num(r.last_lat), lng: num(r.last_lng), sharedUntil: num(r.shared_until),
+  }
+}
+
+export function sqlStore(run: Run): Store {
+  const inTeam = async (teamId: number, riderId: string) =>
+    (await run('SELECT name FROM riders WHERE id = ? AND team_id = ?', [riderId, teamId])).rows[0]
+  const ownerOf = async (sub: string) => (await run('SELECT id FROM owners WHERE google_sub = ?', [sub])).rows[0]
+
+  return {
+    async signIn({ sub, email }, { ownerId, team }) {
+      const known = await ownerOf(sub)
+      if (known) return String(known.id)
+      const insert = (teamId: number) =>
+        run('INSERT IGNORE INTO owners (id, google_sub, email, team_id) VALUES (?, ?, ?, ?)', [ownerId, sub, email, teamId])
+      const [kept] = (await run('SELECT id FROM teams WHERE claim_email = ?', [email])).rows
+      if (kept && (await insert(Number(kept.id))).affected === 1) {
+        await run('UPDATE teams SET claim_email = NULL WHERE id = ?', [Number(kept.id)])
+        return ownerId
+      }
+      await run('INSERT INTO teams (id, name, code) VALUES (?, ?, ?)', [team.id, team.name, team.code])
+      if ((await insert(team.id)).affected === 1) return ownerId
+      // The same person signed in twice at once. The other one won.
+      await run('DELETE FROM teams WHERE id = ?', [team.id])
+      const winner = await ownerOf(sub)
+      if (!winner) throw new Error('Sign-in could not be saved.')
+      return String(winner.id)
     },
 
-    async riders() {
-      const { rows } = await run(`
-        SELECT r.id, r.name, r.token_hash IS NOT NULL AS joined, r.last_seen_at, r.last_lat, r.last_lng, s.started_at, s.ended_at
-        FROM riders r
-        LEFT JOIN (
-          SELECT rider_id, started_at, ended_at, ROW_NUMBER() OVER (PARTITION BY rider_id ORDER BY started_at DESC) AS newest
-          FROM shifts
-        ) s ON s.rider_id = r.id AND s.newest = 1
-        ORDER BY r.name`)
-      return rows.map((r) => ({
-        id: String(r.id), name: String(r.name), joined: Boolean(Number(r.joined)),
-        onDuty: r.started_at !== null && r.ended_at === null, dutyEndedAt: num(r.ended_at),
-        lastSeenAt: num(r.last_seen_at), lat: num(r.last_lat), lng: num(r.last_lng),
-      }))
+    async ownerTeam(ownerId) {
+      const [t] = (await run('SELECT t.id, t.name, t.code, o.email FROM owners o JOIN teams t ON t.id = o.team_id WHERE o.id = ?', [ownerId])).rows
+      return t ? { ...toTeam(t), email: String(t.email) } : null
     },
 
-    async addRider(id, name, codeHash) {
-      const r = await run('INSERT IGNORE INTO riders (id, team_id, name, code_hash) VALUES (?, 1, ?, ?)', [id, name, codeHash])
+    async renameTeam(teamId, name) {
+      await run('UPDATE teams SET name = ? WHERE id = ?', [name, teamId])
+    },
+
+    async demoTeam() {
+      const [t] = (await run('SELECT id, name, code FROM teams WHERE is_public = 1 LIMIT 1')).rows
+      return t ? toTeam(t) : null
+    },
+
+    async riders(teamId) {
+      return (await run(`${RIDERS} WHERE r.team_id = ? ORDER BY r.name`, [teamId])).rows.map(toRider)
+    },
+
+    async teamShifts(teamId, since) {
+      const { rows } = await run(
+        `SELECT s.rider_id, s.kind, s.started_at, s.ended_at FROM shifts s JOIN riders r ON r.id = s.rider_id
+         WHERE r.team_id = ? AND (s.ended_at IS NULL OR s.ended_at > ?)`, [teamId, since])
+      return rows.map((s) => ({ riderId: String(s.rider_id), ...toShift(s) }))
+    },
+
+    async addRider(teamId, id, name, codeHash, codeSealed) {
+      const r = await run('INSERT IGNORE INTO riders (id, team_id, name, code_hash, code_sealed) VALUES (?, ?, ?, ?, ?)', [id, teamId, name, codeHash, codeSealed])
       return r.affected === 1
     },
 
-    async setCode(id, codeHash) {
-      return (await run('UPDATE riders SET code_hash = ? WHERE id = ?', [codeHash, id])).affected === 1
+    async setCode(teamId, id, codeHash, codeSealed) {
+      return (await run('UPDATE riders SET code_hash = ?, code_sealed = ? WHERE id = ? AND team_id = ?', [codeHash, codeSealed, id, teamId])).affected === 1
     },
 
-    async removeRider(id) {
-      await run('DELETE FROM points WHERE rider_id = ?', [id])
-      await run('DELETE FROM shifts WHERE rider_id = ?', [id])
+    async removeRider(teamId, id) {
+      if (!(await inTeam(teamId, id))) return
+      for (const table of ['points', 'shifts', 'shares']) await run(`DELETE FROM ${table} WHERE rider_id = ?`, [id])
       await run('DELETE FROM riders WHERE id = ?', [id])
     },
 
-    async claimCode(codeHash, tokenHash) {
-      const [r] = (await run('SELECT id, name, last_seen_at FROM riders WHERE code_hash = ?', [codeHash])).rows
+    async day(teamId, id, start, end) {
+      const [rider, shifts, points] = await Promise.all([
+        inTeam(teamId, id),
+        run('SELECT kind, started_at, ended_at FROM shifts WHERE rider_id = ? AND started_at < ? AND (ended_at IS NULL OR ended_at > ?) ORDER BY started_at', [id, end, start]),
+        run('SELECT id, lat, lng, accuracy, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [id, start, end]),
+      ])
+      if (!rider) return null
+      return {
+        name: String(rider.name),
+        shifts: shifts.rows.map(toShift),
+        points: points.rows.map((p) => ({
+          id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), recordedAt: Number(p.recorded_at),
+        })),
+      }
+    },
+
+    async claimCode(teamCode, codeHash, codeSealed, tokenHash) {
+      const [r] = (await run(
+        `SELECT r.id AS rider_id, r.name AS rider_name, r.last_seen_at, t.id, t.name, t.code
+         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.code_hash = ? AND t.code = ?`, [codeHash, teamCode])).rows
       if (!r) return null
-      // Only one phone can win, because the code is cleared in the same statement.
-      const claimed = await run('UPDATE riders SET code_hash = NULL, token_hash = ? WHERE code_hash = ?', [tokenHash, codeHash])
+      const id = String(r.rider_id)
+      // The code is checked again here, in case the owner replaced it in between.
+      const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ?', [tokenHash, codeSealed, id, codeHash])
       if (claimed.affected !== 1) return null
-      await run('UPDATE shifts SET ended_at = GREATEST(started_at, ?) WHERE rider_id = ? AND ended_at IS NULL', [num(r.last_seen_at) ?? 0, String(r.id)])
-      return { id: String(r.id), name: String(r.name) }
+      await run('UPDATE shifts SET ended_at = GREATEST(started_at, ?) WHERE rider_id = ? AND ended_at IS NULL', [num(r.last_seen_at) ?? 0, id])
+      return { id, name: String(r.rider_name), team: toTeam(r) }
     },
 
     async riderByToken(tokenHash) {
@@ -66,9 +135,9 @@ export function sqlStore(run: Run): Store {
     async save(riderId, shifts, points) {
       if (shifts.length)
         await run(
-          `INSERT INTO shifts (id, rider_id, started_at, ended_at) VALUES ${marks(shifts.length, 4)}
+          `INSERT INTO shifts (id, rider_id, kind, started_at, ended_at) VALUES ${marks(shifts.length, 5)}
            ON DUPLICATE KEY UPDATE ended_at = IF(rider_id = VALUES(rider_id), COALESCE(VALUES(ended_at), ended_at), ended_at)`,
-          shifts.flatMap((s) => [s.id, riderId, s.startedAt, s.endedAt]),
+          shifts.flatMap((s) => [s.id, riderId, s.kind, s.startedAt, s.endedAt]),
         )
       if (!points.length) return
       await run(
@@ -82,20 +151,28 @@ export function sqlStore(run: Run): Store {
       )
     },
 
-    async day(id, start, end) {
-      const [rider, shifts, points] = await Promise.all([
-        run('SELECT name FROM riders WHERE id = ?', [id]),
-        run('SELECT started_at, ended_at FROM shifts WHERE rider_id = ? AND started_at < ? AND (ended_at IS NULL OR ended_at > ?) ORDER BY started_at', [id, end, start]),
-        run('SELECT id, lat, lng, accuracy, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [id, start, end]),
-      ])
-      if (!rider.rows[0]) return null
-      return {
-        name: String(rider.rows[0].name),
-        shifts: shifts.rows.map((s) => ({ startedAt: Number(s.started_at), endedAt: num(s.ended_at) })),
-        points: points.rows.map((p) => ({
-          id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), recordedAt: Number(p.recorded_at),
-        })),
-      }
+    async history(riderId) {
+      const { rows } = await run('SELECT id, kind, started_at, ended_at FROM shifts WHERE rider_id = ? ORDER BY started_at DESC LIMIT 2000', [riderId])
+      return rows.reverse().map((s) => ({ id: String(s.id), ...toShift(s) }))
+    },
+
+    async addShare(tokenHash, teamId, riderId, expiresAt) {
+      if (!(await inTeam(teamId, riderId))) return false
+      await run('INSERT INTO shares (token_hash, rider_id, expires_at) VALUES (?, ?, ?)', [tokenHash, riderId, expiresAt])
+      return true
+    },
+
+    async stopShares(teamId, riderId) {
+      if (await inTeam(teamId, riderId)) await run('DELETE FROM shares WHERE rider_id = ?', [riderId])
+    },
+
+    async sharedRider(tokenHash, now) {
+      const [s] = (await run(
+        `SELECT s.rider_id, s.expires_at, t.name FROM shares s JOIN riders r ON r.id = s.rider_id JOIN teams t ON t.id = r.team_id
+         WHERE s.token_hash = ? AND s.expires_at > ?`, [tokenHash, now])).rows
+      if (!s) return null
+      const [r] = (await run(`${RIDERS} WHERE r.id = ?`, [String(s.rider_id)])).rows
+      return r ? { teamName: String(s.name), rider: toRider(r), expiresAt: Number(s.expires_at) } : null
     },
 
     async addFailure(who, at) {

@@ -12,6 +12,12 @@ export function duration(ms: number): string {
   return [h && `${h} h`, m && `${m} min`].filter(Boolean).join(' ')
 }
 
+/** 3:42 for 3 hours and 42 minutes. */
+export function hours(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / 60_000)
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+}
+
 export const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`
 export const miles = (m: number) => `${(m / 1609.344).toFixed(1)} miles`
 export const clock = (t: number, timeZone?: string) =>
@@ -25,13 +31,14 @@ export function shortDate(date: string): string {
 }
 
 export function statusNote(
-  r: { status: Status; lastSeenAt: number | null; dutyEndedAt: number | null }, now: number, timeZone?: string,
+  r: { status: Status; lastSeenAt: number | null; dutyEndedAt: number | null; since?: number | null }, now: number, timeZone?: string,
 ): string {
   const when = (t: number) => (today(t, timeZone) === today(now, timeZone) ? clock(t, timeZone) : `${shortDate(today(t, timeZone))}, ${clock(t, timeZone)}`)
   if (r.status === 'off_duty') {
     if (r.dutyEndedAt === null) return 'No duty yet'
     return today(r.dutyEndedAt, timeZone) === today(now, timeZone) ? `Duty ended at ${clock(r.dutyEndedAt, timeZone)}` : `Last duty ended ${when(r.dutyEndedAt)}`
   }
+  if (r.status === 'on_break') return r.since ? `On a break since ${when(r.since)}` : 'On a break'
   if (r.lastSeenAt === null) return 'Waiting for the first position'
   const age = Math.max(0, now - r.lastSeenAt)
   if (r.status === 'on_duty') return `Updated ${Math.round(age / 1000)} seconds ago`

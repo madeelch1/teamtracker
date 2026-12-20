@@ -8,25 +8,35 @@ const MIN = 60_000
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 let now = T0
 let api: Api
-const setup = { key: 'a-test-session-secret', adminPassword: 'correct-password' }
+let owner: string
 
-beforeEach(() => {
+beforeEach(async () => {
   now = T0
-  api = createApi({ store: memoryStore({ name: 'Karachi Riders', code: 'K7MPQ4' }), now: () => now, ...setup })
+  api = createApi({
+    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }),
+    now: () => now,
+    key: 'a-test-session-secret',
+    // Stands in for Google: "google:adeel" is Adeel's valid token.
+    verifyGoogle: async (c) => {
+      const who = typeof c === 'string' && c.startsWith('google:') ? c.slice(7) : null
+      return who ? { sub: who, email: `${who}@example.com`, name: `${who} Khan` } : null
+    },
+  })
+  owner = await signIn('adeel')
 })
 
-async function admin() {
-  const r = await api.login('correct-password', 'ip-admin')
+async function signIn(who: string): Promise<string> {
+  const r = await api.signIn(`google:${who}`)
   assert.equal(r.status, 200)
-  return r.body.session as string
+  return r.body.session
 }
-async function addRider(name: string) {
-  const r = await api.addRider(await admin(), name)
+async function addRider(name: string, session = owner) {
+  const r = await api.addRider(session, name)
   assert.equal(r.status, 200, JSON.stringify(r.body))
   return r.body as { id: string; name: string; riderCode: string; teamCode: string }
 }
-async function joined(name: string) {
-  const rider = await addRider(name)
+async function joined(name: string, session = owner) {
+  const rider = await addRider(name, session)
   const r = await api.join({ teamCode: rider.teamCode, riderCode: rider.riderCode }, 'ip')
   assert.equal(r.status, 200)
   return { ...rider, token: r.body.token as string }
@@ -38,32 +48,36 @@ const ride = (first: number, count: number, shiftId: string, start: number) =>
   }))
 
 test('a rider joins with the team code and rider code', async () => {
-  const { riderCode } = await addRider('Falcon')
-  const r = await api.join({ teamCode: ' k7-mpq4', riderCode: `${riderCode.slice(0, 3)} ${riderCode.slice(3)}` }, 'ip')
+  const { riderCode, teamCode } = await addRider('Falcon')
+  const typed = ` ${teamCode.slice(0, 2).toLowerCase()}-${teamCode.slice(2)}`
+  const r = await api.join({ teamCode: typed, riderCode: `${riderCode.slice(0, 3)} ${riderCode.slice(3)}` }, 'ip')
   assert.equal(r.status, 200)
   assert.equal(r.body.riderName, 'Falcon')
-  assert.equal(r.body.teamName, 'Karachi Riders')
-  assert.equal(r.body.teamCode, 'K7MPQ4')
+  assert.equal(r.body.teamName, "adeel's team")
+  assert.equal(r.body.teamCode, teamCode)
 })
 
-test('a rider code works only once', async () => {
-  const { riderCode } = await addRider('Falcon')
-  const body = { teamCode: 'K7MPQ4', riderCode }
-  const both = await Promise.all([api.join(body, 'ip1'), api.join(body, 'ip2')])
-  assert.deepEqual(both.map((r) => r.status).sort(), [200, 400])
+test('a rider code keeps working, and the newest phone wins', async () => {
+  const { riderCode, teamCode } = await addRider('Falcon')
+  const first = await api.join({ teamCode, riderCode }, 'ip')
+  const second = await api.join({ teamCode, riderCode }, 'ip')
+  assert.deepEqual([first.status, second.status], [200, 200])
+  const empty = { shifts: [], points: [] }
+  assert.equal((await api.sync(first.body.token, empty)).status, 401)
+  assert.equal((await api.sync(second.body.token, empty)).status, 200)
 })
 
 test('wrong team code, wrong rider code and nonsense are refused', async () => {
-  const { riderCode } = await addRider('Falcon')
+  const { riderCode, teamCode } = await addRider('Falcon')
   assert.equal((await api.join({ teamCode: 'WRONG2', riderCode }, 'a')).status, 400)
-  assert.equal((await api.join({ teamCode: 'K7MPQ4', riderCode: 'abc' }, 'b')).status, 400)
+  assert.equal((await api.join({ teamCode, riderCode: 'abc' }, 'b')).status, 400)
   for (const bad of [null, {}, { teamCode: 5, riderCode: [] }]) assert.equal((await api.join(bad, 'c')).status, 400)
 })
 
 test('after five wrong tries that address must wait, others need not', async () => {
-  const { riderCode } = await addRider('Falcon')
+  const { riderCode, teamCode } = await addRider('Falcon')
   for (let i = 0; i < 5; i++) await api.join({ teamCode: 'WRONG2', riderCode }, 'guesser')
-  const body = { teamCode: 'K7MPQ4', riderCode }
+  const body = { teamCode, riderCode }
   assert.equal((await api.join(body, 'guesser')).status, 429)
   assert.equal((await api.join(body, 'someone')).status, 200)
 })
@@ -81,7 +95,7 @@ test('sync saves points, confirms each id, and repeating it changes nothing', as
   assert.equal(first.status, 200)
   assert.equal(first.body.savedIds.length, 21)
   await api.sync(token, batch)
-  const j = await api.journey(id, '2026-12-20', 'Asia/Karachi')
+  const j = await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')
   assert.equal(j.body.journey.path[0].length, 20)
 })
 
@@ -93,7 +107,7 @@ test('a bad batch is refused', async () => {
 test('the riders list shows on duty, then no signal, then off duty', async () => {
   const { token } = await joined('Falcon')
   const s = shift(1, T0)
-  const get = async () => (await api.riders()).body.riders[0]
+  const get = async () => (await api.riders(owner)).body.riders[0]
   assert.equal((await get()).status, 'off_duty')
   now = T0 + 5 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 20, s.id, T0) })
@@ -117,13 +131,13 @@ test('late points do not move the marker back', async () => {
   now = T0 + 10 * MIN
   await api.sync(token, { shifts: [s], points: ride(200, 1, s.id, T0 + 9 * MIN) })
   await api.sync(token, { shifts: [], points: ride(300, 1, s.id, T0) })
-  assert.equal((await api.riders()).body.riders[0].lastSeenAt, T0 + 9 * MIN)
+  assert.equal((await api.riders(owner)).body.riders[0].lastSeenAt, T0 + 9 * MIN)
 })
 
-test('the public list gives no codes or tokens', async () => {
-  const { token, riderCode } = await joined('Falcon')
-  const text = JSON.stringify((await api.riders()).body)
-  for (const secret of [token, riderCode, 'K7MPQ4', 'hash', 'Hash']) assert.ok(!text.includes(secret), secret)
+test('the riders list gives no codes or tokens', async () => {
+  const { token, riderCode, teamCode } = await joined('Falcon')
+  const text = JSON.stringify((await api.riders(owner)).body)
+  for (const secret of [token, riderCode, teamCode, 'hash', 'Hash']) assert.ok(!text.includes(secret), secret)
 })
 
 test('a journey covers one Pakistan day, with a shift over midnight cut at midnight', async () => {
@@ -132,12 +146,12 @@ test('a journey covers one Pakistan day, with a shift over midnight cut at midni
   const s = shift(1, midnight - 5 * MIN, midnight + 5 * MIN)
   now = midnight + 6 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 41, s.id, midnight - 5 * MIN) })
-  const a = (await api.journey(id, '2026-12-20', 'Asia/Karachi')).body
-  const b = (await api.journey(id, '2026-12-21', 'Asia/Karachi')).body
+  const a = (await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body
+  const b = (await api.journey(owner, id, '2026-12-21', 'Asia/Karachi')).body
   assert.equal(a.shifts[0].endedAt, midnight)
   assert.equal(b.shifts[0].startedAt, midnight)
   assert.equal(a.journey.path[0].length + b.journey.path[0].length, 41)
-  assert.equal(a.dutyMs, 5 * MIN)
+  assert.equal(a.workedMs, 5 * MIN)
 })
 
 test('the same shift falls on each viewer\'s own day', async () => {
@@ -146,9 +160,9 @@ test('the same shift falls on each viewer\'s own day', async () => {
   const s = shift(1, start, start + 5 * MIN)
   now = start + 6 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 21, s.id, start) })
-  assert.equal((await api.journey(id, '2026-12-20', 'America/New_York')).body.dutyMs, 5 * MIN)
-  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).body.dutyMs, 0)
-  assert.equal((await api.journey(id, '2026-12-21', 'Asia/Karachi')).body.dutyMs, 5 * MIN)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'America/New_York')).body.workedMs, 5 * MIN)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body.workedMs, 0)
+  assert.equal((await api.journey(owner, id, '2026-12-21', 'Asia/Karachi')).body.workedMs, 5 * MIN)
 })
 
 test('duty time of a shift in progress runs to the last update', async () => {
@@ -156,47 +170,102 @@ test('duty time of a shift in progress runs to the last update', async () => {
   const s = shift(1, T0)
   now = T0 + 60 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 21, s.id, T0) })
-  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).body.dutyMs, 5 * MIN)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body.workedMs, 5 * MIN)
 })
 
 test('journey: unknown rider is 404, bad date is 400', async () => {
   const { id } = await addRider('Falcon')
-  assert.equal((await api.journey(uuid(5), '2026-12-20', 'Asia/Karachi')).status, 404)
-  assert.equal((await api.journey(id, 'yesterday', 'Asia/Karachi')).status, 400)
-  assert.equal((await api.journey(id, '2026-12-20', 'Mars/Base')).status, 400)
+  assert.equal((await api.journey(owner, uuid(5), '2026-12-20', 'Asia/Karachi')).status, 404)
+  assert.equal((await api.journey(owner, id, 'yesterday', 'Asia/Karachi')).status, 400)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'Mars/Base')).status, 400)
 })
 
-test('admin actions need a session', async () => {
-  for (const s of [undefined, 'fake.session']) {
-    assert.equal((await api.adminView(s)).status, 401)
-    assert.equal((await api.addRider(s, 'X')).status, 401)
-    assert.equal((await api.newCode(s, uuid(1))).status, 401)
-    assert.equal((await api.removeRider(s, uuid(1))).status, 401)
+test('everything about a team needs a sign-in', async () => {
+  for (const s of [undefined, 'fake.session.x']) {
+    const replies = [
+      api.riders(s), api.journey(s, uuid(1), '2026-12-20', 'UTC'), api.teamView(s), api.renameTeam(s, 'X'),
+      api.addRider(s, 'X'), api.newCode(s, uuid(1)), api.removeRider(s, uuid(1)), api.stopSharing(s, uuid(1)),
+    ]
+    for (const r of await Promise.all(replies)) assert.equal(r.status, 401)
   }
 })
 
-test('wrong admin passwords are refused, then blocked', async () => {
-  for (let i = 0; i < 5; i++) assert.equal((await api.login('guess', 'ip')).status, 401)
-  assert.equal((await api.login('correct-password', 'ip')).status, 429)
-  now += 16 * MIN
-  assert.equal((await api.login('correct-password', 'ip')).status, 200)
+test('a Google account that is not valid cannot sign in', async () => {
+  for (const c of ['nonsense', '', null]) assert.equal((await api.signIn(c)).status, 401)
 })
 
-test('an empty admin password setting never lets anyone in', async () => {
-  const open = createApi({ store: memoryStore({ name: 'T', code: 'K7MPQ4' }), now: () => now, key: 'k', adminPassword: '' })
-  assert.notEqual((await open.login('', 'ip')).status, 200)
+test('a new person gets an empty team of their own, and the same one next time', async () => {
+  const first = (await api.teamView(owner)).body
+  assert.equal(first.teamName, "adeel's team")
+  assert.equal(first.email, 'adeel@example.com')
+  assert.deepEqual(first.riders, [])
+  const again = (await api.teamView(await signIn('adeel'))).body
+  assert.equal(again.teamCode, first.teamCode)
+  const other = (await api.teamView(await signIn('taiwo'))).body
+  assert.notEqual(other.teamCode, first.teamCode)
+})
+
+test('an owner can rename the team', async () => {
+  assert.equal((await api.renameTeam(owner, '  City Riders ')).status, 200)
+  assert.equal((await api.teamView(owner)).body.teamName, 'City Riders')
+  for (const bad of ['', ' ', 'x'.repeat(41), 3]) assert.equal((await api.renameTeam(owner, bad)).status, 400)
+})
+
+test('owners cannot see or change each other\'s riders', async () => {
+  const other = await signIn('taiwo')
+  const { id, token } = await joined('Falcon')
+  const s = shift(1, T0)
+  now = T0 + MIN
+  await api.sync(token, { shifts: [s], points: ride(100, 4, s.id, T0) })
+  assert.deepEqual((await api.riders(other)).body.riders, [])
+  assert.equal((await api.journey(other, id, '2026-12-20', 'Asia/Karachi')).status, 404)
+  assert.equal((await api.newCode(other, id)).status, 404)
+  await api.removeRider(other, id)
+  assert.equal((await api.riders(owner)).body.riders.length, 1)
+  assert.equal((await api.addRider(other, 'Falcon')).status, 200, 'another team may use the same name')
+})
+
+test('a rider code works only with its own team code', async () => {
+  const other = await signIn('taiwo')
+  const mine = await addRider('Falcon')
+  const theirs = await addRider('Tango', other)
+  assert.equal((await api.join({ teamCode: theirs.teamCode, riderCode: mine.riderCode }, 'ip')).status, 400)
+  assert.equal((await api.join({ teamCode: mine.teamCode, riderCode: mine.riderCode }, 'ip')).status, 200)
+})
+
+test('the owner can always see a rider\'s code, also after it is used', async () => {
+  const { id, riderCode, teamCode } = await addRider('Falcon')
+  const code = async () => (await api.teamView(owner)).body.riders[0].riderCode
+  assert.equal(await code(), riderCode)
+  await api.join({ teamCode, riderCode }, 'ip')
+  assert.equal(await code(), riderCode)
+  const fresh = (await api.newCode(owner, id)).body.riderCode
+  assert.equal(await code(), fresh)
+  assert.equal((await api.join({ teamCode, riderCode }, 'ip')).status, 400, 'the old code stops')
+})
+
+test('a team has a limit on riders', async () => {
+  for (let i = 0; i < 50; i++) await addRider(`R${i}`)
+  assert.equal((await api.addRider(owner, 'One more')).status, 400)
+})
+
+test('the public demo shows only the demo team', async () => {
+  const { id } = await joined('Falcon')
+  const demo = (await api.demoRiders()).body
+  assert.equal(demo.teamName, 'Karachi Riders')
+  assert.deepEqual(demo.riders, [])
+  assert.equal((await api.demoJourney(id, '2026-12-20', 'UTC')).status, 404)
 })
 
 test('rider names are trimmed, limited and unique', async () => {
-  const s = await admin()
-  assert.equal((await api.addRider(s, '  Falcon ')).body.name, 'Falcon')
-  assert.equal((await api.addRider(s, 'falcon')).status, 409)
-  for (const bad of ['', '   ', 'x'.repeat(31), 7]) assert.equal((await api.addRider(s, bad)).status, 400)
+  assert.equal((await api.addRider(owner, '  Falcon ')).body.name, 'Falcon')
+  assert.equal((await api.addRider(owner, 'falcon')).status, 409)
+  for (const bad of ['', '   ', 'x'.repeat(31), 7]) assert.equal((await api.addRider(owner, bad)).status, 400)
 })
 
 test('a new code replaces the phone only once the new phone joins', async () => {
   const { id, token } = await joined('Falcon')
-  const fresh = (await api.newCode(await admin(), id)).body
+  const fresh = (await api.newCode(owner, id)).body
   const empty = { shifts: [], points: [] }
   assert.equal((await api.sync(token, empty)).status, 200)
   const again = await api.join({ teamCode: fresh.teamCode, riderCode: fresh.riderCode }, 'ip')
@@ -210,19 +279,19 @@ test('joining on a new phone ends a shift the old phone left open', async () => 
   const s = shift(1, T0)
   now = T0 + 10 * MIN
   await api.sync(token, { shifts: [s], points: ride(100, 20, s.id, T0) })
-  const fresh = (await api.newCode(await admin(), id)).body
+  const fresh = (await api.newCode(owner, id)).body
   await api.join({ teamCode: fresh.teamCode, riderCode: fresh.riderCode }, 'ip')
-  const r = (await api.riders()).body.riders[0]
+  const r = (await api.riders(owner)).body.riders[0]
   assert.equal(r.status, 'off_duty')
   assert.equal(r.dutyEndedAt, T0 + 19 * 15_000)
 })
 
 test('removing a rider deletes the journey and stops the phone', async () => {
   const { id, token } = await joined('Falcon')
-  assert.equal((await api.removeRider(await admin(), id)).status, 200)
-  assert.deepEqual((await api.riders()).body.riders, [])
+  assert.equal((await api.removeRider(owner, id)).status, 200)
+  assert.deepEqual((await api.riders(owner)).body.riders, [])
   assert.equal((await api.sync(token, { shifts: [], points: [] })).status, 401)
-  assert.equal((await api.journey(id, '2026-12-20', 'Asia/Karachi')).status, 404)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).status, 404)
 })
 
 test('one rider cannot change another rider\'s shift', async () => {
@@ -232,6 +301,78 @@ test('one rider cannot change another rider\'s shift', async () => {
   now = T0 + MIN
   await api.sync(a.token, { shifts: [s], points: ride(100, 4, s.id, T0) })
   await api.sync(b.token, { shifts: [{ ...s, endedAt: now }], points: [] })
-  const falcon = (await api.riders()).body.riders.find((r: { name: string }) => r.name === 'Falcon')
+  const falcon = (await api.riders(owner)).body.riders.find((r: { name: string }) => r.name === 'Falcon')
   assert.equal(falcon.status, 'on_duty')
+})
+
+const work = (n: number, from: number, to: number | null) => ({ ...shift(n, from, to), kind: 'work' })
+const rest = (n: number, from: number, to: number | null) => ({ ...shift(n, from, to), kind: 'break' })
+
+test('a break shows as on a break, and is not time worked', async () => {
+  const { token, id } = await joined('Falcon')
+  now = T0 + 90 * MIN
+  await api.sync(token, { points: [], shifts: [work(1, T0, T0 + 60 * MIN), rest(2, T0 + 60 * MIN, null)] })
+  const r = (await api.riders(owner, 'Asia/Karachi')).body.riders[0]
+  assert.equal(r.status, 'on_break')
+  assert.equal(r.since, T0 + 60 * MIN)
+  assert.equal(r.workedTodayMs, 60 * MIN)
+  const day = (await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body
+  assert.equal(day.workedMs, 60 * MIN)
+  assert.equal(day.breakMs, 30 * MIN)
+})
+
+test('hours this week add up, without last week', async () => {
+  const { token } = await joined('Falcon')
+  const day = 24 * 60 * MIN
+  await api.sync(token, { points: [], shifts: [work(1, T0 - day, T0 - day + 60 * MIN), work(2, T0 - 2 * day, T0 - 2 * day + 30 * MIN), work(3, T0 - 8 * day, T0 - 8 * day + 60 * MIN)] })
+  const r = (await api.riders(owner, 'Asia/Karachi')).body.riders[0]
+  assert.equal(r.workedTodayMs, 0)
+  assert.equal(r.workedWeekMs, 90 * MIN)
+})
+
+test('a reinstalled app gets the past hours back, older apps get the same reply as before', async () => {
+  const { token, riderCode, teamCode } = await joined('Falcon')
+  now = T0 + 70 * MIN
+  await api.sync(token, { points: [], shifts: [work(1, T0, T0 + 60 * MIN)] })
+  const again = (await api.join({ teamCode, riderCode, history: true }, 'ip')).body
+  assert.deepEqual(again.history, [{ id: uuid(1), kind: 'work', startedAt: T0, endedAt: T0 + 60 * MIN }])
+  assert.equal('history' in (await api.join({ teamCode, riderCode }, 'ip')).body, false)
+})
+
+test('a shared link shows only that rider\'s live place, and ends after 4 hours', async () => {
+  const { token, id } = await joined('Falcon')
+  await joined('Markhor')
+  const s = shift(1, T0)
+  now = T0 + MIN
+  await api.sync(token, { shifts: [s], points: ride(100, 4, s.id, T0) })
+  const link = (await api.shareRider(owner, id)).body
+  assert.equal(link.expiresAt, now + 4 * 60 * MIN)
+  const seen = (await api.shared(link.token)).body
+  assert.deepEqual(Object.keys(seen).sort(), ['expiresAt', 'lastSeenAt', 'name', 'position', 'status', 'teamName'])
+  assert.equal(seen.name, 'Falcon')
+  assert.ok(seen.position)
+  assert.equal((await api.riders(owner)).body.riders.find((r: { name: string }) => r.name === 'Falcon').sharedUntil, link.expiresAt)
+  now = link.expiresAt
+  assert.equal((await api.shared(link.token)).status, 410)
+  assert.equal((await api.shared('made-up')).status, 410)
+})
+
+test('a shared link shows nothing while the rider is off duty', async () => {
+  const { id } = await joined('Falcon')
+  const { token } = (await api.shareRider(owner, id)).body
+  const seen = (await api.shared(token)).body
+  assert.equal(seen.status, 'off_duty')
+  assert.equal(seen.position, null)
+})
+
+test('the owner can stop sharing, and nobody else can share their riders', async () => {
+  const { id } = await joined('Falcon')
+  const { token } = (await api.shareRider(owner, id)).body
+  const other = await signIn('taiwo')
+  assert.equal((await api.shareRider(other, id)).status, 404)
+  await api.stopSharing(other, id)
+  assert.equal((await api.shared(token)).status, 200)
+  await api.stopSharing(owner, id)
+  assert.equal((await api.shared(token)).status, 410)
+  assert.equal((await api.shareRider(undefined, id)).status, 401)
 })

@@ -1,14 +1,16 @@
 // Small rules shared by the API routes. Values: docs/WORKFLOWS.md
+import type { Kind, Shift } from './journey.ts'
 
 const SIGNAL_MS = 2 * 60_000
 const DAY_MS = 24 * 3_600_000
 export const ATTEMPT_WINDOW_MS = 15 * 60_000
 const MAX_ATTEMPTS = 5
 
-export type Status = 'on_duty' | 'no_signal' | 'off_duty'
+export type Status = 'on_duty' | 'on_break' | 'no_signal' | 'off_duty'
 
-export function riderStatus(r: { onDuty: boolean; lastSeenAt: number | null }, now: number): Status {
+export function riderStatus(r: { onDuty: boolean; onBreak?: boolean; lastSeenAt: number | null }, now: number): Status {
   if (!r.onDuty) return 'off_duty'
+  if (r.onBreak) return 'on_break'
   return r.lastSeenAt !== null && now - r.lastSeenAt < SIGNAL_MS ? 'on_duty' : 'no_signal'
 }
 
@@ -22,6 +24,21 @@ export function dayRange(date: string, timeZone: string): { start: number; end: 
   } catch {
     return null // not a time zone
   }
+}
+
+/** Midnight at the start of the Monday of that date's week, or null if the date or zone is not real. */
+export function weekStart(date: string, timeZone: string): number | null {
+  if (!dayRange(date, timeZone)) return null
+  const utc = Date.parse(`${date}T00:00:00Z`)
+  const daysSinceMonday = (new Date(utc).getUTCDay() + 6) % 7
+  return midnight(utc - daysSinceMonday * DAY_MS, timeZone)
+}
+
+/** Time spent on one kind of shift between two moments. An open shift counts up to `openUntil`. */
+export function timeIn(shifts: Shift[], kind: Kind, from: number, to: number, openUntil: number): number {
+  return shifts
+    .filter((s) => (s.kind ?? 'work') === kind)
+    .reduce((sum, s) => sum + Math.max(0, Math.min(s.endedAt ?? openUntil, to) - Math.max(s.startedAt, from)), 0)
 }
 
 /** The moment it is midnight in the zone, given the same midnight in UTC. */

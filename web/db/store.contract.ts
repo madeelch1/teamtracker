@@ -1,7 +1,7 @@
 // The rules every Store must follow. Run against memory everywhere, and against TiDB on GitHub.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomInt, randomUUID } from 'node:crypto'
 import type { Store } from '../core/store.ts'
 
 const T0 = 1_766_200_000_000
@@ -10,31 +10,94 @@ const point = (shiftId: string, recordedAt: number, lat = 24.86) =>
   ({ id: randomUUID(), shiftId, lat, lng: 67.01, accuracy: 10, speed: null, recordedAt })
 
 export function storeContract(label: string, store: Store) {
+  const teamCode = () => randomUUID().slice(0, 8)
+  async function owner(sub: string = randomUUID()) {
+    const fresh = { ownerId: randomUUID(), team: { id: randomInt(2, 2 ** 31 - 1), name: 'New team', code: teamCode() } }
+    const id = await store.signIn({ sub, email: `${sub}@example.com` }, fresh)
+    return { id, sub, team: (await store.ownerTeam(id))! }
+  }
+  const home = owner()
   async function rider(name = randomUUID().slice(0, 20)) {
+    const { team } = await home
     const id = randomUUID()
     const code = hash()
     const token = hash()
-    assert.equal(await store.addRider(id, name, code), true)
-    assert.deepEqual(await store.claimCode(code, token), { id, name })
-    return { id, name, code, token }
+    assert.equal(await store.addRider(team.id, id, name, code, 'sealed'), true)
+    const joined = await store.claimCode(team.code, code, 'sealed', token)
+    assert.equal(joined?.id, id)
+    assert.equal(joined?.name, name)
+    assert.deepEqual(joined?.team, { id: team.id, name: team.name, code: team.code })
+    return { id, name, code, token, team }
   }
-  const row = async (id: string) => (await store.riders()).find((r) => r.id === id)!
+  const row = async (id: string) => (await store.riders((await home).team.id)).find((r) => r.id === id)!
 
-  test(`${label}: team has a name and code`, async () => {
-    const t = await store.team()
-    assert.ok(t.name && t.code)
+  test(`${label}: the first sign-in makes a team, the next finds it, even two at once`, async () => {
+    const sub = randomUUID()
+    const [a, b] = await Promise.all([owner(sub), owner(sub)])
+    assert.equal(a.id, b.id)
+    assert.equal(a.team.id, b.team.id)
+    assert.equal((await owner(sub)).team.id, a.team.id)
+    assert.equal(a.team.email, `${sub}@example.com`)
+    assert.equal(await store.ownerTeam(randomUUID()), null)
   })
 
-  test(`${label}: names are unique whatever the capitals`, async () => {
-    const { name } = await rider()
-    assert.equal(await store.addRider(randomUUID(), name.toUpperCase(), hash()), false)
+  test(`${label}: a team can be renamed`, async () => {
+    const { id, team } = await owner()
+    await store.renameTeam(team.id, 'City Riders')
+    assert.equal((await store.ownerTeam(id))?.name, 'City Riders')
   })
 
-  test(`${label}: a code is used up, even by two phones at once`, async () => {
-    const code = hash()
-    await store.addRider(randomUUID(), randomUUID().slice(0, 20), code)
-    const results = await Promise.all([store.claimCode(code, hash()), store.claimCode(code, hash())])
-    assert.equal(results.filter(Boolean).length, 1)
+  test(`${label}: names are unique in a team whatever the capitals, not between teams`, async () => {
+    const { name, team } = await rider()
+    assert.equal(await store.addRider(team.id, randomUUID(), name.toUpperCase(), hash(), 'x'), false)
+    assert.equal(await store.addRider((await owner()).team.id, randomUUID(), name, hash(), 'x'), true)
+  })
+
+  test(`${label}: a code works again, and only with its own team code`, async () => {
+    const r = await rider()
+    const next = hash()
+    assert.equal((await store.claimCode(r.team.code, r.code, 'sealed', next))?.id, r.id)
+    assert.equal(await store.riderByToken(next), r.id)
+    assert.equal(await store.riderByToken(r.token), null)
+    assert.equal(await store.claimCode((await owner()).team.code, r.code, 'sealed', hash()), null)
+  })
+
+  test(`${label}: another team cannot change or read a rider`, async () => {
+    const r = await rider()
+    const other = (await owner()).team.id
+    assert.equal(await store.setCode(other, r.id, hash(), 'x'), false)
+    assert.equal(await store.day(other, r.id, 0, T0), null)
+    assert.equal(await store.addShare(hash(), other, r.id, T0), false)
+    await store.removeRider(other, r.id)
+    assert.ok(await row(r.id))
+  })
+
+  test(`${label}: shares last until they expire or are stopped`, async () => {
+    const r = await rider()
+    const [a, b] = [hash(), hash()]
+    assert.equal(await store.addShare(a, r.team.id, r.id, T0 + 100), true)
+    assert.equal(await store.addShare(b, r.team.id, r.id, T0 + 200), true)
+    assert.equal((await row(r.id)).sharedUntil, T0 + 200)
+    const seen = await store.sharedRider(a, T0)
+    assert.equal(seen?.rider.id, r.id)
+    assert.equal(seen?.teamName, r.team.name)
+    assert.equal(seen?.expiresAt, T0 + 100)
+    assert.equal(await store.sharedRider(a, T0 + 100), null)
+    await store.stopShares(r.team.id, r.id)
+    assert.equal(await store.sharedRider(b, T0), null)
+  })
+
+  test(`${label}: breaks, team hours and history`, async () => {
+    const r = await rider()
+    const w = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: T0 + 10 }
+    const b = { id: randomUUID(), kind: 'break' as const, startedAt: T0 + 10, endedAt: null }
+    await store.save(r.id, [w, b], [])
+    const now = await row(r.id)
+    assert.deepEqual([now.onDuty, now.onBreak, now.since], [true, true, T0 + 10])
+    const rows = (await store.teamShifts(r.team.id, T0 + 5)).filter((x) => x.riderId === r.id)
+    assert.deepEqual(rows.map((x) => x.kind).sort(), ['break', 'work'])
+    assert.equal((await store.teamShifts(r.team.id, T0 + 10)).filter((x) => x.riderId === r.id).length, 1)
+    assert.deepEqual(await store.history(r.id), [w, b])
   })
 
   test(`${label}: token finds its rider, unknown token finds nobody`, async () => {
@@ -45,18 +108,19 @@ export function storeContract(label: string, store: Store) {
 
   test(`${label}: setCode needs a real rider`, async () => {
     const r = await rider()
-    assert.equal(await store.setCode(r.id, hash()), true)
-    assert.equal(await store.setCode(randomUUID(), hash()), false)
+    assert.equal(await store.setCode(r.team.id, r.id, hash(), 'new'), true)
+    assert.equal((await row(r.id)).codeSealed, 'new')
+    assert.equal(await store.setCode(r.team.id, randomUUID(), hash(), 'new'), false)
   })
 
   test(`${label}: saving twice changes nothing, and late points do not move the marker back`, async () => {
     const r = await rider()
-    const s = { id: randomUUID(), startedAt: T0, endedAt: null }
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
     const points = [point(s.id, T0 + 60_000, 24.9), point(s.id, T0)]
     await store.save(r.id, [s], points)
     await store.save(r.id, [s], points)
     await store.save(r.id, [], [point(s.id, T0 + 1000)])
-    const day = await store.day(r.id, T0 - 1, T0 + 100_000)
+    const day = await store.day(r.team.id, r.id, T0 - 1, T0 + 100_000)
     assert.deepEqual(day?.points.map((p) => p.recordedAt), [T0, T0 + 1000, T0 + 60_000])
     assert.deepEqual(day?.shifts.map(({ startedAt, endedAt }) => ({ startedAt, endedAt })), [{ startedAt: T0, endedAt: null }])
     const now = await row(r.id)
@@ -69,7 +133,7 @@ export function storeContract(label: string, store: Store) {
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {
     const a = await rider()
     const b = await rider()
-    const s = { id: randomUUID(), startedAt: T0, endedAt: null }
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
     await store.save(a.id, [s], [])
     await store.save(b.id, [{ ...s, endedAt: T0 + 5 }], [])
     assert.equal((await row(a.id)).onDuty, true)
@@ -82,11 +146,9 @@ export function storeContract(label: string, store: Store) {
 
   test(`${label}: a new phone ends the open shift at the last point`, async () => {
     const r = await rider()
-    const s = { id: randomUUID(), startedAt: T0, endedAt: null }
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
     await store.save(r.id, [s], [point(s.id, T0 + 30_000)])
-    const code = hash()
-    await store.setCode(r.id, code)
-    await store.claimCode(code, hash())
+    await store.claimCode(r.team.code, r.code, 'sealed', hash())
     assert.equal((await row(r.id)).dutyEndedAt, T0 + 30_000)
     assert.equal(await store.riderByToken(r.token), null)
   })
@@ -94,30 +156,30 @@ export function storeContract(label: string, store: Store) {
   test(`${label}: a day includes only its own points and the shifts that touch it`, async () => {
     const r = await rider()
     const day = 86_400_000
-    const old = { id: randomUUID(), startedAt: T0 - day, endedAt: T0 - day + 1000 }
-    const across = { id: randomUUID(), startedAt: T0 - 1000, endedAt: T0 + 1000 }
+    const old = { id: randomUUID(), kind: 'work' as const, startedAt: T0 - day, endedAt: T0 - day + 1000 }
+    const across = { id: randomUUID(), kind: 'work' as const, startedAt: T0 - 1000, endedAt: T0 + 1000 }
     await store.save(r.id, [old, across], [point(across.id, T0 - 1), point(across.id, T0), point(across.id, T0 + day)])
-    const got = await store.day(r.id, T0, T0 + day)
+    const got = await store.day(r.team.id, r.id, T0, T0 + day)
     assert.equal(got?.name, r.name)
     assert.deepEqual(got?.points.map((p) => p.recordedAt), [T0])
     assert.deepEqual(got?.shifts.map((x) => x.startedAt), [T0 - 1000])
-    assert.equal(await store.day(randomUUID(), T0, T0 + day), null)
+    assert.equal(await store.day(r.team.id, randomUUID(), T0, T0 + day), null)
   })
 
   test(`${label}: a full batch of 500 points is saved`, async () => {
     const r = await rider()
-    const s = { id: randomUUID(), startedAt: T0, endedAt: null }
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
     await store.save(r.id, [s], Array.from({ length: 500 }, (_, i) => point(s.id, T0 + i)))
-    assert.equal((await store.day(r.id, T0, T0 + 500))?.points.length, 500)
+    assert.equal((await store.day(r.team.id, r.id, T0, T0 + 500))?.points.length, 500)
   })
 
   test(`${label}: removing a rider removes everything about them`, async () => {
     const r = await rider()
-    const s = { id: randomUUID(), startedAt: T0, endedAt: null }
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
     await store.save(r.id, [s], [point(s.id, T0)])
-    await store.removeRider(r.id)
+    await store.removeRider(r.team.id, r.id)
     assert.equal(await row(r.id), undefined)
-    assert.equal(await store.day(r.id, T0 - 1, T0 + 1), null)
+    assert.equal(await store.day(r.team.id, r.id, T0 - 1, T0 + 1), null)
     assert.equal(await store.riderByToken(r.token), null)
   })
 

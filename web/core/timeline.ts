@@ -2,17 +2,21 @@
 import type { Segment, Shift } from './journey.ts'
 
 export type Entry =
-  | { kind: 'start' | 'end' | 'latest'; at: number }
+  | { kind: 'start' | 'resume' | 'end' | 'latest'; at: number }
   | { kind: Segment['type']; at: number; segment: Segment }
 
 export function timeline(shifts: Shift[], segments: Segment[]): Entry[] {
-  return shifts.flatMap(({ startedAt, endedAt }, i) => {
-    const until = shifts[i + 1]?.startedAt ?? Infinity
-    const own = segments.filter((s) => s.start >= startedAt && s.start < until)
-    const entries: Entry[] = [{ kind: 'start', at: startedAt }]
+  return shifts.flatMap((shift, i) => {
+    const before = shifts[i - 1]
+    const after = shifts[i + 1]
+    const own = segments.filter((s) => s.start >= shift.startedAt && s.start < (after?.startedAt ?? Infinity))
+    const entries: Entry[] = []
+    if (before?.endedAt !== shift.startedAt) entries.push({ kind: 'start', at: shift.startedAt })
+    else if (before.kind === 'break' && shift.kind !== 'break') entries.push({ kind: 'resume', at: shift.startedAt })
     entries.push(...own.map((segment): Entry => ({ kind: segment.type, at: segment.start, segment })))
-    if (endedAt !== null) entries.push({ kind: 'end', at: endedAt })
-    else if (own.length) entries.push({ kind: 'latest', at: own[own.length - 1].end })
+    if (shift.endedAt !== null) {
+      if (after?.startedAt !== shift.endedAt) entries.push({ kind: 'end', at: shift.endedAt })
+    } else if (own.length && shift.kind !== 'break') entries.push({ kind: 'latest', at: own[own.length - 1].end })
     return entries
   })
 }

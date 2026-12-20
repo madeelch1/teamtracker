@@ -1,9 +1,11 @@
 // Turns raw GPS points into trips, stops and gaps. Rules: docs/WORKFLOWS.md
 
 export type Point = { id: string; lat: number; lng: number; accuracy: number | null; recordedAt: number }
-export type Shift = { startedAt: number; endedAt: number | null }
+/** Time on duty is a row of shifts. A break is a shift of its own kind, between two of work. */
+export type Kind = 'work' | 'break'
+export type Shift = { startedAt: number; endedAt: number | null; kind?: Kind }
 export type Segment = {
-  type: 'trip' | 'stop' | 'no_data'
+  type: 'trip' | 'stop' | 'no_data' | 'break'
   start: number
   end: number
   distanceM: number
@@ -38,11 +40,15 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
   const segments: Segment[] = []
   const path: LngLat[][] = []
   const gaps: [LngLat, LngLat][] = []
-  const windows = shifts.length
+  const windows: { startedAt: number | null; endedAt: number | null; kind?: Kind }[] = shifts.length
     ? [...shifts].sort((a, b) => a.startedAt - b.startedAt)
     : [{ startedAt: null, endedAt: null }]
 
-  for (const { startedAt, endedAt } of windows) {
+  for (const { startedAt, endedAt, kind } of windows) {
+    if (kind === 'break') {
+      segments.push({ type: 'break', start: startedAt!, end: endedAt ?? startedAt!, distanceM: 0 })
+      continue
+    }
     const inShift = clean.filter(
       (p) => p.recordedAt >= (startedAt ?? -Infinity) && p.recordedAt <= (endedAt ?? Infinity),
     )
