@@ -9,6 +9,10 @@ For the website and the rider app. Started from the UI UX Pro Max skill (minimal
 3. Never show old data as live. Every position carries the time it was last updated.
 4. The rider app is minimal: team name and code at the top, time on duty in the middle, one small button at the bottom.
 
+## Logo
+
+A letter T made of three riders joined by one road. The bright point is live. Files: [logo](docs/brand/logo.svg) and the bolder [favicon](docs/brand/favicon.svg) for small sizes. On the website it is `web/app/ui/Logo.tsx`. `node mobile/scripts/make-icons.mjs` makes the image files for the app and for phone home screens. Do not recolour it or change the shapes.
+
 ## Colour
 
 Green and white, with blue only for routes.
@@ -22,6 +26,7 @@ Green and white, with blue only for routes.
 | Green | `#0B7A43` | Main buttons, on duty |
 | Deep green | `#0A3D29` | The whole rider screen while on duty |
 | Route blue | `#1D4ED8` | Journey path |
+| Live | `#6EF0AE` | The live point in the logo only |
 | Amber | `#8A4B00` | No signal |
 | Red | `#B42318` | End duty, remove, stop sharing |
 

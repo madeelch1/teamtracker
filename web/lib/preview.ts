@@ -13,6 +13,7 @@ export async function previewApi(): Promise<Api> {
   })
   const session = (await api.signIn('preview')).body.session
   await api.renameTeam(session, 'City Riders')
+  await api.setPublic(session, true)
 
   async function rider(name: string, start: number, from: [number, number], legs: Leg[], ended: boolean) {
     const { riderCode, teamCode } = (await api.addRider(session, name)).body

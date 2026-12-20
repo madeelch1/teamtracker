@@ -39,7 +39,7 @@ flowchart LR
 | App | `POST /api/sync` | Batch of points and duty start/end times, with the token. Returns the IDs saved. |
 | Website | `/api/session`, `/api/team`, `/api/teams/*`, `/api/riders/*`, `/api/summary` | Google sign-in, then the owner's own teams |
 | Website | `/api/share/:token` | One rider's live location, for 4 hours |
-| Website | `/api/demo/*` | The public demo team |
+| Website | `/api/demo/*` | All rides of teams that chose to be public |
 
 The full list is in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 

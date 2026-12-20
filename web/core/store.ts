@@ -3,6 +3,7 @@ import type { Point, Shift } from './journey.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
 export type Team = { id: number; name: string; code: string }
+export type OwnedTeam = Team & { email: string; isPublic: boolean }
 /** What one stretch of work came to. Worked out from its points, then kept. */
 export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
 export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
@@ -26,14 +27,15 @@ export interface Store {
   /** Finds the owner, or makes one with a new team. Returns the owner's ID. */
   signIn(google: { sub: string; email: string }, fresh: { ownerId: string; team: Team }): Promise<string>
   /** One of the owner's teams, or the one they opened last. Null when it is not theirs. */
-  ownerTeam(ownerId: string, teamId: number | null): Promise<(Team & { email: string }) | null>
+  ownerTeam(ownerId: string, teamId: number | null): Promise<OwnedTeam | null>
   teams(ownerId: string): Promise<Team[]>
   addTeam(ownerId: string, team: Team): Promise<void>
   /** Remembers the team to open next time. False when it is not theirs. */
   openTeam(ownerId: string, teamId: number): Promise<boolean>
   renameTeam(teamId: number, name: string): Promise<void>
-  /** The one team shown publicly, if there is one. */
-  demoTeam(): Promise<Team | null>
+  /** Teams whose owners chose to show them on the public demo. */
+  demoTeams(): Promise<Team[]>
+  setPublic(teamId: number, isPublic: boolean): Promise<void>
 
   riders(teamId: number): Promise<RiderRow[]>
   /** Shifts and breaks that were going on at some time between the two. */

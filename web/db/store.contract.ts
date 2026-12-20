@@ -73,6 +73,18 @@ export function storeContract(label: string, store: Store) {
     assert.deepEqual((await store.points(r.id, T0, T0 + 10)).map((p) => p.recordedAt), [T0])
   })
 
+  test(`${label}: a team is public only while its owner wants`, async () => {
+    const { id, team } = await owner()
+    const shown = async () => (await store.demoTeams()).some((t) => t.id === team.id)
+    assert.equal(await shown(), false)
+    assert.equal((await store.ownerTeam(id, null))?.isPublic, false)
+    await store.setPublic(team.id, true)
+    assert.equal(await shown(), true)
+    assert.equal((await store.ownerTeam(id, null))?.isPublic, true)
+    await store.setPublic(team.id, false)
+    assert.equal(await shown(), false)
+  })
+
   test(`${label}: a team can be renamed`, async () => {
     const { id, team } = await owner()
     await store.renameTeam(team.id, 'City Riders')

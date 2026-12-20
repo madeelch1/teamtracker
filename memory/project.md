@@ -79,6 +79,9 @@ What this costs the owner today:
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
 - Version 2 went live on 2026-12-20: Google sign-in with a team per owner, breaks, hours, lasting visible codes, 4-hour share links, app version numbers, green and white design.
 - An owner can have up to 10 teams, with a picker at the top left. The Summary page shows hours, distance, stops and breaks for today, this week or this month.
+- Logo: idea A, a T of three riders joined by one road, chosen by Adeel on 2026-12-20.
+- Beta until 18 January 2027. During it, /demo shows all rides of teams whose owner opted in. New teams are private by default.
+- Team members Taiwo, Daniyal and Ali will ride in Adeel's team, which is public.
 - Adeel's Gmail gets the Karachi Riders team at the first sign-in. That team is also the public demo.
 - TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and check new ones on the live database before a deploy.
 - Google Cloud project: team-tracker-518306. No client secret is needed.

@@ -20,7 +20,7 @@ The same tables as drawn by SchemaSpy:
 | Table | One row is | Example |
 |---|---|---|
 | `owners` | One person who signed in with Google | Their Google account number, email and the team they opened last |
-| `teams` | One team | Karachi Riders, its owner, its team code, shown on the demo |
+| `teams` | One team | Karachi Riders, its owner, its team code, and whether it is shown on the demo |
 | `riders` | One rider and their phone | Falcon, last seen 17:21 at 24.8607, 67.0011 |
 | `shifts` | One stretch of work or break | Falcon, work, 08:55 to 10:40, 24.4 km, 3 stops |
 | `points` | One GPS reading | Falcon, 09:14:30, 24.8607, 67.0011, accurate to 8 m, 9.2 m/s |

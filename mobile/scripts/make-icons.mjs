@@ -1,29 +1,37 @@
-// Draws the app icons: a route from a start ring to a stop dot. Run: node scripts/make-icons.mjs
+// Draws logo A as image files for the app and the website. Run: node mobile/scripts/make-icons.mjs
+// The same shapes are in web/app/ui/Logo.tsx and docs/brand/logo.svg.
 import { deflateSync, crc32 } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 
+const GREEN = [11, 122, 67], WHITE = [255, 255, 255], LIVE = [110, 240, 174]
 const clamp = (v) => Math.min(1, Math.max(0, v))
-const line = (x, y, [ax, ay], [bx, by]) => {
-  const t = clamp(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
-  return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+const dot = (x, y, r) => (px, py) => Math.hypot(px - x, py - y) - r
+const line = (ax, ay, bx, by, w) => (px, py) => {
+  const t = clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2))
+  return Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay)) - w / 2
 }
-const route = [[0.3, 0.7], [0.3, 0.5], [0.7, 0.5], [0.7, 0.3]]
-/** Distance from the drawing's edge, in icon widths. Negative is inside. */
-function shape(x, y) {
-  const path = Math.min(...route.slice(1).map((p, i) => line(x, y, route[i], p))) - 0.035
-  const start = Math.hypot(x - 0.3, y - 0.7)
-  if (start < 0.05) return 0.05 - start
-  return Math.min(path, start - 0.1, Math.hypot(x - 0.7, y - 0.3) - 0.1)
-}
-function png(file, size, scale, background) {
+/** Drawn in order on a 64 by 64 grid. A null colour cuts a hole. */
+const mark = (hole, live) => [
+  [line(17, 22, 47, 22, 6), WHITE], [line(32, 22, 32, 46, 6), WHITE],
+  [dot(17, 22, 7.8), WHITE], [dot(17, 22, 3.4), hole], [dot(32, 47, 6.6), WHITE],
+  [dot(47, 22, 9.5), hole], [dot(47, 22, 6.9), live],
+]
+function png(path, size, scale, background, layers) {
   const rows = Buffer.alloc((size * 4 + 1) * size)
+  const perUnit = (size / 64) * scale
   for (let py = 0; py < size; py++)
     for (let px = 0; px < size; px++) {
-      const x = ((px + 0.5) / size - 0.5) / scale + 0.5
-      const y = ((py + 0.5) / size - 0.5) / scale + 0.5
-      const a = clamp(0.5 - shape(x, y) * size * scale)
-      const pixel = background ? background.map((c) => Math.round(c + (255 - c) * a)).concat(255) : [255, 255, 255, Math.round(a * 255)]
-      rows.set(pixel, py * (size * 4 + 1) + 1 + px * 4)
+      const x = ((px + 0.5) / size - 0.5) * 64 / scale + 32
+      const y = ((py + 0.5) / size - 0.5) * 64 / scale + 32.5
+      let [r, g, b, a] = background ? [...background, 1] : [255, 255, 255, 0]
+      for (const [shape, colour] of layers) {
+        const cover = clamp(0.5 - shape(x, y) * perUnit)
+        if (!colour) { a *= 1 - cover; continue }
+        const sum = cover + a * (1 - cover)
+        if (sum > 0) [r, g, b] = [r, g, b].map((c, i) => (colour[i] * cover + c * a * (1 - cover)) / sum)
+        a = sum
+      }
+      rows.set([r, g, b, a * 255].map(Math.round), py * (size * 4 + 1) + 1 + px * 4)
     }
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type), data])
@@ -37,10 +45,11 @@ function png(file, size, scale, background) {
   head.writeUInt32BE(size, 0)
   head.writeUInt32BE(size, 4)
   head.set([8, 6, 0, 0, 0], 8)
-  writeFileSync(new URL(`../assets/${file}`, import.meta.url), Buffer.concat([
+  writeFileSync(new URL(`../../${path}`, import.meta.url), Buffer.concat([
     Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0)),
   ]))
 }
-png('icon.png', 1024, 1, [11, 122, 67])
-png('icon-foreground.png', 1024, 0.7)
-png('icon-notice.png', 96, 1.3)
+png('mobile/assets/icon.png', 1024, 1, GREEN, mark(GREEN, LIVE))
+png('mobile/assets/icon-foreground.png', 1024, 0.72, null, mark(GREEN, LIVE))
+png('mobile/assets/icon-notice.png', 96, 1.35, null, mark(null, WHITE))
+png('web/app/apple-icon.png', 180, 1, GREEN, mark(GREEN, LIVE))

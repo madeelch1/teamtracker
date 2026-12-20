@@ -13,7 +13,7 @@ export type Segment = {
   lat?: number
   lng?: number
 }
-type LngLat = [number, number]
+export type LngLat = [number, number]
 /** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
 export type Journey = {
   segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number

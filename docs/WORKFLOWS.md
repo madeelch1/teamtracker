@@ -25,7 +25,7 @@ Team name and code are always at the top, and the version number at the bottom.
 | `/` | Signed-in owner | Map, riders, the chosen rider's day, **Share live location** |
 | `/riders` | Signed-in owner | Team name and code, rider codes, hours this week, **Send codes**, **New code**, **Remove** |
 | `/summary` | Signed-in owner | Hours, distance, stops and breaks of the team and each rider: today, this week or this month |
-| `/demo` | Anyone | The same map for one demo team, view only |
+| `/demo` | Anyone | **All rides** of every team that chose to be public, and their riders live. View only. |
 | `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
 | `/get-app` | Anyone | Newest APK and install steps. Linked from the sign-in page and the top bar. |
 | `/privacy` | Anyone | What is kept and who sees it |
@@ -97,6 +97,13 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 - **Distance, riding, stops and stopped time:** worked out from the GPS points, as on the map page. A shift over midnight counts these on the day it began.
 - Totals are kept with each shift, and worked out again when late points arrive.
 - The week starts on Monday. Days follow the viewer's time zone.
+
+## The public demo
+
+1. `/demo` opens on **All rides**: the newest 60 rides on one map, with a list. Choosing one shows that rider's whole day. Rides far from the newest one, such as in another country, are in the list but outside the first view.
+2. **Riders** shows who is on duty now.
+3. An owner turns it on or off with **Show this team on the public demo** on the Riders page. New teams are private.
+4. The demo is for the beta only. It stops by itself after 18 January 2027, set in `web/core/beta.ts`.
 
 ## Sharing a live location
 

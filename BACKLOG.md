@@ -13,7 +13,8 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 
 | # | Item | Why | Notes |
 |---|---|---|---|
-| 2 | Remove the public `/demo` page | Live locations must not be public in a real product | After the hackathon |
+| 2 | Remove the public `/demo` page | Live locations must not be public in a real product | It stops by itself after 18 January 2027. Remove the code after the hackathon. |
+| 5 | New logo in the rider app | The icon files are ready | Comes with the next APK build, together with fixes from the ride test |
 | 3 | `teamtracker.maloomat.pk` address | Easier to remember and share | Add a record in Cloudflare. Must not disturb the existing website and Hostinger email. |
 | 4 | Own signing key for the APK | The template key is shared by everyone who uses Expo | Needed before any real release. Riders must reinstall the app once. |
 

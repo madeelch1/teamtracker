@@ -1,11 +1,13 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomInt, randomUUID } from 'node:crypto'
+import { BETA_ENDS } from './beta.ts'
 import type { Person } from './google.ts'
 import { buildJourney } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import type { RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
+import { duties, thin } from './rides.ts'
+import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
@@ -18,6 +20,8 @@ const SHARE_MS = 4 * 3_600_000
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
 const AT_ONCE = 8
+const MAX_RIDES = 60
+const RIDE_POINTS = 250 // enough for an overview map
 
 const ok = (body: object): Reply => ({ status: 200, body })
 const fail = (status: number, error: string): Reply => ({ status, body: { error } })
@@ -37,16 +41,64 @@ export function createApi(deps: {
 
   const ownerOf = (who: Session) => readSession(typeof who === 'object' ? who.session : who, key, now())
   /** Runs an action for one of the signed-in owner's teams. */
-  async function forOwner(who: Session, action: (team: Team & { email: string }, ownerId: string) => Promise<Reply>): Promise<Reply> {
+  async function forOwner(who: Session, action: (team: OwnedTeam, ownerId: string) => Promise<Reply>): Promise<Reply> {
     const ownerId = ownerOf(who)
     if (!ownerId) return SIGN_IN
     const teamId = (typeof who === 'object' && who.team) || null
     const team = await store.ownerTeam(ownerId, teamId)
     return team ? action(team, ownerId) : teamId === null ? SIGN_IN : NO_TEAM
   }
-  async function forDemo(action: (team: Team) => Promise<Reply>): Promise<Reply> {
-    const team = await store.demoTeam()
-    return team ? action(team) : fail(404, 'There is no demo.')
+  /** A few at a time, so a long list does not flood the database. */
+  async function inTurn<T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> {
+    const out: R[] = []
+    for (let i = 0; i < items.length; i += AT_ONCE) out.push(...(await Promise.all(items.slice(i, i + AT_ONCE).map(work))))
+    return out
+  }
+
+  const publicTeams = async () => (now() < BETA_ENDS ? store.demoTeams() : [])
+
+  /** The newest rides of every public team. */
+  async function demoRides(): Promise<Reply> {
+    const teams = await publicTeams()
+    const found = await inTurn(teams, async (team) => {
+      const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, 0, now())])
+      return rows.flatMap((r) => duties(shifts.filter((s) => s.riderId === r.id)).map((parts) => ({ team, rider: r, parts })))
+    })
+    const newest = found.flat().sort((a, b) => b.parts[0].startedAt - a.parts[0].startedAt).slice(0, MAX_RIDES)
+    const rides = await inTurn(newest, async ({ team, rider, parts }) => {
+      const work = parts.filter((s) => s.kind !== 'break')
+      const done = await Promise.all(work.map(async (s) =>
+        buildJourney(await store.points(s.riderId, s.startedAt, (s.endedAt ?? now()) + 1), [s])))
+      const lines = done.flatMap((j) => j.path)
+      return {
+        id: parts[0].id, riderId: rider.id, name: rider.name, teamName: team.name,
+        startedAt: parts[0].startedAt, endedAt: parts.at(-1)!.endedAt,
+        workedMs: timeIn(work, 'work', 0, Infinity, openUntil(rider)),
+        distanceM: done.reduce((n, j) => n + j.distanceM, 0),
+        stops: done.reduce((n, j) => n + j.segments.filter((x) => x.type === 'stop').length, 0),
+        path: lines.map((l) => thin(l, Math.max(2, Math.floor(RIDE_POINTS / lines.length)))),
+      }
+    })
+    return ok({ rides })
+  }
+
+  async function demoJourney(riderId: string, date: string, zone: string): Promise<Reply> {
+    for (const team of await publicTeams()) {
+      const r = await journeyOf(team, riderId, date, zone)
+      if (r.status !== 404) return r
+    }
+    return NO_RIDER
+  }
+
+  async function demoRiders(zone: string): Promise<Reply> {
+    const teams = await publicTeams()
+    const replies = await inTurn(teams, (team) => ridersOf(team, zone))
+    const bad = replies.find((r) => r.status !== 200)
+    if (bad) return bad
+    return ok({
+      teamName: teams.length === 1 ? teams[0].name : 'Team Tracker',
+      riders: replies.flatMap((r, i) => r.body.riders.map((x: object) => ({ ...x, teamName: teams[i].name }))),
+    })
   }
 
   /** Where a rider is, unless they are off duty. */
@@ -94,8 +146,7 @@ export function createApi(deps: {
     // A shift over midnight counts its distance and stops on the day it began. Its hours are split.
     const work = shifts.filter((s) => s.kind !== 'break' && s.startedAt >= span.start)
     const stats = new Map<string, Stats>()
-    for (let i = 0; i < work.length; i += AT_ONCE)
-      await Promise.all(work.slice(i, i + AT_ONCE).map(async (s) => stats.set(s.id, await statsOf(s))))
+    await inTurn(work, async (s) => stats.set(s.id, await statsOf(s)))
 
     const days = span.dates.map((d) => dayRange(d, zone)!)
     const riders = rows.map((r) => {
@@ -176,8 +227,9 @@ export function createApi(deps: {
 
     // For anyone
 
-    demoRiders: (zone = 'UTC') => forDemo((team) => ridersOf(team, zone)),
-    demoJourney: (riderId: string, date: string, zone: string) => forDemo((team) => journeyOf(team, riderId, date, zone)),
+    demoRiders: (zone = 'UTC') => demoRiders(zone),
+    demoJourney,
+    demoRides,
 
     async shared(token: string): Promise<Reply> {
       const s = await store.sharedRider(hashSecret(token, key), now())
@@ -225,7 +277,7 @@ export function createApi(deps: {
         const riders = (await store.riders(team.id)).map((r) => ({
           id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key),
         }))
-        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, teams, riders })
+        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, teams, riders })
       }),
 
     renameTeam: (session: Session, rawName: unknown) =>
@@ -234,6 +286,14 @@ export function createApi(deps: {
         if (!name) return fail(400, 'Enter a team name of up to 40 characters.')
         await store.renameTeam(team.id, name)
         return ok({ teamName: name })
+      }),
+
+    /** Shows the team on the public demo, or takes it off. */
+    setPublic: (session: Session, isPublic: unknown) =>
+      forOwner(session, async (team) => {
+        if (typeof isPublic !== 'boolean') return fail(400, 'Choose yes or no.')
+        await store.setPublic(team.id, isPublic)
+        return ok({ isPublic })
       }),
 
     addRider: (session: Session, rawName: unknown) =>

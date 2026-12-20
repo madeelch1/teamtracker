@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { clock, statusNote } from '../../../core/format.ts'
 import type { Status } from '../../../core/rules.ts'
 import { HttpError, load, useRefresh } from '../../ui/client.ts'
+import { Brand } from '../../ui/Logo.tsx'
 import { StatusTag } from '../../ui/StatusTag.tsx'
 import { NO_DAY } from '../../ui/types.ts'
 
@@ -42,6 +43,7 @@ export function Shared({ token }: { token: string }) {
         <div className="heading"><h1>{live.name}</h1><StatusTag status={live.status} /></div>
         <p>{live.status === 'off_duty' ? 'Not on duty, so there is no location to show.' : statusNote({ ...live, dutyEndedAt: null }, now)}</p>
         <p className="note">Shared by {live.teamName} until {clock(live.expiresAt)}.</p>
+        <Brand size={22} />
         {!online && <p className="warning">Cannot reach the server. Trying again.</p>}
       </section>
     </main>

@@ -123,6 +123,22 @@ a.main { display: inline-flex; align-items: center; min-height: 52px; padding: 0
 .steps li { counter-increment: step; position: relative; padding: 6px 0 6px 32px; }
 .steps li::before { content: counter(step); position: absolute; left: 0; font-weight: 600; color: var(--green); }
 
+/* Logo */
+.mark { display: block; flex: none; }
+.brand { display: inline-flex; align-items: center; gap: .5em; color: var(--ink); font-weight: 600; font-size: 18px; letter-spacing: -.03em; white-space: nowrap; }
+.welcome .brand { font-size: 24px; }
+a:has(> .brand), a:has(> .mark) { text-decoration: none; }
+.card .brand { font-size: 13px; margin-top: 6px; }
+
+.float .switch { margin-bottom: 10px; }
+.float .switch button { display: block; flex: 1; text-align: center; padding: 0 12px; font-weight: 600; }
+.float .switch button[aria-pressed='true'] { background: #fff; }
+.beta { margin-bottom: 6px; font-size: 13px; }
+.riders button .full { grid-column: 1 / -1; text-align: left !important; }
+.choice { display: flex; gap: 12px; align-items: flex-start; width: 100%; max-width: 620px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.choice b { color: var(--ink); }
+.choice input { width: 20px; height: 20px; min-height: 0; margin-top: 2px; accent-color: var(--green); flex: none; }
+
 /* Team picker */
 select { font: inherit; font-weight: 600; font-size: 16px; color: inherit; min-height: 40px; max-width: 240px; padding: 0 8px; background: #fff; border: 1px solid var(--edge); border-radius: 12px; cursor: pointer; text-overflow: ellipsis; }
 dialog { margin: auto; width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 22px; padding: 26px; color: inherit; }
@@ -218,6 +234,7 @@ tbody th .status { display: flex; margin-top: 2px; }
   .tiles div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .tiles dt + dd { font-size: 26px; }
   .nav > .who + * { margin-left: auto; }
+  .nav .tag { display: none; }
   .welcome { grid-template-columns: 1fr; }
   .art { min-height: 190px; }
   .signin { padding: 24px 16px; }

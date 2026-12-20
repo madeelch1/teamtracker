@@ -43,6 +43,7 @@ The app shows routes and distance. It does not measure fuel.
 | 15 | Break and Resume, with hours worked today, this week and in total | Agreed |
 | 15a | An owner can have several teams and switch between them | Agreed |
 | 15b | Summary page with stats per rider and for the team | Agreed |
+| 15c | The public demo shows all rides of teams that opt in, during the 30-day beta | Agreed |
 | 16 | Share one rider's live location by link, for 4 hours, with Stop sharing | Agreed |
 | 17 | An owner's riders are all in one region, so the map opens on that owner's riders | Agreed |
 
