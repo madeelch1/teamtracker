@@ -220,3 +220,8 @@ Format:
 - **Request:** Approved the demo page mock: build it.
 - **Action:** Rebuilt /demo: one row per rider or per day, periods, search, pages, small route pictures, and one ride at a time on the map with arrows. It now has every past ride, not only the newest 60. The list loads without routes, and each route is loaded when it is shown. The SQL did not change. Production deploy 9 started by this push.
 - **Why:** The old list repeated riders and drew all routes over each other.
+
+## 2026-12-20 17:16 +0500 | Adeel
+- **Request:** Update all documents in the repo, and list every technology used in the PRD. Adeel will export the PRD as a PDF at the end.
+- **Action:** Rewrote the PRD from a draft to the built version, with the full technology stack, exact versions and licences, current scope, progress and open questions. Corrected outdated lines in the README, architecture, workflows, setup, external services, backlog and memory. No code changed, so no build or deploy.
+- **Why:** The documents still described early plans, and the PRD is a deliverable.

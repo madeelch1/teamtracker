@@ -54,7 +54,7 @@ All map requests go to one host, with no API key:
 | GitHub and GitHub Actions | `https://github.com/madeelch1/teamtracker` | Code, and the APK build started by hand. Standard build machines are free for public repos. |
 | npm registry | `https://registry.npmjs.org` | Code libraries |
 | Google and Maven repositories | `https://dl.google.com`, `https://repo.maven.apache.org` | Android libraries, downloaded by GitHub during the APK build |
-| Google Fonts | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` | Fira Sans in the mock screens |
+| Google Fonts | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` | Geist for the website, downloaded when Vercel builds it and then served from our own site. Fira Sans in the mock screens. |
 | SchemaSpy, MySQL and TiDB images | `https://hub.docker.com` | Test the SQL and document the tables, on GitHub only |
 | UI UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | Starting point for the design (MIT) |
 

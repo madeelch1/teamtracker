@@ -8,10 +8,13 @@
 
 | Section | Status |
 |---|---|
-| Project name / problem statement | Draft in docs/PRD.md |
-| Problem solution | Draft in docs/PRD.md |
-| Technology stack used | Proposed in docs/PRD.md |
-| High-level diagram | Draft in docs/ARCHITECTURE.md |
+| Project name / problem statement | Done, in docs/PRD.md |
+| Problem solution | Done, in docs/PRD.md |
+| Technology stack used | Done, in docs/PRD.md section 5 |
+| High-level diagram | Done, in docs/ARCHITECTURE.md |
+| Demo video | Not started |
+
+Adeel will export the PRD as a PDF at the end.
 
 ## Problem (from Adeel)
 
@@ -49,10 +52,10 @@ What this costs the owner today:
 - The owner uses a website. The Android app is only for riders and drivers.
 - One app, with no separate owner login inside it. The owner shares it as an APK file.
 - Website hosted on Vercel, with TiDB as the database.
-- TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Database `teamtracker` has all five tables and the team Karachi Riders. The team code is in the `teams` table, not in this repo. Put Vercel functions in Singapore too.
+- TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Database `teamtracker` has all seven tables and the team Karachi Riders. The team code is in the `teams` table, not in this repo. Put Vercel functions in Singapore too.
 - Live site: https://teamtracker-eosin.vercel.app. Vercel project `teamtracker`, root directory `web`.
-- Secrets were made by scripts/make-secrets.ps1. Adeel's copy, with the admin password, is in `.env` on Adeel's PC.
-- First phone test on 2026-12-20 with version 1: about 28 minutes tracked in one place. A moving ride with a locked screen, a break and time offline is still to be done. Steps in docs/SETUP.md.
+- Secrets were made by scripts/make-secrets.ps1. Adeel's copy is in `.env` on Adeel's PC.
+- First phone test on 2026-12-20 with version 1: about 28 minutes tracked in one place. Two later short rides on another rider's phone recorded only 2 points each, cause unknown. A moving ride with a locked screen, a break and time offline is still to be done. Steps in docs/SETUP.md.
 - Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
 - Journey data is stored in TiDB.
 - Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.
@@ -76,11 +79,11 @@ What this costs the owner today:
 - Test-driven development: failing test first, then code.
 - Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
 - UI look: clean and light, approved with the mock screens.
-- Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
+- Owners sign in with Google, so there is no admin password and Resend is not needed.
 - Version 2 went live on 2026-12-20: Google sign-in with a team per owner, breaks, hours, lasting visible codes, 4-hour share links, app version numbers, green and white design.
 - An owner can have up to 10 teams, with a picker at the top left. The Summary page shows hours, distance, stops and breaks for today, this week or this month.
 - Logo: idea A, a T of three riders joined by one road, chosen by Adeel on 2026-12-20.
-- Beta until 18 January 2027. During it, /demo shows all rides of teams whose owner opted in. New teams are private by default.
+- Beta until 18 January 2027. During it, /demo shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. New teams are private by default.
 - Team members Taiwo, Daniyal and Ali will ride in Adeel's team, which is public.
 - Adeel's Gmail gets the Karachi Riders team at the first sign-in. That team is also the public demo.
 - TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and check new ones on the live database before a deploy.
@@ -89,4 +92,4 @@ What this costs the owner today:
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.
 - Adeel said to start the work on 2026-12-20, after seeing the scope and workflows.
 
-Recommendations awaiting approval, and all open questions, are in docs/PRD.md.
+Open questions are in docs/PRD.md.

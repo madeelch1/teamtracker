@@ -6,6 +6,7 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 
 | Item | Done when |
 |---|---|
+| Find out why one phone recorded only 2 points in each of two short rides | A locked phone records about one point a minute or more |
 | End-to-end test on a real phone | The ride test in [docs/SETUP.md](docs/SETUP.md) passes: locked screen, one stop, time without internet, and the dashboard matches what happened |
 | Record the demo video | Video is ready to submit |
 

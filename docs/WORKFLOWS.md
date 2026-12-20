@@ -116,7 +116,7 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 ## 4. The dashboard
 
-1. Open the dashboard, or `/demo`. The map shows every rider and refreshes about every 15 seconds.
+1. Sign in and open the dashboard. The map shows every rider and refreshes about every 15 seconds.
 2. Each rider has one status:
 
 | Status | Meaning |
@@ -157,6 +157,6 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty, unless the rider was standing still and the phone reported it |
 | Distance | Sum of the gaps between accurate points. An estimate. |
-| Wrong codes or password | Limited attempts |
+| Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

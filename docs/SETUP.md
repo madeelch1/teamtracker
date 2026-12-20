@@ -35,7 +35,9 @@ Open `http://localhost:3000`. With no `DATABASE_URL` set, **Sign in to the previ
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
 | `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs owners' sessions and encrypts rider codes, so changing it makes every rider join again. |
 
-Each person enters their own. Never commit them, put them in the ledger or paste them into an AI chat.
+`GOOGLE_CLIENT_ID` is a setting, not a secret. Set it when you use your own Google project.
+
+Each person enters their own secrets. Never commit them, put them in the ledger or paste them into an AI chat.
 
 ## Database *(done for this project)*
 
@@ -84,7 +86,7 @@ Each build gets the next version number, shown in the app and in the file name, 
 1. Sign in, add a rider on the **Riders** page, and choose **Send codes**.
 2. Install the app, enter the codes and tap **Start duty**.
 3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes and one break. Turn mobile data off for part of the way.
-4. Tap **End duty** and compare `/demo` with what really happened.
+4. Tap **End duty** and compare the dashboard with what really happened.
 
 ## Build budget
 
