@@ -275,3 +275,8 @@ Format:
 - **Request:** The cohort is Pak Angels, Cohort 12. Write the names as Mohammad Ali and Taiwo Sesede Zannu. Take the phone that recorded few points and the demo video out of the PRD.
 - **Action:** Corrected the cohort and both names in the README, PRD, PDF, NOTICE, memory and the description of the repo. This corrects the entries above that say Pak Aspire, which stay as they were. PRD version 1.2 no longer mentions the two items, and the README no longer lists the video. The check of that phone stays in BACKLOG.md as work to do. No build or deploy.
 - **Why:** The names must be right in a public document.
+
+## 2026-12-20 19:48 +0500 | Adeel
+- **Request:** Take two items out of the backlog, remove the sources from the PRD, keep the technology and versions short, keep diagrams 1 and 2, and describe business use cases or workflows near the start.
+- **Action:** PRD version 1.3, 10 pages instead of 14. Added section 3 with use cases and main workflows. The technology section is one short table. Full versions, the options compared and the sources moved to the new docs/TECHNOLOGY.md. Diagram 3 stays in ARCHITECTURE.md only. Removed the two items from the backlog and the project memory. No build or deploy.
+- **Why:** The PRD had too much detail for its readers.

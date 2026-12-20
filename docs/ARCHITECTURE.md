@@ -96,4 +96,4 @@ Built by GitHub Actions only. Nothing is installed on anyone's computer, and no 
 
 Secrets are `DATABASE_URL` and `SESSION_SECRET`. Adeel enters them in Vercel and in a local `.env` file. They never go in this repo or in chat. The Google client ID is public.
 
-Every technology and version is in the [PRD](PRD.md#5-technology-stack).
+Every technology and version is in [TECHNOLOGY.md](TECHNOLOGY.md).

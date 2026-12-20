@@ -4,7 +4,7 @@
 
 ### Pak Angels, Cohort 12 Hackathon
 
-**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.2)
+**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.3)
 
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
@@ -38,7 +38,7 @@ This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
 ## Technology
 
-Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, MapLibre with OpenFreeMap, and Google sign-in. The full list with versions is in the [PRD](docs/PRD.md#5-technology-stack).
+Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, MapLibre with OpenFreeMap, and Google sign-in. The full list with versions is in the [technology page](docs/TECHNOLOGY.md).
 
 ## Progress
 
@@ -61,9 +61,10 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 
 | Document | What it covers |
 |---|---|
-| [PRD](docs/PRD.md), also as a [PDF](docs/Team-Tracker-PRD.pdf) | Problem, solution, scope, full technology stack, risks, progress, roadmap |
+| [PRD](docs/PRD.md), also as a [PDF](docs/Team-Tracker-PRD.pdf) | Problem, solution, use cases, scope, architecture, risks, progress, roadmap |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
 | [Mock screens](docs/mockups/v2.html) and the [demo page mock](docs/mockups/demo.html) | Every screen and workflow. Download the file and open it in a browser. |
+| [Technology](docs/TECHNOLOGY.md) | Every technology with its version, purpose and license, and the options compared |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Three diagrams, components, how they communicate, APK build, accounts |
 | [Database](docs/DATABASE.md) | The seven tables, what is stored and what is not, SchemaSpy |

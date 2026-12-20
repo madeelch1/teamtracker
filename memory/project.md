@@ -6,11 +6,10 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 
 | Item | Status |
 |---|---|
-| PRD: problem, solution, full technology stack | Version 1.2, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. At Adeel's request, alternatives that were compared are in PRD.md only, between the "GitHub only" marks, and not in the PDF. |
+| PRD: problem, solution, technology stack | Version 1.3, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. Adeel wants the PRD brief: versions, options compared and sources go in docs/TECHNOLOGY.md. |
 | Architecture diagrams | Done, docs/ARCHITECTURE.md and docs/diagrams |
 | Live application | https://teamtracker-eosin.vercel.app |
 | Repo | https://github.com/madeelch1/teamtracker |
-| Demo video | Adeel makes it last. Do not mention it in the PRD or README. |
 
 ## What is live
 
@@ -23,7 +22,6 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 ## Not proven yet
 
 - **The full ride test.** A real ride of 9 km on 2026-12-20 was recorded without gaps, with one stop. Still to prove: the phone locked all the time, a break, and time offline. Steps are in docs/SETUP.md.
-- **One phone recorded only 2 points** in each of two short rides. Another recorded 26 in 30 minutes in one place. Cause unknown.
 - **In the code, not in an APK yet:** the new logo, and the fix for joining another team under the same code name.
 
 ## Decisions that still apply
@@ -48,4 +46,4 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - The Android package name in mobile/app.config.js must not change, or phones would install a second app instead of an update.
 - TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and try new ones on the live database before a deploy.
 
-The roadmap is in docs/PRD.md section 12, details in BACKLOG.md.
+The roadmap is in docs/PRD.md section 13, details in BACKLOG.md.

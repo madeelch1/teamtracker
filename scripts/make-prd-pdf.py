@@ -84,10 +84,6 @@ def one(pattern: str, text: str) -> str:
 
 
 def page(source: str) -> str:
-    opened, closed = '<!-- GitHub only: not in the PDF -->', '<!-- End of GitHub only -->'
-    if source.count(opened) != source.count(closed):
-        sys.exit('A GitHub only mark is not closed in PRD.md')
-    source = re.sub(f'{opened}.*?{closed}\n*', '', source, flags=re.S)
     front, rest = source.split('\n## 1. ', 1)
     version = one(r'^\*\*Document version:\*\* (\S+),', front)
     date = one(r'^\*\*Document version:\*\* \S+, (.+)$', front)
