@@ -6,6 +6,7 @@
 - [Database](../docs/DATABASE.md): tables, what is stored, SchemaSpy
 - [External services](../docs/EXTERNAL_SERVICES.md): every outside API and URL, for the team leads' evaluation
 - [Backlog](../BACKLOG.md): what is next and what is for later
+- [Build instructions](../BUILD.md): step by step, for someone making their own copy
 - [Setup](../docs/SETUP.md): how to test, deploy and build, plus the build budget
 - `private/team-contacts.md`: email addresses, local only and not in git
 - [PRD](../docs/PRD.md): scope, full technology stack, risks, progress and open questions

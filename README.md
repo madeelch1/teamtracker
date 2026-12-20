@@ -48,6 +48,7 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 | [Architecture](docs/ARCHITECTURE.md) | Three diagrams, components, how they communicate, APK build, accounts |
 | [Database](docs/DATABASE.md) | The seven tables, what is stored and what is not, SchemaSpy |
 | [External services and API](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, our own API and who can use it |
+| [Build instructions](BUILD.md) | Step by step: make your own copy of everything |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Backlog](BACKLOG.md) | What comes next, what is for later |
 | [Ledger](LEDGER.md) | What was asked, done and why |
@@ -55,7 +56,7 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 
 ## Want to build it yourself?
 
-Read the PRD, Workflows, Architecture, then Setup. If you use an AI agent, point it at `CLAUDE.md` first. Use your own Vercel project, TiDB database and secrets.
+Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a working website and Android app. If you use an AI agent, point it at `CLAUDE.md` first. Use your own Vercel project, TiDB database and secrets.
 
 ## What is in this repo
 

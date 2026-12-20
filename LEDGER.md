@@ -230,3 +230,8 @@ Format:
 - **Request:** Draw the component diagram in Excalidraw and add 1 or 2 more, keep the stack and architecture in the repo, explain whether others can use the API and how sign-in works, check the code for AI slop and fix it, run the tests, remove the own-domain and login-email plans from the references, and make the memory file match the real situation.
 - **Action:** Added three Excalidraw diagrams to the architecture document and the PRD. Documented API access. Reviewed all code. Fixed: the demo ride list always showed 4 rides, a malformed Origin header or team ID made the API fail with a server error, and a rider joining another team under the same code name kept the old team's unsent points. Removed repeated and unused code. 169 tests pass. Rewrote memory/project.md. The old plans stay in earlier ledger entries, because the ledger is append-only. Production deploy 10 started by this push. No APK build: the rider app fix waits for the next one.
 - **Why:** The repo is evaluated by the team leads.
+
+## 2026-12-20 17:36 +0500 | Adeel
+- **Request:** Add another build instructions file to the repo.
+- **Action:** Added BUILD.md, a step by step guide from an empty folder to an own website, database and Android app. Its local commands were run in a fresh clone and all passed. The steps on TiDB, Vercel, Google and GitHub were not repeated with new accounts. Linked it from the README, and removed a step from docs/SETUP.md that is no longer needed, because the first sign-in makes a team. No build or deploy.
+- **Why:** So anyone can rebuild the project without asking.

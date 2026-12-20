@@ -1,6 +1,6 @@
 # Setup and build guide
 
-For anyone who wants to run or rebuild the project. The live site is https://teamtracker-eosin.vercel.app.
+Reference for this project's own setup. To build your own copy from the start, follow [BUILD.md](../BUILD.md). The live site is https://teamtracker-eosin.vercel.app.
 
 ## What you need
 
@@ -43,8 +43,7 @@ Each person enters their own secrets. Never commit them, put them in the ledger 
 
 1. In TiDB Cloud, choose **Create Resource**, then **Starter**. The page starts on a paid plan, so check that the summary says **$0.00 maximum/month**. Use MySQL Compatible, AWS, Singapore, and a spending limit of $0. (Done for this project: `teamtracker`.)
 2. Open **SQL Editor** and run `CREATE DATABASE teamtracker;` then `USE teamtracker;`, followed by everything in [schema.sql](../web/db/schema.sql). **Shift + Ctrl + Enter** runs it all.
-3. Add your team, with your own 6-character code: `INSERT INTO teams (id, name, code) VALUES (1, 'Your team name', 'YOURCODE');` Use letters and digits, without I, O, 0 and 1.
-4. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
+3. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
 
 ## Google sign-in
 
