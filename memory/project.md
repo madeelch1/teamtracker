@@ -6,9 +6,9 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 
 | Item | Status |
 |---|---|
-| PRD: problem, solution, technology stack | Version 1.3, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. Adeel wants the PRD brief: versions, options compared and sources go in docs/TECHNOLOGY.md. |
+| PRD: problem, solution, technology stack | Version 1.4, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. Adeel wants the PRD brief: versions, options compared and sources go in docs/TECHNOLOGY.md. |
 | Architecture diagrams | Done, docs/ARCHITECTURE.md and docs/diagrams |
-| Presentation | Google Slides, 15 slides, public to view: https://docs.google.com/presentation/d/1n6j4DJhwJovlftOhXhJnEzvP7H568BJLFSypxWoDTPA/edit?usp=sharing |
+| Presentation | Google Slides, 20 slides, public to view: https://docs.google.com/presentation/d/1n6j4DJhwJovlftOhXhJnEzvP7H568BJLFSypxWoDTPA/edit?usp=sharing |
 | Live application | https://teamtracker-eosin.vercel.app |
 | Repo | https://github.com/madeelch1/teamtracker |
 
@@ -32,6 +32,7 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - The rider app stays very simple: team name and code at the top, one main button.
 - Look: green and white, logo idea A. Show Adeel mock screens before changing the UI.
 - Riders of one owner are in one region. Judges may be in the USA, so times follow the viewer's time zone.
+- Future scope: join Team Tracker with a portal and an order management system. Not now.
 - License: Apache 2.0. Anyone may use the code, and must credit the repo by keeping the NOTICE file.
 - Branch rule "Protect main" on GitHub: no deleting or force-pushing `main`, normal pushes still work. Active since 2026-12-20, for everyone including the owner.
 - Use only free resources. Keep to the build budget in docs/SETUP.md.

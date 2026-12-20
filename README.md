@@ -4,7 +4,7 @@
 
 ### Pak Angels, Cohort 12 Hackathon
 
-**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.3)
+**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.4)
 
 **[See the presentation](https://docs.google.com/presentation/d/1n6j4DJhwJovlftOhXhJnEzvP7H568BJLFSypxWoDTPA/edit?usp=sharing)** (Google Slides)
 

@@ -16,6 +16,12 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 | 5 | New logo in the rider app | The icon files are ready | Comes with the next APK build, together with fixes from the ride test. That build also has a fix already in the code: joining another team under the same code name no longer carries over unsent points. |
 | 4 | Own signing key for the APK | The template key is shared by everyone who uses Expo | Needed before any real release. Riders must reinstall the app once. |
 
+## Future scope, after the hackathon
+
+| Item | Why |
+|---|---|
+| Join Team Tracker with a portal and an order management system | Owners handle orders by hand today. An order and its rider should be followed in one place. Decided by Adeel on 2026-12-20. |
+
 ## Ideas, not agreed
 
 | Idea | Notes |

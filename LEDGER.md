@@ -290,3 +290,8 @@ Format:
 - **Request:** Add to the slides: the SchemaSpy picture, why TiDB, the free plan of Vercel, how the APK is made, and the live testing.
 - **Action:** Added three slides after the technology slide, in the same Google Slides file, so the link is unchanged. It now has 15 slides. No build or deploy.
 - **Why:** The presentation should show how the project was built and tested.
+
+## 2026-12-20 20:32 +0500 | Adeel
+- **Request:** Show the real rides of Daniyal and Taiwo in the slides, and mark made-up screens with a small note. Explain the problem and the solution in detail first: private riders deliver orders in Pakistan without any application or tracking, and a late order means phone calls. Order management with a portal is future scope.
+- **Action:** The Google Slides file has 20 slides at the same link: the problem in three slides, the solution in two, then the screens, workflows, real rides, impact, technology, future scope and team. Screens with made-up riders say Synthetic data. The map of Nigeria is zoomed out for privacy. PRD version 1.4 and the backlog have order management as future scope. No build or deploy.
+- **Why:** Adeel wants to spend the demo on the problem and the solution.

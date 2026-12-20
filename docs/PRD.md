@@ -2,7 +2,7 @@
 
 This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
-**Document version:** 1.3, 20 December 2026
+**Document version:** 1.4, 20 December 2026
 
 **Status:** version 2 of the application is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test is still to be done.
 
@@ -189,7 +189,7 @@ Trips and stops are calculated from the points, so the rules can change without 
 
 ## 13. Future roadmap
 
-The order shows what matters most. Only the first stage is needed for the hackathon. The later stages are ideas, and the team has not committed to them yet.
+The order shows what matters most. Only the first stage is needed for the hackathon. The later stages are ideas, and the team has not committed to them yet. Details are in the [backlog](../BACKLOG.md).
 
 | Stage | Goal | Work |
 |---|---|---|
@@ -197,6 +197,5 @@ The order shows what matters most. Only the first stage is needed for the hackat
 | 2. Ready for real customers | Safe to use after the hackathon | Remove the public demo. Sign the app with our own key. Warn the rider in the background when location is switched off. Let owners delete a team. |
 | 3. More useful for owners | Less manual work | Choose any dates in the summary. Show place names for stops. |
 | 4. More useful for riders | Easier to use every day | App in Urdu. Today's route on a map in the app. SOS or running late button. |
-| 5. Open to other systems | Team data in other tools | API keys, so that an owner's other systems can read their team's data. |
-
-Details are in the [backlog](../BACKLOG.md).
+| 5. Orders and tracking together | One place for the whole delivery | Join Team Tracker with a proper portal and an order management system. An order comes in, the owner gives it to a rider, and the customer follows that order. |
+| 6. Open to other systems | Team data in other tools | API keys, so that an owner's other systems can read their team's data. |
