@@ -34,7 +34,7 @@ The team picker at the top left changes team or makes a new one, up to 10. Each 
 
 ## 1. Owner signs in and adds a rider
 
-1. Open the site and choose **Continue with Google**. The first time, this makes a team of your own.
+1. Open the site. Beside the sign-in are pictures of the real website and app, with sample data. Choose **Continue with Google**. The first time, this makes a team of your own.
 2. On **Riders**, enter a code name and choose **Add rider**.
 3. Choose **Send codes** and paste the message into WhatsApp. It has the app link, team code and rider code.
 

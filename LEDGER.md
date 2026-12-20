@@ -305,3 +305,8 @@ Format:
 - **Request:** Change the layout of the login page: show the mobile app instead of the drawn map on the left. Show a prototype first.
 - **Action:** Added a clickable prototype, docs/mockups/login.html, with two versions: the website with the app in front, or the app only. The site has not changed. Waiting for Adeel's choice.
 - **Why:** Visitors should see the real product before they sign in.
+
+## 2026-12-20 22:17 +0500 | Adeel
+- **Request:** Build version A of the new login page.
+- **Action:** The login page shows the real website with the rider's app in front, in place of the drawn map, with sample data and the map credit. The sign-in side is unchanged. Also merged the made-up riders that follow real streets, for the local preview. All tests pass. Production deploy 12 started by this push.
+- **Why:** Adeel chose version A. Visitors see the real product before they sign in.
