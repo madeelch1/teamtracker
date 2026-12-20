@@ -6,7 +6,7 @@ Team Tracker was created in the hackathon of Pak Aspire, Cohort 12. Owners in Pa
 
 | Item | Status |
 |---|---|
-| PRD: problem, solution, full technology stack | Version 1.0, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. |
+| PRD: problem, solution, full technology stack | Version 1.1, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. At Adeel's request, alternatives that were compared are in PRD.md only, between the "GitHub only" marks, and not in the PDF. |
 | Architecture diagrams | Done, docs/ARCHITECTURE.md and docs/diagrams |
 | Live application | https://teamtracker-eosin.vercel.app |
 | Repo | https://github.com/madeelch1/teamtracker |

@@ -2,7 +2,7 @@
 
 This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 
-**Document version:** 1.0, 20 December 2026
+**Document version:** 1.1, 20 December 2026
 
 **Status:** version 2 of the application is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test and the demo video are still to be done.
 
@@ -13,7 +13,7 @@ This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 | Android app | https://teamtracker-eosin.vercel.app/get-app |
 | Code | https://github.com/madeelch1/teamtracker |
 | License | [Apache License 2.0](../LICENSE). Free to use, with credit to the repo. |
-| Architecture diagrams | Section 8, and [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Architecture diagrams | Section 4, and [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 ### Team
 
@@ -73,32 +73,49 @@ An owner's riders are expected to be in one region, so the map opens on that own
 
 **Out of scope:** iPhone app, owner mobile app, Play Store release, fuel measurement, job assignment, chat, payments, route planning, alerts.
 
-## 4. How a rider registers
+## 4. Architecture and workflows
 
-Riders join by code, for one rider or many, using two codes. No SMS, email or password for riders.
+Three diagrams follow: how the parts work together, how a GPS point reaches the map, and who can use the API.
 
-| Code | Belongs to | Purpose |
-|---|---|---|
-| Team code | The owner's team, same for every rider | Puts the rider in the right team |
-| Rider code | One rider | Says which rider this phone belongs to |
+Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
 
-The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
+Key facts:
+
+- Android lets an app that starts location tracking while open carry on in the background, as long as a notification stays visible. Expo supports this without asking for the stricter "allow all the time" permission.
+- If the rider closes the app from recent apps or force-stops it, tracking may stop, depending on the phone brand.
+- Every point has its own ID and keeps the time it was recorded, so late or repeated uploads stay correct.
+
+### How the parts work together
+
+![High-level component diagram](diagrams/1-components.png)
+
+### From the phone to the map, also offline
+
+![How a GPS point reaches the map, with and without internet](diagrams/2-journey-of-a-point.png)
+
+### Who can use the API
+
+![What each caller needs and what it can reach](diagrams/3-api-access.png)
 
 ## 5. Technology stack
 
 Every technology in the project. Versions are the exact ones installed on 2026-12-20.
 
-### Summary
+### All technologies
 
-| Layer | Technology |
+| Layer | Technologies |
 |---|---|
-| Website and API | Next.js, React and TypeScript, on Vercel |
-| Android app | React Native with Expo and TypeScript |
-| Database | TiDB Cloud Starter. SQLite on the phone. |
-| Map | MapLibre GL JS with OpenFreeMap |
-| Sign-in | Google Identity Services |
-| Tests | Node.js test runner |
-| Build and hosting | GitHub Actions, GitHub Releases, Vercel |
+| Languages | TypeScript, SQL, HTML, CSS, JavaScript, Python, PowerShell, YAML |
+| Website and API | Next.js, React, React DOM, MapLibre GL JS, TiDB serverless driver, Geist font |
+| Android app | React Native, React, Expo SDK, expo-location, expo-task-manager, expo-sqlite, expo-secure-store, expo-crypto, expo-constants, react-native-safe-area-context |
+| Data | TiDB Cloud Starter, SQLite, SchemaSpy |
+| Map | OpenFreeMap, OpenStreetMap data, OpenMapTiles layout |
+| Sign-in and security | Google Identity Services, OpenID Connect, JWT (RS256), HMAC-SHA-256, AES-256-GCM, HTTPS |
+| Hosting | Vercel, TiDB Cloud on AWS, Google Cloud, GitHub Releases |
+| Tests and builds | Node.js, Node.js test runner, TypeScript compiler, npm, GitHub Actions, Java, Gradle, Kotlin, Docker, MySQL, mysql2, Git, GitHub |
+| Design and AI tools | Claude Code, UI UX Pro Max, Excalidraw, Mermaid, SVG |
+
+The tables below give the version and purpose of each one.
 
 ### Languages
 
@@ -194,6 +211,8 @@ Every address is listed in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 
 The running application does not use AI.
 
+<!-- GitHub only: not in the PDF -->
+
 ### Main choices and alternatives
 
 | Choice | Why | Alternative |
@@ -203,7 +222,28 @@ The running application does not use AI.
 | Vercel | Adeel's choice, website and API together | |
 | GitHub Actions for the APK | Nothing to install on our computers | Expo's build service, which needs an account |
 
-## 6. Map
+<!-- End of GitHub only -->
+
+## 6. How a rider registers
+
+Riders join by code, for one rider or many, using two codes. No SMS, email or password for riders.
+
+| Code | Belongs to | Purpose |
+|---|---|---|
+| Team code | The owner's team, same for every rider | Puts the rider in the right team |
+| Rider code | One rider | Says which rider this phone belongs to |
+
+The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
+
+## 7. Map
+
+The street map comes from OpenFreeMap and is drawn by MapLibre GL JS. It is free, has no limit on map views, and needs no account or API key. Karachi was checked and is well covered.
+
+We only draw markers and lines from our own GPS points, so no paid routing service is required. Stops appear as numbered points on the map, with times in the list. Showing street or place names would need an extra address lookup service and is not in scope.
+
+<!-- GitHub only: not in the PDF -->
+
+### Map options compared
 
 | Option | Free allowance | Sign-up | Verdict |
 |---|---|---|---|
@@ -213,39 +253,15 @@ The running application does not use AI.
 | Google Maps | 10,000 map loads a month | Billing expected for production | Familiar, but more setup |
 | OpenStreetMap's own tile server | Best effort | None | Access can be withdrawn at any time |
 
-We only need to draw markers and lines from our own GPS points, so no paid routing service is required. OpenFreeMap has no uptime guarantee, so Mapbox is the backup. Karachi was checked and is well covered.
+OpenFreeMap has no uptime guarantee, so Mapbox is the backup.
 
-Stops appear as numbered points on the map, with times in the list. Showing street or place names would need an extra address lookup service and is not in scope.
+<!-- End of GitHub only -->
 
-## 7. Design
+## 8. Design
 
 Clean and light, in green and white, with blue only for routes. The rules are in [DESIGN.md](../DESIGN.md). Adeel approved the [mock screens](mockups/v2.html) and the [demo page mock](mockups/demo.html) before they were built.
 
 The UI UX Pro Max skill gave the starting point. The awesome-design-md collection was looked at as a reference. Both are MIT licensed.
-
-## 8. Architecture and workflows
-
-Three diagrams follow: how the parts work together, how a GPS point reaches the map, and who can use the API.
-
-Components, the repo layout and the APK build are described in [ARCHITECTURE.md](ARCHITECTURE.md). Screens, steps and rules are in [WORKFLOWS.md](WORKFLOWS.md).
-
-Key facts:
-
-- Android lets an app that starts location tracking while open carry on in the background, as long as a notification stays visible. Expo supports this without asking for the stricter "allow all the time" permission.
-- If the rider closes the app from recent apps or force-stops it, tracking may stop, depending on the phone brand.
-- Every point has its own ID and keeps the time it was recorded, so late or repeated uploads stay correct.
-
-### How the parts work together
-
-![High-level component diagram](diagrams/1-components.png)
-
-### From the phone to the map, also offline
-
-![How a GPS point reaches the map, with and without internet](diagrams/2-journey-of-a-point.png)
-
-### Who can use the API
-
-![What each caller needs and what it can reach](diagrams/3-api-access.png)
 
 ## 9. Data
 
@@ -299,6 +315,12 @@ Checked on 2026-12-20.
 - [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) and [building APKs](https://docs.expo.dev/build-reference/apk/)
 - [Android location permissions](https://developer.android.com/develop/sensors-and-location/location/permissions)
 - [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
-- [TiDB Cloud Starter pricing](https://www.pingcap.com/tidb-cloud-starter-pricing-details/), [TiDB Cloud Zero](https://zero.tidbcloud.com/) and [TiDB serverless driver](https://github.com/tidbcloud/serverless-js)
-- [OpenFreeMap](https://openfreemap.org/), [Mapbox pricing](https://www.mapbox.com/pricing), [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), [Google Maps pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/)
+- [TiDB Cloud Starter pricing](https://www.pingcap.com/tidb-cloud-starter-pricing-details/) and [TiDB serverless driver](https://github.com/tidbcloud/serverless-js)
+- [OpenFreeMap](https://openfreemap.org/)
 - [awesome-design-md](https://github.com/voltagent/awesome-design-md) and [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill)
+
+<!-- GitHub only: not in the PDF -->
+
+Options that were compared: [TiDB Cloud Zero](https://zero.tidbcloud.com/), [Mapbox pricing](https://www.mapbox.com/pricing), [MapTiler pricing](https://www.maptiler.com/cloud/pricing/), [Google Maps pricing](https://developers.google.com/maps/billing-and-pricing/pricing) and [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
+
+<!-- End of GitHub only -->

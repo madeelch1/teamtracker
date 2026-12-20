@@ -105,4 +105,6 @@ Vercel and GitHub build minutes are limited, so:
 python scripts/make-prd-pdf.py
 ```
 
+Text between `<!-- GitHub only: not in the PDF -->` and `<!-- End of GitHub only -->` is left out of the PDF.
+
 It needs Python, the GitHub CLI, and Chrome or Edge. Commit the PRD and the PDF together.

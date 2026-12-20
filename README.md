@@ -4,7 +4,7 @@
 
 ### Pak Aspire, Cohort 12 Hackathon
 
-**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.0)
+**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.1)
 
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
