@@ -190,3 +190,8 @@ Format:
 - **Request:** Let a signed-in person have more than one team, and add a page with a summary of the riders' stats. Said the sign-in page looks good.
 - **Action:** Added a team picker (up to 10 teams) and a Summary page: hours, distance, stops and breaks for the team and each rider, today, this week or this month, with a chart of hours per day. 152 local tests and 39 TiDB tests pass. Upgraded the live database, with all data kept, and tried the new queries on it first. Production deploy 6 started by this push. The phone app did not change.
 - **Why:** Owners may run several teams, and want totals without opening each rider's day.
+
+## 2026-12-20 12:44 +0500 | Adeel
+- **Request:** Put a link to download the Android app on the main page.
+- **Action:** Added "Are you a rider? Download the Android app" to the sign-in page, and an Android app link to the top bar for owners and the demo. Production deploy 7 started by this push.
+- **Why:** The download page existed but nothing on the site linked to it.

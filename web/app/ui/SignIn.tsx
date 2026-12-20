@@ -59,6 +59,10 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           {problem && <p className="warning" role="alert">{problem}</p>}
           <p className="note">New here? Your first sign-in makes a team of your own.</p>
         </div>
+        <div className="rider">
+          <p><b>Are you a rider?</b> Get the app and join with your codes.</p>
+          <Link className="button" href="/get-app">Download the Android app</Link>
+        </div>
         <Link href="/demo">See the live demo</Link>
         <p className="note">We keep your Google email address to recognise you. <Link href="/privacy">Privacy</Link></p>
       </section>

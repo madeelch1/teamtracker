@@ -65,7 +65,7 @@ export function Nav({ page, owner, team }: { page: 'map' | 'summary' | 'riders' 
   if (!owner)
     return (
       <header className="nav">
-        <b>{team ?? 'Team Tracker'}</b><span className="tag">Live demo</span><span className="who" /><Link href="/">Sign in</Link>
+        <b>{team ?? 'Team Tracker'}</b><span className="tag">Live demo</span><span className="who" /><Link href="/get-app">Android app</Link><Link href="/">Sign in</Link>
       </header>
     )
   return (
@@ -75,6 +75,7 @@ export function Nav({ page, owner, team }: { page: 'map' | 'summary' | 'riders' 
         {PAGES.map(([id, href, name]) => <Link key={id} href={href} aria-current={page === id ? 'page' : undefined}>{name}</Link>)}
       </nav>
       <span className="who">{owner.email}</span>
+      <Link href="/get-app">Android app</Link>
       <button type="button" className="plain" onClick={signOut}>Sign out</button>
     </header>
   )

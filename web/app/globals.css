@@ -18,8 +18,9 @@ code { font: 500 1em ui-monospace, Consolas, monospace; letter-spacing: .04em; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
 button, input, .main { font: inherit; color: inherit; }
-button, .main { min-height: 42px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; padding: 0 16px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
-button:hover { background: var(--soft); }
+button, .button, .main { min-height: 42px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; padding: 0 16px; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+button:hover, .button:hover { background: var(--soft); }
+.button { display: inline-flex; align-items: center; justify-content: center; color: var(--green); text-decoration: none; }
 button:disabled { opacity: .5; cursor: default; }
 .main, .main:hover { background: var(--green); border-color: var(--green); color: #fff; text-decoration: none; }
 button.danger { color: var(--red); border-color: #e3b4ae; }
@@ -176,6 +177,9 @@ tbody th .status { display: flex; margin-top: 2px; }
 .signin { width: 100%; max-width: 460px; margin: 10px 0 4px; padding: 28px; display: grid; gap: 16px; justify-items: center; text-align: center; background: var(--mint); border-radius: 22px; }
 .signin h2 { font-size: 22px; letter-spacing: -.02em; }
 .signin .main { min-height: 56px; width: 100%; font-size: 17px; }
+/* The rider's way in, quieter than signing in */
+.rider { width: 100%; max-width: 460px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; }
+.rider p { flex: 1 1 170px; font-size: 14px; }
 /* Google draws its own button at a fixed height, so it is enlarged here. */
 .google { min-height: 54px; display: grid; place-items: center; transform: scale(1.22); }
 .google:empty { display: none; }
@@ -213,7 +217,7 @@ tbody th .status { display: flex; margin-top: 2px; }
   .tiles div:nth-child(odd) { border-left: 0; padding-left: 0; }
   .tiles div:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .tiles dt + dd { font-size: 26px; }
-  .nav > :last-child { margin-left: auto; }
+  .nav > .who + * { margin-left: auto; }
   .welcome { grid-template-columns: 1fr; }
   .art { min-height: 190px; }
   .signin { padding: 24px 16px; }
