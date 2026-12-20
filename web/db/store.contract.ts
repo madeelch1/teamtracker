@@ -14,7 +14,7 @@ export function storeContract(label: string, store: Store) {
   async function owner(sub: string = randomUUID()) {
     const fresh = { ownerId: randomUUID(), team: { id: randomInt(2, 2 ** 31 - 1), name: 'New team', code: teamCode() } }
     const id = await store.signIn({ sub, email: `${sub}@example.com` }, fresh)
-    return { id, sub, team: (await store.ownerTeam(id))! }
+    return { id, sub, team: (await store.ownerTeam(id, null))! }
   }
   const home = owner()
   async function rider(name = randomUUID().slice(0, 20)) {
@@ -38,13 +38,45 @@ export function storeContract(label: string, store: Store) {
     assert.equal(a.team.id, b.team.id)
     assert.equal((await owner(sub)).team.id, a.team.id)
     assert.equal(a.team.email, `${sub}@example.com`)
-    assert.equal(await store.ownerTeam(randomUUID()), null)
+    assert.equal(await store.ownerTeam(randomUUID(), null), null)
+  })
+
+  test(`${label}: an owner can add teams and choose which one opens`, async () => {
+    const o = await owner()
+    const second = { id: randomInt(2, 2 ** 31 - 1), name: 'Second', code: teamCode() }
+    await store.addTeam(o.id, second)
+    assert.deepEqual((await store.teams(o.id)).map((t) => t.id).sort(), [o.team.id, second.id].sort())
+    assert.equal((await store.ownerTeam(o.id, second.id))?.name, 'Second')
+    assert.equal(await store.openTeam(o.id, second.id), true)
+    assert.equal(await store.openTeam(o.id, second.id), true, 'again')
+    assert.equal((await store.ownerTeam(o.id, null))?.id, second.id)
+    const other = await owner()
+    assert.equal(await store.openTeam(other.id, second.id), false)
+    assert.equal(await store.ownerTeam(other.id, second.id), null)
+    assert.equal((await store.ownerTeam(other.id, null))?.id, other.team.id)
+  })
+
+  test(`${label}: shift stats are kept until new points arrive for that shift`, async () => {
+    const r = await rider()
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: T0 + 1000 }
+    const later = { ...s, id: randomUUID(), startedAt: T0 + 5000, endedAt: T0 + 6000 }
+    const stats = { distanceM: 1234.5, ridingMs: 600, stopMs: 300, stops: 2 }
+    await store.save(r.id, [s, later], [point(s.id, T0)])
+    const read = async () => Object.fromEntries((await store.teamShifts(r.team.id, T0, T0 + 9000)).filter((x) => x.riderId === r.id).map((x) => [x.id, x.stats]))
+    assert.deepEqual(await read(), { [s.id]: null, [later.id]: null })
+    await store.saveStats(s.id, stats)
+    await store.saveStats(later.id, stats)
+    assert.deepEqual((await read())[s.id], stats)
+    await store.save(r.id, [], [point(s.id, T0 + 10)])
+    assert.deepEqual(await read(), { [s.id]: null, [later.id]: stats })
+    assert.equal((await store.teamShifts(r.team.id, T0, T0 + 4000)).filter((x) => x.riderId === r.id).length, 1)
+    assert.deepEqual((await store.points(r.id, T0, T0 + 10)).map((p) => p.recordedAt), [T0])
   })
 
   test(`${label}: a team can be renamed`, async () => {
     const { id, team } = await owner()
     await store.renameTeam(team.id, 'City Riders')
-    assert.equal((await store.ownerTeam(id))?.name, 'City Riders')
+    assert.equal((await store.ownerTeam(id, null))?.name, 'City Riders')
   })
 
   test(`${label}: names are unique in a team whatever the capitals, not between teams`, async () => {
@@ -104,9 +136,9 @@ export function storeContract(label: string, store: Store) {
     await store.save(r.id, [w, b], [])
     const now = await row(r.id)
     assert.deepEqual([now.onDuty, now.onBreak, now.since], [true, true, T0 + 10])
-    const rows = (await store.teamShifts(r.team.id, T0 + 5)).filter((x) => x.riderId === r.id)
+    const rows = (await store.teamShifts(r.team.id, T0 + 5, T0 + 100)).filter((x) => x.riderId === r.id)
     assert.deepEqual(rows.map((x) => x.kind).sort(), ['break', 'work'])
-    assert.equal((await store.teamShifts(r.team.id, T0 + 10)).filter((x) => x.riderId === r.id).length, 1)
+    assert.equal((await store.teamShifts(r.team.id, T0 + 10, T0 + 100)).filter((x) => x.riderId === r.id).length, 1)
     assert.deepEqual(await store.history(r.id), [w, b])
   })
 

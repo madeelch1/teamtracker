@@ -3,22 +3,26 @@ import { randomInt, randomUUID } from 'node:crypto'
 import type { Person } from './google.ts'
 import { buildJourney } from './journey.ts'
 import { today } from './format.ts'
-import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, riderStatus, timeIn, weekStart } from './rules.ts'
+import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import type { RiderRow, Store, Team } from './store.ts'
+import type { RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
 export type Api = ReturnType<typeof createApi>
-type Session = string | undefined
+/** Who is asking, and for which of their teams. Without a team, the one they opened last. */
+type Session = string | undefined | { session?: string; team?: number }
 
 export const SESSION_MS = 30 * 24 * 3_600_000
 const SHARE_MS = 4 * 3_600_000
 const MAX_RIDERS = 50
+const MAX_TEAMS = 10
+const AT_ONCE = 8
 
 const ok = (body: object): Reply => ({ status: 200, body })
 const fail = (status: number, error: string): Reply => ({ status, body: { error } })
 const SIGN_IN = fail(401, 'Sign in first.')
+const NO_TEAM = fail(404, 'No such team.')
 const NO_RIDER = fail(404, 'No such rider.')
 
 const cleanName = (v: unknown, max: number) => {
@@ -31,11 +35,14 @@ export function createApi(deps: {
 }) {
   const { store, now, key, verifyGoogle } = deps
 
-  /** Runs an action for the signed-in owner's team. */
-  async function forOwner(session: Session, action: (team: Team & { email: string }) => Promise<Reply>): Promise<Reply> {
-    const ownerId = readSession(session, key, now())
-    const team = ownerId && (await store.ownerTeam(ownerId))
-    return team ? action(team) : SIGN_IN
+  const ownerOf = (who: Session) => readSession(typeof who === 'object' ? who.session : who, key, now())
+  /** Runs an action for one of the signed-in owner's teams. */
+  async function forOwner(who: Session, action: (team: Team & { email: string }, ownerId: string) => Promise<Reply>): Promise<Reply> {
+    const ownerId = ownerOf(who)
+    if (!ownerId) return SIGN_IN
+    const teamId = (typeof who === 'object' && who.team) || null
+    const team = await store.ownerTeam(ownerId, teamId)
+    return team ? action(team, ownerId) : teamId === null ? SIGN_IN : NO_TEAM
   }
   async function forDemo(action: (team: Team) => Promise<Reply>): Promise<Reply> {
     const team = await store.demoTeam()
@@ -56,7 +63,7 @@ export function createApi(deps: {
     const day = date && dayRange(date, zone)
     const monday = date && weekStart(date, zone)
     if (!day || !monday) return fail(400, 'Not a valid time zone.')
-    const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, monday)])
+    const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, monday, day.end)])
     const riders = rows.map((r) => {
       const own = shifts.filter((s) => s.riderId === r.id)
       return {
@@ -67,6 +74,52 @@ export function createApi(deps: {
       }
     })
     return ok({ teamName: team.name, riders })
+  }
+
+  /** Distance, riding and stops of one stretch of work. Finished ones are worked out once and kept. */
+  async function statsOf(s: TeamShift): Promise<Stats> {
+    if (s.stats && s.endedAt !== null) return s.stats
+    const points = await store.points(s.riderId, s.startedAt, (s.endedAt ?? now()) + 1)
+    const j = buildJourney(points, [s])
+    const stats = { distanceM: j.distanceM, ridingMs: j.tripMs, stopMs: j.stopMs, stops: j.segments.filter((x) => x.type === 'stop').length }
+    if (s.endedAt !== null) await store.saveStats(s.id, stats)
+    return stats
+  }
+
+  async function summaryOf(team: Team, name: string, zone: string): Promise<Reply> {
+    const date = safeToday(now(), zone)
+    const span = date && period(name, date, zone)
+    if (!span) return fail(400, 'Not a valid period or time zone.')
+    const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, span.start, span.end)])
+    // A shift over midnight counts its distance and stops on the day it began. Its hours are split.
+    const work = shifts.filter((s) => s.kind !== 'break' && s.startedAt >= span.start)
+    const stats = new Map<string, Stats>()
+    for (let i = 0; i < work.length; i += AT_ONCE)
+      await Promise.all(work.slice(i, i + AT_ONCE).map(async (s) => stats.set(s.id, await statsOf(s))))
+
+    const days = span.dates.map((d) => dayRange(d, zone)!)
+    const riders = rows.map((r) => {
+      const own = shifts.filter((s) => s.riderId === r.id)
+      const done = own.flatMap((s) => stats.get(s.id) ?? [])
+      const sum = (key: keyof Stats) => done.reduce((n, x) => n + x[key], 0)
+      const perDay = days.map((d) => timeIn(own, 'work', d.start, d.end, openUntil(r)))
+      return {
+        id: r.id, name: r.name, status: riderStatus(r, now()),
+        workedMs: timeIn(own, 'work', span.start, span.end, openUntil(r)),
+        breakMs: timeIn(own, 'break', span.start, span.end, now()),
+        daysWorked: perDay.filter((ms) => ms > 0).length, perDay,
+        distanceM: sum('distanceM'), ridingMs: sum('ridingMs'), stopMs: sum('stopMs'), stops: sum('stops'),
+      }
+    })
+    const total = (key: 'workedMs' | 'breakMs' | 'distanceM' | 'ridingMs' | 'stopMs' | 'stops') => riders.reduce((n, r) => n + r[key], 0)
+    return ok({
+      teamName: team.name, period: name, dates: span.dates, riders,
+      perDay: days.map((_, i) => riders.reduce((n, r) => n + r.perDay[i], 0)),
+      totals: {
+        workedMs: total('workedMs'), breakMs: total('breakMs'), distanceM: total('distanceM'), ridingMs: total('ridingMs'),
+        stopMs: total('stopMs'), stops: total('stops'), activeRiders: riders.filter((r) => r.workedMs > 0).length,
+      },
+    })
   }
 
   async function journeyOf(team: Team, riderId: string, date: string, zone: string): Promise<Reply> {
@@ -138,7 +191,7 @@ export function createApi(deps: {
       const person = await verifyGoogle(credential)
       if (!person) return fail(401, 'Google sign-in did not work. Try again.')
       const name = `${person.name.split(' ')[0].slice(0, 30)}'s team`
-      const ownerId = await store.signIn(person, { ownerId: randomUUID(), team: { id: randomInt(2, 2 ** 31 - 1), name, code: newTeamCode() } })
+      const ownerId = await store.signIn(person, { ownerId: randomUUID(), team: newTeam(name) })
       return ok({ session: signSession(ownerId, now() + SESSION_MS, key) })
     },
 
@@ -146,12 +199,33 @@ export function createApi(deps: {
     journey: (session: Session, riderId: string, date: string, zone: string) =>
       forOwner(session, (team) => journeyOf(team, riderId, date, zone)),
 
+    /** Hours, distance, stops and breaks of every rider: today, this week or this month. */
+    summary: (session: Session, name: string, zone: string) => forOwner(session, (team) => summaryOf(team, name, zone)),
+
+    addTeam: (session: Session, rawName: unknown) =>
+      forOwner(session, async (_, ownerId) => {
+        const name = cleanName(rawName, 40)
+        if (!name) return fail(400, 'Enter a team name of up to 40 characters.')
+        if ((await store.teams(ownerId)).length >= MAX_TEAMS) return fail(400, `You can have up to ${MAX_TEAMS} teams.`)
+        const team = newTeam(name)
+        await store.addTeam(ownerId, team)
+        await store.openTeam(ownerId, team.id)
+        return ok({ teamId: team.id, teamName: name })
+      }),
+
+    openTeam: async (session: Session, teamId: number): Promise<Reply> => {
+      const ownerId = ownerOf(session)
+      if (!ownerId) return SIGN_IN
+      return (await store.openTeam(ownerId, teamId)) ? ok({ teamId }) : NO_TEAM
+    },
+
     teamView: (session: Session) =>
-      forOwner(session, async (team) => {
+      forOwner(session, async (team, ownerId) => {
+        const teams = (await store.teams(ownerId)).map(({ id, name }) => ({ id, name }))
         const riders = (await store.riders(team.id)).map((r) => ({
           id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key),
         }))
-        return ok({ teamName: team.name, teamCode: team.code, email: team.email, riders })
+        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, teams, riders })
       }),
 
     renameTeam: (session: Session, rawName: unknown) =>
@@ -200,6 +274,8 @@ export function createApi(deps: {
       }),
   }
 }
+
+const newTeam = (name: string): Team => ({ id: randomInt(2, 2 ** 31 - 1), name, code: newTeamCode() })
 
 function safeToday(now: number, zone: string): string | null {
   try {

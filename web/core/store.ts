@@ -3,6 +3,9 @@ import type { Point, Shift } from './journey.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
 export type Team = { id: number; name: string; code: string }
+/** What one stretch of work came to. Worked out from its points, then kept. */
+export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
+export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
 export type RiderRow = {
   id: string
   name: string
@@ -22,14 +25,22 @@ export type RiderRow = {
 export interface Store {
   /** Finds the owner, or makes one with a new team. Returns the owner's ID. */
   signIn(google: { sub: string; email: string }, fresh: { ownerId: string; team: Team }): Promise<string>
-  ownerTeam(ownerId: string): Promise<(Team & { email: string }) | null>
+  /** One of the owner's teams, or the one they opened last. Null when it is not theirs. */
+  ownerTeam(ownerId: string, teamId: number | null): Promise<(Team & { email: string }) | null>
+  teams(ownerId: string): Promise<Team[]>
+  addTeam(ownerId: string, team: Team): Promise<void>
+  /** Remembers the team to open next time. False when it is not theirs. */
+  openTeam(ownerId: string, teamId: number): Promise<boolean>
   renameTeam(teamId: number, name: string): Promise<void>
   /** The one team shown publicly, if there is one. */
   demoTeam(): Promise<Team | null>
 
   riders(teamId: number): Promise<RiderRow[]>
-  /** Shifts and breaks that were still going after `since`. */
-  teamShifts(teamId: number, since: number): Promise<(Shift & { riderId: string })[]>
+  /** Shifts and breaks that were going on at some time between the two. */
+  teamShifts(teamId: number, since: number, until: number): Promise<TeamShift[]>
+  points(riderId: string, start: number, end: number): Promise<Point[]>
+  /** Kept until more points arrive for that shift. */
+  saveStats(shiftId: string, stats: Stats): Promise<void>
   /** False when the name is taken. */
   addRider(teamId: number, id: string, name: string, codeHash: string, codeSealed: string): Promise<boolean>
   /** False when the team has no such rider. */

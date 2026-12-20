@@ -185,3 +185,8 @@ Format:
 - **Request:** Put sign-in on the right and the map picture on the left, and make the Google sign-in prominent.
 - **Action:** Swapped the sides and gave sign-in its own green panel with a large solid blue Google button. Checked at desktop and phone sizes. Production deploy 5 started by this push.
 - **Why:** The old button was too subtle.
+
+## 2026-12-20 12:23 +0500 | Adeel
+- **Request:** Let a signed-in person have more than one team, and add a page with a summary of the riders' stats. Said the sign-in page looks good.
+- **Action:** Added a team picker (up to 10 teams) and a Summary page: hours, distance, stops and breaks for the team and each rider, today, this week or this month, with a chart of hours per day. 152 local tests and 39 TiDB tests pass. Upgraded the live database, with all data kept, and tried the new queries on it first. Production deploy 6 started by this push. The phone app did not change.
+- **Why:** Owners may run several teams, and want totals without opening each rider's day.

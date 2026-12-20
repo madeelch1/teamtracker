@@ -29,8 +29,8 @@ export async function load<T>(url: string, signal?: AbortSignal): Promise<T> {
 }
 
 const REFRESH_MS = 15_000
-/** Runs now and every 15 seconds, but not while the page is hidden. The result is null when it worked. */
-export function useRefresh(task: (signal: AbortSignal) => Promise<void>, onResult: (problem: unknown) => void) {
+/** Runs now and again every so often, but not while the page is hidden. The result is null when it worked. */
+export function useRefresh(task: (signal: AbortSignal) => Promise<void>, onResult: (problem: unknown) => void, every = REFRESH_MS) {
   useEffect(() => {
     const stop = new AbortController()
     const run = () => {
@@ -38,14 +38,14 @@ export function useRefresh(task: (signal: AbortSignal) => Promise<void>, onResul
       task(stop.signal).then(() => onResult(null), (e) => { if (!stop.signal.aborted) onResult(e) })
     }
     run()
-    const timer = setInterval(run, REFRESH_MS)
+    const timer = setInterval(run, every)
     document.addEventListener('visibilitychange', run)
     return () => {
       stop.abort()
       clearInterval(timer)
       document.removeEventListener('visibilitychange', run)
     }
-  }, [task, onResult])
+  }, [task, onResult, every])
 }
 
 export const copy = (text: string) => navigator.clipboard.writeText(text).then(() => true, () => false)

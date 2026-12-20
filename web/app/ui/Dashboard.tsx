@@ -7,14 +7,15 @@ import { HttpError, load, useRefresh } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
-import type { Day, Rider } from './types.ts'
+import type { Day, Rider, Team } from './types.ts'
 
 const RiderMap = dynamic(() => import('./RiderMap.tsx').then((m) => m.RiderMap), { ssr: false, loading: () => <div className="map" /> })
 const ZONE = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 
 /** The private dashboard, or the public demo when there is no email. */
-export function Dashboard({ email, onSignedOut }: { email?: string; onSignedOut?: () => void }) {
-  const base = email ? '/api/riders' : '/api/demo/riders'
+export function Dashboard({ owner, onSignedOut }: { owner?: Team; onSignedOut?: () => void }) {
+  const base = owner ? '/api/riders' : '/api/demo/riders'
+  const common = owner ? `zone=${ZONE}&team=${owner.teamId}` : `zone=${ZONE}`
   const [team, setTeam] = useState<{ teamName: string; riders: Rider[] } | null>(null)
   const [online, setOnline] = useState(true)
   const [chosenId, setChosenId] = useState<string | null>(null)
@@ -34,7 +35,7 @@ export function Dashboard({ email, onSignedOut }: { email?: string; onSignedOut?
     setOnline(!problem)
     if (problem instanceof HttpError && problem.status === 401) onSignedOut?.()
   }, [onSignedOut])
-  const loadTeam = useCallback(async (signal?: AbortSignal) => setTeam(await load(`${base}?zone=${ZONE}`, signal)), [base])
+  const loadTeam = useCallback(async (signal?: AbortSignal) => setTeam(await load(`${base}?${common}`, signal)), [base, common])
   useRefresh(loadTeam, onResult)
 
   const choose = useCallback((id: string) => {
@@ -46,7 +47,7 @@ export function Dashboard({ email, onSignedOut }: { email?: string; onSignedOut?
   const rider = riders.find((r) => r.id === chosenId) ?? riders.find((r) => r.status === 'on_duty') ?? riders[0]
   const maxDate = now ? today(now) : ''
   const date = chosenDate ?? maxDate
-  const key = rider && date ? `${rider.id}/journey?date=${date}&zone=${ZONE}` : ''
+  const key = rider && date ? `${rider.id}/journey?date=${date}&${common}` : ''
 
   useRefresh(useCallback(async (signal) => {
     if (key) setLoaded({ key, day: await load(`${base}/${key}`, signal) })
@@ -55,13 +56,13 @@ export function Dashboard({ email, onSignedOut }: { email?: string; onSignedOut?
 
   return (
     <div className="shell">
-      <Nav team={team?.teamName ?? 'Team Tracker'} page={email ? 'map' : 'demo'} email={email} />
+      <Nav page={owner ? 'map' : 'demo'} owner={owner} team={team?.teamName} />
       <main className="stage">
         <RiderMap riders={riders} selectedId={rider?.id ?? null} day={day} clicks={clicks} onSelect={choose} />
         <section className="float riders" aria-label="Riders">
           <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1>
           {!online && <p className="warning" role="status">Cannot reach the server. Trying again.</p>}
-          {team && riders.length === 0 && <p className="note">No riders yet. {email && <Link href="/riders">Add your first rider</Link>}</p>}
+          {team && riders.length === 0 && <p className="note">No riders yet. {owner && <Link href="/riders">Add your first rider</Link>}</p>}
           <ul>
             {riders.map((r) => (
               <li key={r.id}>
@@ -75,7 +76,7 @@ export function Dashboard({ email, onSignedOut }: { email?: string; onSignedOut?
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} onShared={email ? () => void loadTeam().catch(() => {}) : undefined} />
+            onDate={setChosenDate} teamId={owner?.teamId} onShared={() => void loadTeam().catch(() => {})} />
         )}
       </main>
     </div>

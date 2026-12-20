@@ -44,7 +44,7 @@ export const BRIEF_CACHE = 'public, max-age=0, s-maxage=5'
 export const bodyOf = (req: Request): Promise<unknown> => req.json().catch(() => null)
 export const visitorIp = (req: Request) => req.headers.get('x-real-ip') ?? 'unknown'
 export const bearer = (req: Request) => req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
-export const session = (req: Request) =>
+const session = (req: Request) =>
   req.headers.get('cookie')?.split('; ').find((c) => c.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1)
 export const sessionCookie = (value: string) =>
   `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${value ? SESSION_MS / 1000 : 0}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
@@ -56,4 +56,6 @@ export async function change(req: Request, action: (api: Api) => Promise<Reply>)
   return respond(action)
 }
 export const query = (req: Request, name: string) => new URL(req.url).searchParams.get(name) ?? undefined
+/** The signed-in owner, and the team the page is showing. */
+export const who = (req: Request) => ({ session: session(req), team: Number(query(req, 'team')) || undefined })
 export type WithId = { params: Promise<{ id: string }> }

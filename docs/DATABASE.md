@@ -4,7 +4,7 @@ TiDB Cloud Starter (MySQL compatible), in Singapore. Seven tables, created by [s
 
 ```mermaid
 erDiagram
-    teams ||--o| owners : "belongs to"
+    owners ||--o{ teams : owns
     teams ||--o{ riders : has
     riders ||--o{ shifts : works
     riders ||--o{ points : records
@@ -19,17 +19,17 @@ The same tables as drawn by SchemaSpy:
 
 | Table | One row is | Example |
 |---|---|---|
-| `owners` | One person who signed in with Google | Their Google account number, email and team |
-| `teams` | One team | Karachi Riders, its team code, shown on the demo |
+| `owners` | One person who signed in with Google | Their Google account number, email and the team they opened last |
+| `teams` | One team | Karachi Riders, its owner, its team code, shown on the demo |
 | `riders` | One rider and their phone | Falcon, last seen 17:21 at 24.8607, 67.0011 |
-| `shifts` | One stretch of work or break | Falcon, work, 08:55 to 10:40 |
+| `shifts` | One stretch of work or break | Falcon, work, 08:55 to 10:40, 24.4 km, 3 stops |
 | `points` | One GPS reading | Falcon, 09:14:30, 24.8607, 67.0011, accurate to 8 m, 9.2 m/s |
 | `shares` | One live location link | Falcon, ends at 18:20 |
 | `failed_attempts` | One wrong code | Kept for one day, to stop guessing |
 
 ## What is not stored
 
-- **Trips, stops, distance and time riding.** They are calculated from `points` each time, so the rules can change without losing data.
+- **Trips and the places of stops.** They are calculated from `points`, so the rules can change without losing data. Each shift keeps only its totals, for the summary. To work them out again, set `distance_m` to NULL.
 - **Riders' real names, phone numbers and email addresses.** Riders appear under code names. Only owners' email addresses are kept.
 - **Readable secrets.** Phone secrets, shared links and network addresses are scrambled. Rider codes are encrypted, so the owner can see them again. The key is not in the database.
 

@@ -14,11 +14,11 @@
             <column ascending="true" name="at"/>
          </index>
       </table>
-      <table catalog="teamtracker" name="owners" numRows="0" remarks="People who sign in with Google, one team each" type="TABLE">
+      <table catalog="teamtracker" name="owners" numRows="0" remarks="People who sign in with Google" type="TABLE">
          <column autoUpdated="false" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Random ID" size="36" type="CHAR" typeCode="1"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="google_sub" nullable="false" remarks="Google account number" size="64" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="email" nullable="false" remarks="Shown to the owner, so they know which account is signed in" size="255" type="VARCHAR" typeCode="12"/>
-         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="team_id" nullable="false" remarks="The team they own" size="10" type="INT" typeCode="4">
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="team_id" nullable="false" remarks="The team they opened last" size="10" type="INT" typeCode="4">
             <parent catalog="teamtracker" column="id" foreignKey="owners_team_fk" implied="false" onDeleteCascade="false" table="teams"/>
          </column>
          <primaryKey column="id" sequenceNumberInPK="1"/>
@@ -110,6 +110,10 @@
          <column autoUpdated="false" defaultValue="work" digits="0" id="2" name="kind" nullable="false" remarks="work or break" size="5" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="started_at" nullable="false" remarks="Start duty, Break or Resume tapped" size="19" type="BIGINT" typeCode="-5"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="ended_at" nullable="true" remarks="Break, Resume or End duty tapped. Empty while it goes on." size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="distance_m" nullable="true" remarks="Worked out from the points for the summary. Emptied when more points arrive." size="22" type="DOUBLE" typeCode="8"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="6" name="riding_ms" nullable="true" remarks="As above: time riding" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="stop_ms" nullable="true" remarks="As above: time stopped" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="stops" nullable="true" remarks="As above: number of stops" size="10" type="INT" typeCode="4"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -127,13 +131,17 @@
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="name" nullable="false" remarks="Shown on the dashboard and in the app" size="60" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="code" nullable="false" remarks="Team code riders type when joining" size="12" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="0" digits="0" id="3" name="is_public" nullable="false" remarks="1 for the one team shown on /demo" size="3" type="TINYINT" typeCode="-6"/>
-         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="claim_email" nullable="true" remarks="Google address that gets this team when it first signs in. Then emptied." size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="owner_id" nullable="true" remarks="Who owns the team. An owner can have several." size="36" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="claim_email" nullable="true" remarks="Google address that gets this team when it first signs in. Then emptied." size="255" type="VARCHAR" typeCode="12"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
          </index>
          <index name="teams_code" unique="true">
             <column ascending="true" name="code"/>
+         </index>
+         <index name="teams_owner" unique="false">
+            <column ascending="true" name="owner_id"/>
          </index>
       </table>
    </tables>

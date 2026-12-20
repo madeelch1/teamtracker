@@ -37,7 +37,7 @@ flowchart LR
 |---|---|---|
 | App | `POST /api/join` | Team code and rider code. Returns the phone's token. |
 | App | `POST /api/sync` | Batch of points and duty start/end times, with the token. Returns the IDs saved. |
-| Website | `/api/session`, `/api/team`, `/api/riders/*` | Google sign-in, then the owner's own team |
+| Website | `/api/session`, `/api/team`, `/api/teams/*`, `/api/riders/*`, `/api/summary` | Google sign-in, then the owner's own teams |
 | Website | `/api/share/:token` | One rider's live location, for 4 hours |
 | Website | `/api/demo/*` | The public demo team |
 

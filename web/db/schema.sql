@@ -1,24 +1,26 @@
 -- Team Tracker tables. Times are milliseconds since 1970 (UTC).
--- Trips, stops and distance are not stored. They are calculated from points.
+-- Trips and stops are calculated from points. Each shift keeps its totals, so the summary is quick.
 
 CREATE TABLE IF NOT EXISTS teams (
   id INT NOT NULL PRIMARY KEY COMMENT 'Random number',
   name VARCHAR(60) NOT NULL COMMENT 'Shown on the dashboard and in the app',
   code VARCHAR(12) NOT NULL COMMENT 'Team code riders type when joining',
   is_public TINYINT NOT NULL DEFAULT 0 COMMENT '1 for the one team shown on /demo',
+  owner_id CHAR(36) NULL COMMENT 'Who owns the team. An owner can have several.',
   claim_email VARCHAR(255) NULL COMMENT 'Google address that gets this team when it first signs in. Then emptied.',
-  UNIQUE KEY teams_code (code)
+  UNIQUE KEY teams_code (code),
+  KEY teams_owner (owner_id)
 ) COMMENT='A team of riders';
 
 CREATE TABLE IF NOT EXISTS owners (
   id CHAR(36) NOT NULL PRIMARY KEY COMMENT 'Random ID',
   google_sub VARCHAR(64) NOT NULL COMMENT 'Google account number',
   email VARCHAR(255) NOT NULL COMMENT 'Shown to the owner, so they know which account is signed in',
-  team_id INT NOT NULL COMMENT 'The team they own',
+  team_id INT NOT NULL COMMENT 'The team they opened last',
   UNIQUE KEY owners_google (google_sub),
   UNIQUE KEY owners_team (team_id),
   CONSTRAINT owners_team_fk FOREIGN KEY (team_id) REFERENCES teams (id)
-) COMMENT='People who sign in with Google, one team each';
+) COMMENT='People who sign in with Google';
 
 CREATE TABLE IF NOT EXISTS riders (
   id CHAR(36) NOT NULL PRIMARY KEY COMMENT 'Random ID',
@@ -42,6 +44,10 @@ CREATE TABLE IF NOT EXISTS shifts (
   kind VARCHAR(5) NOT NULL DEFAULT 'work' COMMENT 'work or break',
   started_at BIGINT NOT NULL COMMENT 'Start duty, Break or Resume tapped',
   ended_at BIGINT NULL COMMENT 'Break, Resume or End duty tapped. Empty while it goes on.',
+  distance_m DOUBLE NULL COMMENT 'Worked out from the points for the summary. Emptied when more points arrive.',
+  riding_ms BIGINT NULL COMMENT 'As above: time riding',
+  stop_ms BIGINT NULL COMMENT 'As above: time stopped',
+  stops INT NULL COMMENT 'As above: number of stops',
   KEY shifts_rider (rider_id, started_at),
   CONSTRAINT shifts_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
 ) COMMENT='Time on duty: one row per stretch of work or break';

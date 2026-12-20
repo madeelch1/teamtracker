@@ -1,5 +1,5 @@
 // Store kept in TiDB. `run` sends one SQL statement, so tests can use another driver.
-import type { Kind } from '../core/journey.ts'
+import type { Kind, Point } from '../core/journey.ts'
 import type { RiderRow, Store, Team } from '../core/store.ts'
 
 type Value = string | number | null
@@ -25,6 +25,13 @@ function toRider(r: Record<string, unknown>): RiderRow {
 }
 
 export function sqlStore(run: Run): Store {
+  async function pointsBetween(riderId: string, start: number, end: number): Promise<Point[]> {
+    const { rows } = await run(
+      'SELECT id, lat, lng, accuracy, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [riderId, start, end])
+    return rows.map((p) => ({
+      id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), recordedAt: Number(p.recorded_at),
+    }))
+  }
   const inTeam = async (teamId: number, riderId: string) =>
     (await run('SELECT name FROM riders WHERE id = ? AND team_id = ?', [riderId, teamId])).rows[0]
   /**
@@ -52,14 +59,15 @@ export function sqlStore(run: Run): Store {
     async signIn({ sub, email }, { ownerId, team }) {
       const known = await ownerOf(sub)
       if (known) return String(known.id)
+      const own = (teamId: number) => run('UPDATE teams SET owner_id = ?, claim_email = NULL WHERE id = ?', [ownerId, teamId])
       const insert = (teamId: number) =>
         run('INSERT IGNORE INTO owners (id, google_sub, email, team_id) VALUES (?, ?, ?, ?)', [ownerId, sub, email, teamId])
       const [kept] = (await run('SELECT id FROM teams WHERE claim_email = ?', [email])).rows
       if (kept && (await insert(Number(kept.id))).affected === 1) {
-        await run('UPDATE teams SET claim_email = NULL WHERE id = ?', [Number(kept.id)])
+        await own(Number(kept.id))
         return ownerId
       }
-      await run('INSERT INTO teams (id, name, code) VALUES (?, ?, ?)', [team.id, team.name, team.code])
+      await run('INSERT INTO teams (id, name, code, owner_id) VALUES (?, ?, ?, ?)', [team.id, team.name, team.code, ownerId])
       if ((await insert(team.id)).affected === 1) return ownerId
       // The same person signed in twice at once. The other one won.
       await run('DELETE FROM teams WHERE id = ?', [team.id])
@@ -68,9 +76,25 @@ export function sqlStore(run: Run): Store {
       return String(winner.id)
     },
 
-    async ownerTeam(ownerId) {
-      const [t] = (await run('SELECT t.id, t.name, t.code, o.email FROM owners o JOIN teams t ON t.id = o.team_id WHERE o.id = ?', [ownerId])).rows
-      return t ? { ...toTeam(t), email: String(t.email) } : null
+    async ownerTeam(ownerId, teamId) {
+      const [o] = (await run('SELECT email, team_id FROM owners WHERE id = ?', [ownerId])).rows
+      if (!o) return null
+      const [t] = (await run('SELECT id, name, code FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
+      return t ? { ...toTeam(t), email: String(o.email) } : null
+    },
+
+    async teams(ownerId) {
+      return (await run('SELECT id, name, code FROM teams WHERE owner_id = ? ORDER BY name', [ownerId])).rows.map(toTeam)
+    },
+
+    async addTeam(ownerId, team) {
+      await run('INSERT INTO teams (id, name, code, owner_id) VALUES (?, ?, ?, ?)', [team.id, team.name, team.code, ownerId])
+    },
+
+    async openTeam(ownerId, teamId) {
+      const mine = (await run('SELECT id FROM teams WHERE id = ? AND owner_id = ?', [teamId, ownerId])).rows.length > 0
+      if (mine) await run('UPDATE owners SET team_id = ? WHERE id = ?', [teamId, ownerId])
+      return mine
     },
 
     async renameTeam(teamId, name) {
@@ -86,11 +110,22 @@ export function sqlStore(run: Run): Store {
       return ridersWhere('r.team_id = ?', teamId)
     },
 
-    async teamShifts(teamId, since) {
+    async teamShifts(teamId, since, until) {
       const { rows } = await run(
-        `SELECT s.rider_id, s.kind, s.started_at, s.ended_at FROM shifts s JOIN riders r ON r.id = s.rider_id
-         WHERE r.team_id = ? AND (s.ended_at IS NULL OR s.ended_at > ?)`, [teamId, since])
-      return rows.map((s) => ({ riderId: String(s.rider_id), ...toShift(s) }))
+        `SELECT s.id, s.rider_id, s.kind, s.started_at, s.ended_at, s.distance_m, s.riding_ms, s.stop_ms, s.stops
+         FROM shifts s JOIN riders r ON r.id = s.rider_id
+         WHERE r.team_id = ? AND s.started_at < ? AND (s.ended_at IS NULL OR s.ended_at > ?)`, [teamId, until, since])
+      return rows.map((s) => ({
+        id: String(s.id), riderId: String(s.rider_id), ...toShift(s),
+        stats: num(s.distance_m) === null ? null
+          : { distanceM: Number(s.distance_m), ridingMs: Number(s.riding_ms), stopMs: Number(s.stop_ms), stops: Number(s.stops) },
+      }))
+    },
+
+    points: pointsBetween,
+
+    async saveStats(shiftId, { distanceM, ridingMs, stopMs, stops }) {
+      await run('UPDATE shifts SET distance_m = ?, riding_ms = ?, stop_ms = ?, stops = ? WHERE id = ?', [distanceM, ridingMs, stopMs, stops, shiftId])
     },
 
     async addRider(teamId, id, name, codeHash, codeSealed) {
@@ -112,15 +147,13 @@ export function sqlStore(run: Run): Store {
       const [rider, shifts, points] = await Promise.all([
         inTeam(teamId, id),
         run('SELECT kind, started_at, ended_at FROM shifts WHERE rider_id = ? AND started_at < ? AND (ended_at IS NULL OR ended_at > ?) ORDER BY started_at', [id, end, start]),
-        run('SELECT id, lat, lng, accuracy, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [id, start, end]),
+        pointsBetween(id, start, end),
       ])
       if (!rider) return null
       return {
         name: String(rider.name),
         shifts: shifts.rows.map(toShift),
-        points: points.rows.map((p) => ({
-          id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), recordedAt: Number(p.recorded_at),
-        })),
+        points,
       }
     },
 
@@ -154,6 +187,9 @@ export function sqlStore(run: Run): Store {
         `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at) VALUES ${marks(points.length, 8)}`,
         points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt]),
       )
+      // The totals of these shifts must be worked out again.
+      const touched = [...new Set(points.map((p) => p.shiftId))]
+      await run(`UPDATE shifts SET distance_m = NULL WHERE id IN (${touched.map(() => '?').join(',')}) AND rider_id = ? AND distance_m IS NOT NULL`, [...touched, riderId])
       const last = points.reduce((a, b) => (b.recordedAt > a.recordedAt ? b : a))
       await run(
         'UPDATE riders SET last_seen_at = ?, last_lat = ?, last_lng = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',

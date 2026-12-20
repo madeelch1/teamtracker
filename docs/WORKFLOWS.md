@@ -24,10 +24,13 @@ Team name and code are always at the top, and the version number at the bottom.
 |---|---|---|
 | `/` | Signed-in owner | Map, riders, the chosen rider's day, **Share live location** |
 | `/riders` | Signed-in owner | Team name and code, rider codes, hours this week, **Send codes**, **New code**, **Remove** |
+| `/summary` | Signed-in owner | Hours, distance, stops and breaks of the team and each rider: today, this week or this month |
 | `/demo` | Anyone | The same map for one demo team, view only |
 | `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
 | `/get-app` | Anyone | Newest APK and install steps |
 | `/privacy` | Anyone | What is kept and who sees it |
+
+The team picker at the top left changes team or makes a new one, up to 10. Each team has its own code, riders and summary. The last one opened is remembered.
 
 ## 1. Owner signs in and adds a rider
 
@@ -86,6 +89,14 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 **No internet.** Everything is saved on the phone and sent later.
 
 **Location switched off.** No app can know where the phone is. Team Tracker warns the rider when the app is open, the owner sees **No signal**, and recording continues once location is back on.
+
+## Summary
+
+- **Hours worked:** time on duty without breaks. A shift over midnight is split between the days.
+- **Average day:** hours worked divided by days with any work.
+- **Distance, riding, stops and stopped time:** worked out from the GPS points, as on the map page. A shift over midnight counts these on the day it began.
+- Totals are kept with each shift, and worked out again when late points arrive.
+- The week starts on Monday. Days follow the viewer's time zone.
 
 ## Sharing a live location
 

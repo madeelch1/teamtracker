@@ -376,3 +376,95 @@ test('the owner can stop sharing, and nobody else can share their riders', async
   assert.equal((await api.shared(token)).status, 410)
   assert.equal((await api.shareRider(undefined, id)).status, 401)
 })
+
+test('an owner can have several teams, kept apart', async () => {
+  const first = (await api.teamView(owner)).body
+  const made = await api.addTeam(owner, '  Lahore Riders ')
+  assert.equal(made.status, 200)
+  const view = (await api.teamView(owner)).body
+  assert.equal(view.teamName, 'Lahore Riders', 'the new team opens')
+  assert.notEqual(view.teamCode, first.teamCode)
+  assert.deepEqual(view.teams.map((t: { name: string }) => t.name).sort(), ['Lahore Riders', "adeel's team"])
+
+  await addRider('Falcon')
+  const inFirst = { session: owner, team: first.teamId }
+  assert.deepEqual((await api.riders(inFirst)).body.riders, [])
+  assert.equal((await api.riders({ session: owner, team: made.body.teamId })).body.riders.length, 1)
+  assert.equal((await api.addRider(inFirst, 'Falcon')).status, 200, 'each team has its own names')
+
+  assert.equal((await api.openTeam(owner, first.teamId)).status, 200)
+  assert.equal((await api.teamView(owner)).body.teamId, first.teamId)
+  assert.equal((await api.teamView(await signIn('adeel'))).body.teamId, first.teamId, 'remembered at the next sign-in')
+})
+
+test('nobody can open or use another person\'s team', async () => {
+  const mine = (await api.teamView(owner)).body.teamId
+  const other = await signIn('taiwo')
+  assert.equal((await api.openTeam(other, mine)).status, 404)
+  const sneaky = { session: other, team: mine }
+  for (const r of [await api.riders(sneaky), await api.teamView(sneaky), await api.addRider(sneaky, 'X'), await api.renameTeam(sneaky, 'X'), await api.summary(sneaky, 'week', 'UTC')])
+    assert.equal(r.status, 404)
+  assert.equal((await api.addTeam(undefined, 'X')).status, 401)
+})
+
+test('team names are checked, and there is a limit on teams', async () => {
+  for (const bad of ['', '  ', 'x'.repeat(41), 5]) assert.equal((await api.addTeam(owner, bad)).status, 400)
+  for (let i = 0; i < 9; i++) assert.equal((await api.addTeam(owner, `T${i}`)).status, 200)
+  assert.equal((await api.addTeam(owner, 'One more')).status, 400)
+})
+
+test('the summary adds up each rider and the team', async () => {
+  const a = await joined('Falcon')
+  const b = await joined('Markhor')
+  await joined('Ravi')
+  const day = 24 * 60 * MIN
+  now = T0 + 120 * MIN // a Sunday, so the week began six days before
+  await api.sync(a.token, { shifts: [work(1, T0, T0 + 60 * MIN), rest(2, T0 + 60 * MIN, T0 + 70 * MIN)], points: ride(100, 41, uuid(1), T0) })
+  await api.sync(a.token, { shifts: [work(3, T0 - day, T0 - day + 30 * MIN)], points: ride(200, 21, uuid(3), T0 - day) })
+  await api.sync(b.token, { shifts: [work(4, T0, T0 + 30 * MIN), work(5, T0 - 10 * day, T0 - 10 * day + 60 * MIN)], points: [] })
+
+  const s = (await api.summary(owner, 'week', 'Asia/Karachi')).body
+  assert.equal(s.dates.length, 7)
+  const falcon = s.riders.find((r: { name: string }) => r.name === 'Falcon')
+  assert.equal(falcon.workedMs, 90 * MIN)
+  assert.equal(falcon.breakMs, 10 * MIN)
+  assert.equal(falcon.daysWorked, 2)
+  assert.deepEqual(falcon.perDay.slice(-2), [30 * MIN, 60 * MIN])
+  assert.ok(Math.abs(falcon.distanceM - 60 * 111.2) < 20, String(falcon.distanceM))
+  assert.equal(falcon.ridingMs, 15 * MIN)
+  const ravi = s.riders.find((r: { name: string }) => r.name === 'Ravi')
+  assert.deepEqual([ravi.workedMs, ravi.daysWorked, ravi.distanceM], [0, 0, 0])
+  assert.equal(s.totals.workedMs, 120 * MIN)
+  assert.equal(s.totals.activeRiders, 2)
+  assert.equal(s.totals.distanceM, falcon.distanceM)
+
+  const today = (await api.summary(owner, 'today', 'Asia/Karachi')).body
+  assert.equal(today.totals.workedMs, 90 * MIN)
+  assert.equal((await api.summary(owner, 'month', 'Asia/Karachi')).body.totals.workedMs, 180 * MIN)
+  assert.equal((await api.summary(owner, 'decade', 'Asia/Karachi')).status, 400)
+  assert.equal((await api.summary(undefined, 'week', 'UTC')).status, 401)
+})
+
+test('points that arrive a day late are counted in the summary', async () => {
+  const { token } = await joined('Falcon')
+  now = T0 + 120 * MIN
+  const distance = async () => (await api.summary(owner, 'month', 'Asia/Karachi')).body.totals.distanceM
+  await api.sync(token, { shifts: [work(1, T0, T0 + 60 * MIN)], points: ride(100, 11, uuid(1), T0) })
+  const early = await distance()
+  now += 24 * 60 * MIN
+  await api.sync(token, { shifts: [], points: ride(111, 10, uuid(1), T0 + 11 * 15_000).map((p, i) => ({ ...p, lat: 24.86 + (i + 11) * 0.001 })) })
+  assert.ok((await distance()) > early * 1.8)
+})
+
+test('the summary matches the day page', async () => {
+  const { token, id } = await joined('Falcon')
+  now = T0 + 60 * MIN
+  const still = Array.from({ length: 41 }, (_, i) => ({ ...ride(300 + i, 1, uuid(1), T0 + 600_000 + i * 15_000)[0], lat: 24.9 }))
+  await api.sync(token, { shifts: [work(1, T0, T0 + 21 * MIN)], points: [...ride(100, 40, uuid(1), T0), ...still] })
+  const day = (await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body
+  const r = (await api.summary(owner, 'today', 'Asia/Karachi')).body.riders[0]
+  assert.equal(r.distanceM, day.journey.distanceM)
+  assert.equal(r.ridingMs, day.journey.tripMs)
+  assert.equal(r.stops, 1)
+  assert.equal(r.workedMs, day.workedMs)
+})

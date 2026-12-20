@@ -1,12 +1,13 @@
 // Store for tests and for previewing the website without a database.
-import type { RiderRow, Store, Team } from './store.ts'
+import type { RiderRow, Stats, Store, Team } from './store.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
 type Rider = { id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null }
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
 export function memoryStore(demo: Team): Store {
-  const teams = [{ ...demo }]
+  const teams: (Team & { ownerId?: string })[] = [{ ...demo }]
+  const stats = new Map<string, Stats>()
   const owners: { id: string; sub: string; email: string; teamId: number }[] = []
   let riders: Rider[] = []
   let shares: Share[] = []
@@ -35,21 +36,32 @@ export function memoryStore(demo: Team): Store {
     signIn: async ({ sub, email }, fresh) => {
       const known = owners.find((o) => o.sub === sub)
       if (known) return known.id
-      teams.push({ ...fresh.team })
+      teams.push({ ...fresh.team, ownerId: fresh.ownerId })
       owners.push({ id: fresh.ownerId, sub, email, teamId: fresh.team.id })
       return fresh.ownerId
     },
-    ownerTeam: async (ownerId) => {
+    ownerTeam: async (ownerId, teamId) => {
       const o = owners.find((x) => x.id === ownerId)
-      return o ? { ...teams.find((t) => t.id === o.teamId)!, email: o.email } : null
+      const t = o && teams.find((x) => x.id === (teamId ?? o.teamId) && x.ownerId === ownerId)
+      return t ? { id: t.id, name: t.name, code: t.code, email: o.email } : null
+    },
+    teams: async (ownerId) => teams.filter((t) => t.ownerId === ownerId).map(({ id, name, code }) => ({ id, name, code })),
+    addTeam: async (ownerId, team) => void teams.push({ ...team, ownerId }),
+    openTeam: async (ownerId, teamId) => {
+      const o = owners.find((x) => x.id === ownerId)
+      if (!o || !teams.some((t) => t.id === teamId && t.ownerId === ownerId)) return false
+      o.teamId = teamId
+      return true
     },
     renameTeam: async (teamId, name) => void (teams.find((t) => t.id === teamId)!.name = name),
-    demoTeam: async () => ({ ...teams[0] }),
+    demoTeam: async () => ({ ...demo }),
 
     riders: async (teamId) => riders.filter((r) => r.teamId === teamId).map(toRow),
-    teamShifts: async (teamId, since) =>
+    teamShifts: async (teamId, since, until) =>
       riders.filter((r) => r.teamId === teamId).flatMap((r) =>
-        shiftsOf(r.id).filter((s) => s.endedAt === null || s.endedAt > since).map((s) => ({ ...s }))),
+        shiftsOf(r.id).filter((s) => s.startedAt < until && (s.endedAt === null || s.endedAt > since)).map((s) => ({ ...s, stats: stats.get(s.id) ?? null }))),
+    points: async (riderId, start, end) => pointsOf(riderId).filter((p) => p.recordedAt >= start && p.recordedAt < end),
+    saveStats: async (shiftId, s) => void stats.set(shiftId, s),
     addRider: async (teamId, id, name, codeHash, codeSealed) => {
       if (riders.some((r) => r.teamId === teamId && r.name.toLowerCase() === name.toLowerCase())) return false
       riders.push({ id, teamId, name, codeHash, codeSealed, tokenHash: null })
@@ -85,7 +97,7 @@ export function memoryStore(demo: Team): Store {
       r.codeSealed ??= codeSealed
       for (const s of shiftsOf(r.id))
         if (s.endedAt === null) s.endedAt = Math.max(s.startedAt, pointsOf(r.id).at(-1)?.recordedAt ?? 0)
-      return { id: r.id, name: r.name, team: { ...team } }
+      return { id: r.id, name: r.name, team: { id: team.id, name: team.name, code: team.code } }
     },
     riderByToken: async (tokenHash) => riders.find((r) => r.tokenHash === tokenHash)?.id ?? null,
     save: async (riderId, newShifts, newPoints) => {
@@ -94,7 +106,10 @@ export function memoryStore(demo: Team): Store {
         if (!old) shifts.set(s.id, { ...s, riderId })
         else if (old.riderId === riderId) old.endedAt = s.endedAt ?? old.endedAt
       }
-      for (const p of newPoints) if (!points.has(p.id)) points.set(p.id, { ...p, riderId })
+      for (const p of newPoints) {
+        if (!points.has(p.id)) points.set(p.id, { ...p, riderId })
+        stats.delete(p.shiftId)
+      }
     },
     history: async (riderId) => shiftsOf(riderId).map(plain),
 

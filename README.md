@@ -22,7 +22,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Mock screens and design rules | Approved |
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, admin | Done, tested |
-| Website version 2: Google sign-in, private teams, hours, share links, new design | Live |
+| Website version 2: Google sign-in, several private teams, summary, share links | Live |
 | Android app: background tracking, breaks, hours | Version 1 sent real data from a phone. Version 2 needs its ride test. |
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
