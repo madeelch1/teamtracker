@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
+import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Day, Rider } from './types.ts'
 
@@ -30,7 +30,8 @@ export function RiderMap({ riders, selectedId, day, clicks, onSelect }: Props) {
 
   useEffect(() => {
     setWorkerUrl('/maplibre-gl-worker.mjs')
-    const m = new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5 })
+    const m = new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5, attributionControl: false })
+    m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
     m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
     m.on('load', () => {
       m.addSource('path', { type: 'geojson', data: lines([]) })

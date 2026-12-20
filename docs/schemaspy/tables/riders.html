@@ -136,6 +136,11 @@
                                                 <td class="constraint detail"><span title='Cascade on delete:&#10;Deletion of parent deletes child'>C</span></td>
                                             </tr>
                                             <tr>
+                                                <td title="shares.rider_id references riders.id via shares_rider_fk"><a href='shares.html'>shares</a><span class='relatedKey'>.rider_id</span></td>
+                                                <td class="constraint detail">shares_rider_fk</td>
+                                                <td class="constraint detail"><span title='Cascade on delete:&#10;Deletion of parent deletes child'>C</span></td>
+                                            </tr>
+                                            <tr>
                                                 <td title="shifts.rider_id references riders.id via shifts_rider_fk"><a href='shifts.html'>shifts</a><span class='relatedKey'>.rider_id</span></td>
                                                 <td class="constraint detail">shifts_rider_fk</td>
                                                 <td class="constraint detail"><span title='Cascade on delete:&#10;Deletion of parent deletes child'>C</span></td>
@@ -202,10 +207,27 @@
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                         </table>
                                     </td>
-                                    <td><p>Scrambled rider code. Empty once used.</p></td>
+                                    <td><p>Scrambled rider code, to check what is typed</p></td>
                                 </tr>
                                 <tr>
-                                    <td class='indexedColumn' title='Indexed'><i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i><span id="token_hash">token_hash</span></td>
+                                    <td><span id="code_sealed">code_sealed</span></td>
+                                    <td>VARCHAR</td>
+                                    <td>100</td>
+                                    <td title='nullable'>√</td>
+                                    <td title=''></td>
+                                    <td>null</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>Encrypted rider code, so the owner can see it</p></td>
+                                </tr>
+                                <tr>
+                                    <td class='foreignKey' title='Foreign Key'><i class='icon ion-key iconkey' style='padding-left: 5px;'></i><span id="token_hash">token_hash</span></td>
                                     <td>CHAR</td>
                                     <td>64</td>
                                     <td title='nullable'>√</td>
@@ -217,6 +239,11 @@
                                     </td>
                                     <td>
                                         <table border='0' cellspacing='0' cellpadding='0'>
+                                            <tr>
+                                                <td title="riders.token_hash&#39;s name implies that it&#39;s a child of shares.token_hash, but it doesn&#39;t reference that column."><a href='shares.html'>shares</a><span class='relatedKey'>.token_hash</span></td>
+                                                <td class="constraint detail">Implied Constraint</td>
+                                                <td class="constraint detail"><span title='Restrict delete:&#10;Parent cannot be deleted if children exist'>R</span></td>
+                                            </tr>
                                         </table>
                                     </td>
                                     <td><p>Scrambled secret of the phone that joined</p></td>
@@ -344,16 +371,52 @@
                                 <h5>Close relationships within degrees of separation</h5>
                                 <ul class="nav nav-tabs pull-left ui-sortable-handle">
                                     <li class="active"><a href="#oneDegreeImg-chart" data-toggle="tab" aria-expanded="true">One</a></li>
+                                    <li class=""><a href="#twodegreesDegreeImg-chart" data-toggle="tab" aria-expanded="true">Two degrees</a></li>
+                                    <li class=""><a href="#oneimpliedDegreeImg-chart" data-toggle="tab" aria-expanded="true">One implied</a></li>
+                                    <li class=""><a href="#twoimpliedDegreeImg-chart" data-toggle="tab" aria-expanded="true">Two implied</a></li>
                                 </ul>
                                 <div class="tab-content no-padding">
                                     <div class="chart tab-pane active" id="oneDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagram" name="oneDegreeRelationshipsDiagram">
-<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="505,5,671,181">
-<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="193,115,461,419">
-<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="5,147,149,264">
-<area shape="rect" id="node4" href="shifts.html" target="_top" title="shifts" alt="" coords="514,199,662,375">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="533,5,699,181">
+<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="212,225,489,559">
+<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="5,257,168,404">
+<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="536,199,696,351">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="542,368,690,544">
 </map>
                                         <a name='diagram'><img id="oneDegreeImg" src="../diagrams/tables/riders.1degree.png" usemap="#oneDegreeRelationshipsDiagram" class="diagram" border="0" align="left"></a>
+                                    </div>
+                                    <div class="chart tab-pane " id="twodegreesDegreeImg-chart" style="position: relative; overflow-x:auto;">
+                                        <map id="twoDegreesRelationshipsDiagram" name="twoDegreesRelationshipsDiagram">
+<area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="273,120,428,208">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="5,188,168,335">
+<area shape="rect" id="node3" href="points.html" target="_top" title="points" alt="" coords="533,5,699,181">
+<area shape="rect" id="node4" href="riders.html" target="_top" title="riders" alt="" coords="212,225,489,559">
+<area shape="rect" id="node5" href="shares.html" target="_top" title="shares" alt="" coords="536,199,696,351">
+<area shape="rect" id="node6" href="shifts.html" target="_top" title="shifts" alt="" coords="542,368,690,544">
+</map>
+                                        <a name='diagram'><img id="twodegreesDegreeImg" src="../diagrams/tables/riders.2degrees.png" usemap="#twoDegreesRelationshipsDiagram" class="diagram" border="0" align="left"></a>
+                                    </div>
+                                    <div class="chart tab-pane " id="oneimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
+                                        <map id="oneDegreeRelationshipsDiagramImplied" name="oneDegreeRelationshipsDiagramImplied">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="543,5,709,181">
+<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="222,115,499,448">
+<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="15,257,178,404">
+<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="17,88,177,240">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="552,199,700,375">
+</map>
+                                        <a name='diagram'><img id="oneimpliedDegreeImg" src="../diagrams/tables/riders.implied1degrees.png" usemap="#oneDegreeRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
+                                    </div>
+                                    <div class="chart tab-pane " id="twoimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
+                                        <map id="twoDegreesRelationshipsDiagramImplied" name="twoDegreesRelationshipsDiagramImplied">
+<area shape="rect" id="node1" href="owners.html" target="_top" title="owners" alt="" coords="283,9,438,97">
+<area shape="rect" id="node2" href="teams.html" target="_top" title="teams" alt="" coords="15,29,178,176">
+<area shape="rect" id="node3" href="points.html" target="_top" title="points" alt="" coords="543,5,709,181">
+<area shape="rect" id="node4" href="riders.html" target="_top" title="riders" alt="" coords="222,115,499,448">
+<area shape="rect" id="node5" href="shares.html" target="_top" title="shares" alt="" coords="17,240,177,392">
+<area shape="rect" id="node6" href="shifts.html" target="_top" title="shifts" alt="" coords="552,199,700,375">
+</map>
+                                        <a name='diagram'><img id="twoimpliedDegreeImg" src="../diagrams/tables/riders.implied2degrees.png" usemap="#twoDegreesRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
                                     </div>
                                 </div>
                             </div>

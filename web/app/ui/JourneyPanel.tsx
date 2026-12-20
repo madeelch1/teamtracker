@@ -31,7 +31,7 @@ function Share({ rider, onChange }: { rider: Rider; onChange: () => void }) {
     if (r.status === 200) {
       const url = `${location.origin}/share/${r.body.token}`
       setLink(url)
-      setMessage((await copy(url)) ? 'Link copied.' : 'Copy this link:')
+      setMessage((await copy(url)) ? 'Link copied.' : 'Copy the link below.')
       onChange()
     } else setMessage(r.body.error)
     setBusy(false)

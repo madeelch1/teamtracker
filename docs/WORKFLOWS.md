@@ -4,39 +4,38 @@ Approved by Adeel on 2026-12-20. Scope and reasons are in [PRD.md](PRD.md).
 
 ## Screens
 
-**Rider app (3 screens)**
+**Rider app**
 
 | Screen | What is on it |
 |---|---|
-| Join | Short note on what is tracked and that it is public for the hackathon, **I agree**, team code, rider code, **Join** |
-| Duty | Team name and team code always at the top, code name, time on duty, "All synced" or "42 points saved", one small **Start duty / End duty** button |
-| Help | Location permission and battery settings for this phone |
+| Join | Team code, rider code, what is recorded, **I agree**, **Join** |
+| Off duty (white) | Hours today, this week and in total. **Start duty** |
+| On duty (green) | Time worked, distance, stops, breaks. **Break** and **End duty** |
+| On a break (light green) | Length of the break. **Resume** and **End duty** |
+| End of the day | Hours worked, distance, stops, breaks. **Done** |
+| My hours | Each day this week, and the total |
+| Help | Tips and phone settings |
 
-**Website (3 pages)**
+Team name and code are always at the top, and the version number at the bottom.
 
-| Page | What is on it |
-|---|---|
-| `/demo` | Public. Map with every rider, rider list with status, and a journey panel. `/` opens this page too. |
-| `/admin` | Asks for the admin password. Add rider, New code, Remove. |
-| `/get-app` | Public. APK download and install steps. |
+**Website**
 
-## 1. Owner adds a rider
+| Page | Who | What is on it |
+|---|---|---|
+| `/` | Signed-in owner | Map, riders, the chosen rider's day, **Share live location** |
+| `/riders` | Signed-in owner | Team name and code, rider codes, hours this week, **Send codes**, **New code**, **Remove** |
+| `/demo` | Anyone | The same map for one demo team, view only |
+| `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
+| `/get-app` | Anyone | Newest APK and install steps |
+| `/privacy` | Anyone | What is kept and who sees it |
 
-```mermaid
-sequenceDiagram
-    actor Owner
-    participant Web as Website
-    participant API as Server
-    participant DB as TiDB
-    Owner->>Web: Open /admin, enter admin password
-    Owner->>Web: Add rider "Falcon"
-    Web->>API: Create rider
-    API->>DB: Save rider and hashed rider code
-    API-->>Web: Team code and 6-digit rider code
-    Web-->>Owner: Message to copy into WhatsApp
-```
+## 1. Owner signs in and adds a rider
 
-The rider code is shown once. If it is lost, the owner clicks **New code**.
+1. Open the site and choose **Continue with Google**. The first time, this makes a team of your own.
+2. On **Riders**, enter a code name and choose **Add rider**.
+3. Choose **Send codes** and paste the message into WhatsApp. It has the app link, team code and rider code.
+
+Codes stay visible to the owner.
 
 ## 2. Rider joins (once)
 
@@ -51,7 +50,7 @@ sequenceDiagram
     alt Codes are correct
         API-->>App: Secret token for this phone
         App-->>Rider: Duty screen
-    else Wrong or already used
+    else Wrong
         API-->>App: Error
         App-->>Rider: "Check the codes or ask for a new one"
     end
@@ -82,14 +81,27 @@ flowchart TD
 
 Anything unsent at End duty goes when the app is next open with internet, even the next day.
 
-## 4. Anyone views the dashboard
+**Breaks.** **Break** stops recording and the location notice. **Resume** continues the same duty. Breaks are not counted as hours worked.
 
-1. Open `/demo`. The map shows every rider and refreshes about every 15 seconds.
+**No internet.** Everything is saved on the phone and sent later.
+
+**Location switched off.** No app can know where the phone is. Team Tracker warns the rider when the app is open, the owner sees **No signal**, and recording continues once location is back on.
+
+## Sharing a live location
+
+1. The owner chooses a rider, then **Share live location**. The link is copied.
+2. Anyone with the link sees the rider's name, status and live place. Not the route, the hours or other riders.
+3. The link ends after 4 hours, or when the owner chooses **Stop sharing**. Off duty, it shows no place.
+
+## 4. The dashboard
+
+1. Open the dashboard, or `/demo`. The map shows every rider and refreshes about every 15 seconds.
 2. Each rider has one status:
 
 | Status | Meaning |
 |---|---|
 | On duty | On duty, last update under 2 minutes ago |
+| On a break | On duty, resting. Green ring at the last place. |
 | No signal | On duty, last update 2 minutes ago or more. Amber triangle at the last known place, with "Last seen 17:21, 31 min ago". |
 | Off duty | Not on duty. No marker. The list shows "Duty ended at 17:45". |
 
@@ -113,7 +125,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 
 ## 5. Owner changes or removes a rider
 
-- **New code:** for when a rider changes phone, reinstalls the app or loses the code. A rider code works once, on one phone, so a new phone needs a new code. The old phone stops working once the new one joins, and the rider's past journeys stay.
+- **New code:** only needed if someone else has seen the code. A code keeps working, also after a reinstall or on a new phone. The newest phone to join wins, and the old one stops. Past journeys and hours stay.
 - **Remove:** the rider disappears from the dashboard, their phone stops sending, and their journey data is deleted.
 
 ## Rules

@@ -26,15 +26,14 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. With no `DATABASE_URL` set, it shows made-up riders in Karachi. The admin password for this preview is `preview`. The preview data never runs in production.
+Open `http://localhost:3000`. With no `DATABASE_URL` set, **Sign in to the preview** shows made-up riders. The preview never runs in production.
 
 ## Secrets
 
 | Name | Where | What |
 |---|---|---|
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
-| `ADMIN_PASSWORD` | Vercel, local `.env` | Password for `/admin` |
-| `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs the admin session and scrambles codes, so changing it makes every rider join again. |
+| `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs owners' sessions and encrypts rider codes, so changing it makes every rider join again. |
 
 Each person enters their own. Never commit them, put them in the ledger or paste them into an AI chat.
 
@@ -45,10 +44,19 @@ Each person enters their own. Never commit them, put them in the ledger or paste
 3. Add your team, with your own 6-character code: `INSERT INTO teams (id, name, code) VALUES (1, 'Your team name', 'YOURCODE');` Use letters and digits, without I, O, 0 and 1.
 4. Click **Connect**, choose the `teamtracker` database and generate a password. `DATABASE_URL` looks like `mysql://USER:PASSWORD@HOST/teamtracker`.
 
+## Google sign-in
+
+1. In Google Cloud, create a project and set up the **Google Auth Platform** with audience **External**.
+2. Create a client of type **Web application**. Add your website address under **Authorised JavaScript origins**.
+3. Put the client ID in `GOOGLE_CLIENT_ID` in Vercel. It is public, and no client secret is needed.
+4. On the **Branding** page, add your home page and `/privacy`. Then choose **Publish app** on the **Audience** page, or only test users can sign in.
+
+To give an existing team to someone, set `claim_email` in the `teams` table. They get the team when they first sign in. Set `is_public` to 1 for the one team shown on `/demo`.
+
 ## Website
 
 1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed.
-2. Add the three secrets. On Windows, copy the `mysql://` connection string from TiDB and run `powershell -ExecutionPolicy Bypass -File scripts/make-secrets.ps1`. It copies all three, ready to paste into the first **Key** box, and saves them in `.env`, which git ignores.
+2. Add the two secrets. On Windows, copy the `mysql://` connection string from TiDB and run `powershell -ExecutionPolicy Bypass -File scripts/make-secrets.ps1`. It copies both, ready to paste into the first **Key** box, and saves them in `.env`, which git ignores.
 3. Deploy.
 
 ## Android app
@@ -69,13 +77,13 @@ Then build the APK:
 2. Enter your website address and the reason for the build.
 3. The APK appears in **Releases**, and `/get-app` always links to the newest one. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Each build gets the next version number, shown in the app and in the file name, such as `teamtracker-1.0.2.apk`. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 
-1. On `/admin`, add a rider and send yourself the message.
+1. Sign in, add a rider on the **Riders** page, and choose **Send codes**.
 2. Install the app, enter the codes and tap **Start duty**.
-3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes. Turn mobile data off for part of the way.
+3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes and one break. Turn mobile data off for part of the way.
 4. Tap **End duty** and compare `/demo` with what really happened.
 
 ## Build budget

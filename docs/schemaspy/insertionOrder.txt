@@ -1,5 +1,7 @@
 teams
 riders
+shares
+owners
 points
 shifts
 failed_attempts

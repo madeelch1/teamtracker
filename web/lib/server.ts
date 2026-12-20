@@ -6,7 +6,8 @@ import { sqlStore } from '../db/sqlStore.ts'
 
 const SESSION_COOKIE = 'tt_owner'
 /** Not a secret. Set GOOGLE_CLIENT_ID to use your own. */
-export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID ?? ''
+export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
+  ?? (process.env.DATABASE_URL ? '123280623623-sjqf8iuhr93cqnp4r9n5g27aeuppie7b.apps.googleusercontent.com' : '')
 const shared = globalThis as unknown as { teamTrackerApi?: Promise<Api> }
 
 async function start(): Promise<Api> {

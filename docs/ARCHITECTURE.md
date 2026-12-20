@@ -26,6 +26,9 @@ flowchart LR
     WEB -- "refresh ~15 s" --> API
     VIEW -- "map tiles" --> MAP
     REL -- "install" --> APP
+    GOOG["Google<br/>sign-in"]
+    VIEW -- "owner signs in" --> GOOG
+    API -- "checks the signature" --> GOOG
 ```
 
 ## How the parts talk
@@ -34,9 +37,11 @@ flowchart LR
 |---|---|---|
 | App | `POST /api/join` | Team code and rider code. Returns the phone's token. |
 | App | `POST /api/sync` | Batch of points and duty start/end times, with the token. Returns the IDs saved. |
-| Website | `GET /api/riders` | Code names, status, last position |
-| Website | `GET /api/riders/:id/journey?date=&zone=` | Path, trips, stops, distance |
-| Website | `/api/admin/*` | Add rider, new code, remove. Needs the admin password. |
+| Website | `/api/session`, `/api/team`, `/api/riders/*` | Google sign-in, then the owner's own team |
+| Website | `/api/share/:token` | One rider's live location, for 4 hours |
+| Website | `/api/demo/*` | The public demo team |
+
+The full list is in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 
 ## Repo layout
 
@@ -69,6 +74,7 @@ Built by GitHub Actions only. Nothing is installed on anyone's computer, and no 
 | TiDB Cloud | Database | Adeel signs up and creates a free Starter instance |
 | OpenFreeMap | Map | Nothing, no account or key |
 | Cloudflare | maloomat.pk | Later, Adeel adds the record |
-| Resend, Expo, Google | | Not needed |
+| Google Cloud | Owner sign-in | Project Team Tracker, done |
+| Resend, Expo | | Not needed |
 
-Secrets are `DATABASE_URL`, `ADMIN_PASSWORD` and `SESSION_SECRET`. Adeel enters them in Vercel and in a local `.env` file. They never go in this repo or in chat.
+Secrets are `DATABASE_URL` and `SESSION_SECRET`. The Google client ID is public. Adeel enters them in Vercel and in a local `.env` file. They never go in this repo or in chat.

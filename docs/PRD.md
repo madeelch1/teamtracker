@@ -33,15 +33,15 @@ The app shows routes and distance. It does not measure fuel.
 | 7 | Time spent at each place | Agreed |
 | 8 | Owner adds one or more riders, who join with a team code and a rider code | Agreed |
 | 8a | Tracking runs only between **Start duty** and **End duty**, which the rider taps | Agreed |
-| 9 | One admin password protects adding riders, creating new codes and removing riders. No owner accounts. | Agreed |
+| 9 | Owners sign in with Google. Each gets a team and a private dashboard. Replaces the admin password. | Agreed |
 | 10 | Points saved on the phone when offline and sent when internet returns, even the next day | Agreed |
 | 11 | Estimated distance per trip, and the day's total in km and miles | Agreed |
 | 11a | Every stop of the day listed with arrival time, leaving time and length, and numbered on the map | Agreed |
 | 12 | Judges open the dashboard from a link, with no login | Agreed |
 | 13 | The page is at `/demo` and shows live riders under code names. Hackathon only, to be removed before any production version. | Agreed |
 | 14 | Visitors to `/demo` can view but not add, change or delete | Agreed |
-| 15 | One team for the hackathon | Agreed, may change with 16 |
-| 16 | Owners sign in with Google, each with their own team and private dashboard | Backlog. To be discussed after the end-to-end test. |
+| 15 | Break and Resume, with hours worked today, this week and in total | Agreed |
+| 16 | Share one rider's live location by link, for 4 hours, with Stop sharing | Agreed |
 | 17 | An owner's riders are all in one region, so the map opens on that owner's riders | Agreed |
 
 **Later, for production:** each owner signs up and sets up their own team, with a private dashboard. Resend would send the login emails.
@@ -55,18 +55,9 @@ The app shows routes and distance. It does not measure fuel.
 | Code | Belongs to | Purpose |
 |---|---|---|
 | Team code | The owner's team, same for every rider | Puts the rider in the right team |
-| Rider code | One rider, unique within the team | Says which rider this phone belongs to |
+| Rider code | One rider | Says which rider this phone belongs to |
 
-**Proposed details**
-
-1. The team code is created once, when the project is set up.
-2. Owner clicks **Add rider** and enters a name. The website creates a 6-digit rider code.
-3. The website shows one message to copy into WhatsApp, with the APK link and both codes.
-4. Rider installs the app, reads what will be tracked, agrees, and enters both codes once.
-5. The server links that phone to the rider and gives the app a secret token, kept in the phone's secure storage.
-6. The app sends that token with every upload. All journey data is stored in TiDB (**Agreed**), and the owner sees every rider in the team on one dashboard (**Agreed**).
-
-A rider code works for one phone. If the rider changes phone, the owner clicks **New code** and the old phone stops working. Wrong attempts are limited so codes cannot be guessed.
+The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
 
 ## 5. Recommended stack
 
@@ -78,7 +69,7 @@ A rider code works for one phone. If the rider changes phone, the owner clicks *
 | Android app | React Native with Expo, built as an APK | TypeScript across the whole project, with background location support |
 | Map | MapLibre with OpenFreeMap | See section 6 |
 | Address | Vercel's free address first. `teamtracker.maloomat.pk` later. | Nothing to set up at the start. A subdomain leaves the existing website and email untouched. |
-| Admin access | One password, stored as a secret setting in Vercel | Simplest protection for a single team. Never committed to the repo. |
+| Owner sign-in | Google Identity Services | Free, no passwords to keep, and no secret key |
 | Login email | Resend, production only | Not needed for the hackathon. Free plan: 3,000 emails a month, 100 a day. |
 | Tests | Node's built-in test runner | Nothing to install. Tests are written before the code. |
 | APK build | GitHub Actions, started by hand | Nothing installed on our computers, and limited build credits |
@@ -121,7 +112,7 @@ Key facts behind them:
 
 ## 9. Data
 
-Five tables: team, riders, shifts, points and failed attempts. See [DATABASE.md](DATABASE.md).
+Seven tables: owners, teams, riders, shifts, points, shares and failed attempts. See [DATABASE.md](DATABASE.md).
 
 Trips and stops are calculated from the points, so the rules can change without losing data.
 
@@ -147,7 +138,7 @@ The team has about 12 to 18 hours in total, and everything is built with AI in o
 | 2 | Database, API and joining by code | A phone joins and its points reach TiDB |
 | 3 | `/demo`: live map and path | A real ride shows on the live site |
 | 4 | Trips, stops, distance and offline sync | Times match a ride timed by hand |
-| 5 | `/admin`, `/get-app` and design polish | A judge can use it unaided |
+| 5 | Sign-in, riders page, `/get-app` and design polish | A judge can use it unaided |
 | 6 | Record the demo video, final check | All deliverables ready |
 
 Phases 2 and 3 can go ahead while the ride test runs. If time runs short, cut from phase 5 first.

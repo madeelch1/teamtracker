@@ -153,6 +153,62 @@
         "comments": "<p>When the wrong code or password was entered</p>"
     },
     {
+        "tableName": "owners",
+        "tableFileName": "owners",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>id",
+        "type": "CHAR",
+        "length": 36,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Random ID</p>"
+    },
+    {
+        "tableName": "owners",
+        "tableFileName": "owners",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>google_sub",
+        "type": "VARCHAR",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Google account number</p>"
+    },
+    {
+        "tableName": "owners",
+        "tableFileName": "owners",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "email",
+        "type": "VARCHAR",
+        "length": 255,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Shown to the owner, so they know which account is signed in</p>"
+    },
+    {
+        "tableName": "owners",
+        "tableFileName": "owners",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>team_id",
+        "type": "INT",
+        "length": 10,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>The team they own</p>"
+    },
+    {
         "tableName": "points",
         "tableFileName": "points",
         "tableType": "Table",
@@ -318,15 +374,29 @@
         "nullable": "√",
         "autoUpdated": "",
         "defaultValue": "null",
-        "comments": "<p>Scrambled rider code. Empty once used.</p>"
+        "comments": "<p>Scrambled rider code, to check what is typed</p>"
     },
     {
         "tableName": "riders",
         "tableFileName": "riders",
         "tableType": "Table",
-        "keyClass": "indexedColumn",
-        "keyTitle": "Indexed",
-        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>token_hash",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "code_sealed",
+        "type": "VARCHAR",
+        "length": 100,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Encrypted rider code, so the owner can see it</p>"
+    },
+    {
+        "tableName": "riders",
+        "tableFileName": "riders",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>token_hash",
         "type": "CHAR",
         "length": 64,
         "nullable": "√",
@@ -377,6 +447,48 @@
         "comments": "<p>Longitude of the newest point</p>"
     },
     {
+        "tableName": "shares",
+        "tableFileName": "shares",
+        "tableType": "Table",
+        "keyClass": "primaryKey",
+        "keyTitle": "Primary Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>token_hash",
+        "type": "CHAR",
+        "length": 64,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Scrambled secret from the shared link</p>"
+    },
+    {
+        "tableName": "shares",
+        "tableFileName": "shares",
+        "tableType": "Table",
+        "keyClass": "foreignKey",
+        "keyTitle": "Foreign Key",
+        "name": "<i class='icon ion-key iconkey' style='padding-left: 5px;'></i>rider_id",
+        "type": "CHAR",
+        "length": 36,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Whose live location is shared</p>"
+    },
+    {
+        "tableName": "shares",
+        "tableFileName": "shares",
+        "tableType": "Table",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>expires_at",
+        "type": "BIGINT",
+        "length": 19,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>When the link ends, 4 hours after it was made</p>"
+    },
+    {
         "tableName": "shifts",
         "tableFileName": "shifts",
         "tableType": "Table",
@@ -408,6 +520,20 @@
         "tableName": "shifts",
         "tableFileName": "shifts",
         "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "kind",
+        "type": "VARCHAR",
+        "length": 5,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "work",
+        "comments": "<p>work or break</p>"
+    },
+    {
+        "tableName": "shifts",
+        "tableFileName": "shifts",
+        "tableType": "Table",
         "keyClass": "indexedColumn",
         "keyTitle": "Indexed",
         "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>started_at",
@@ -416,7 +542,7 @@
         "nullable": "",
         "autoUpdated": "",
         "defaultValue": "null",
-        "comments": "<p>Start duty tapped</p>"
+        "comments": "<p>Start duty, Break or Resume tapped</p>"
     },
     {
         "tableName": "shifts",
@@ -430,7 +556,7 @@
         "nullable": "√",
         "autoUpdated": "",
         "defaultValue": "null",
-        "comments": "<p>End duty tapped. Empty while on duty.</p>"
+        "comments": "<p>Break, Resume or End duty tapped. Empty while it goes on.</p>"
     },
     {
         "tableName": "teams",
@@ -444,7 +570,7 @@
         "nullable": "",
         "autoUpdated": "",
         "defaultValue": "null",
-        "comments": "<p>Always 1 for the hackathon</p>"
+        "comments": "<p>Random number</p>"
     },
     {
         "tableName": "teams",
@@ -464,15 +590,43 @@
         "tableName": "teams",
         "tableFileName": "teams",
         "tableType": "Table",
-        "keyClass": "",
-        "keyTitle": "",
-        "name": "code",
+        "keyClass": "indexedColumn",
+        "keyTitle": "Indexed",
+        "name": "<i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i>code",
         "type": "VARCHAR",
         "length": 12,
         "nullable": "",
         "autoUpdated": "",
         "defaultValue": "null",
         "comments": "<p>Team code riders type when joining</p>"
+    },
+    {
+        "tableName": "teams",
+        "tableFileName": "teams",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "is_public",
+        "type": "TINYINT",
+        "length": 3,
+        "nullable": "",
+        "autoUpdated": "",
+        "defaultValue": "0",
+        "comments": "<p>1 for the one team shown on /demo</p>"
+    },
+    {
+        "tableName": "teams",
+        "tableFileName": "teams",
+        "tableType": "Table",
+        "keyClass": "",
+        "keyTitle": "",
+        "name": "claim_email",
+        "type": "VARCHAR",
+        "length": 255,
+        "nullable": "√",
+        "autoUpdated": "",
+        "defaultValue": "null",
+        "comments": "<p>Google address that gets this team when it first signs in. Then emptied.</p>"
     }
 ];
                     var config = {

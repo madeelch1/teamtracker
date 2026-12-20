@@ -160,3 +160,8 @@ Format:
 - **Request:** Test end to end first, discuss Google sign-in afterwards, and create a backlog file.
 - **Action:** Created BACKLOG.md with Google sign-in as item 1, and linked it from README.md, CLAUDE.md and memory.
 - **Why:** The core tracking must be proven on a real phone before new features.
+
+## 2026-12-20 11:50 +0500 | Adeel
+- **Request:** After trying version 1: add Break and Resume, total logged hours, Google sign-in for anyone, codes that stay visible and valid, version numbers on the app, a modern look, and a live location link that ends after 4 hours. Approved the mock screens, green and white. Asked what happens when GPS is off.
+- **Action:** Built version 2 on the branch google-sign-in, tests first. 142 tests pass locally, and 33 database tests pass on a real TiDB, including an upgrade from version 1. Created the Google Cloud project and public client ID. Adeel accepted Google's policy. Not live yet: TiDB signed out, so the live database is not upgraded.
+- **Why:** Adeel's feedback. GitHub database checks so far: 5. Vercel builds: 2. APK builds: 1.

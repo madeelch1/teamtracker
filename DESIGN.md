@@ -1,6 +1,6 @@
 # Design rules
 
-For the website and the rider app. Started from the UI UX Pro Max skill (minimal Swiss style, tracking blue, Fira Sans) and adapted. See the screens in [docs/mockups/index.html](docs/mockups/index.html).
+For the website and the rider app. Started from the UI UX Pro Max skill (minimal Swiss style, tracking blue, Fira Sans) and adapted. See the screens in [docs/mockups/v2.html](docs/mockups/v2.html).
 
 ## Principles
 
@@ -11,31 +11,34 @@ For the website and the rider app. Started from the UI UX Pro Max skill (minimal
 
 ## Colour
 
+Green and white, with blue only for routes.
+
 | Name | Hex | Use |
 |---|---|---|
-| Ink | `#14211B` | Text, stop markers |
-| Muted | `#55635B` | Secondary text |
-| Line | `#DCE3DE` | Borders |
-| Surface | `#F3F6F4` | Page background |
-| White | `#FFFFFF` | Panels |
-| Duty green | `#0B7A43` | On duty, main buttons |
-| Route blue | `#1D4ED8` | Journey path, selected rider |
-| Signal amber | `#A34A00` | No signal, points waiting |
-| Stop red | `#B42318` | End duty, remove |
+| Ink | `#101A15` | Text, stop markers |
+| Muted | `#5A6861` | Secondary text |
+| Line | `#E1E7E3` | Borders |
+| Mint | `#E3F3EA` | Selected rider, break screen |
+| Green | `#0B7A43` | Main buttons, on duty |
+| Deep green | `#0A3D29` | The whole rider screen while on duty |
+| Route blue | `#1D4ED8` | Journey path |
+| Amber | `#8A4B00` | No signal |
+| Red | `#B42318` | End duty, remove, stop sharing |
 
-Status always has a word and a shape as well as a colour.
+In the rider app, the colour of the whole screen shows the state. Status always has a word and a shape as well.
 
 ## Type
 
-Fira Sans for everything, weights 400, 500 and 700. Numbers use tabular figures so times and distances line up.
+Geist on the website, the phone's own font in the app. Large thin numbers for time. Tabular figures so times line up.
 
 ## Layout
 
-- Corners: 6 px on controls, 10 px on panels. No decorative shadows.
-- Touch targets: at least 48 px in the app, 8 px apart.
-- Phone dashboard: map on top, journey below.
+- Corners: 12 px on controls, 18 px on panels. No decorative shadows.
+- On wide screens the map fills the page and panels float on top. The map's credit line stays visible.
+- On phones: map on top, riders and journey below.
+- Touch targets: at least 48 px in the app.
 - Text contrast at least 4.5:1, visible keyboard focus, reduced motion respected.
 
 ## Words
 
-Use the same word everywhere: Start duty, End duty, trip, stop, no data, no signal. Buttons say what happens.
+Use the same word everywhere: Start duty, Break, Resume, End duty, trip, stop, no data, no signal. Buttons say what happens.

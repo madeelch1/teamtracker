@@ -46,7 +46,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           : <p className="warning">Sign-in is being set up. Try the live demo.</p>)}
         {problem && <p className="warning" role="alert">{problem}</p>}
         <Link href="/demo">See the live demo</Link>
-        <p className="note">Your first sign-in makes a team of your own. We keep your Google email address to recognise you.</p>
+        <p className="note">Your first sign-in makes a team of your own. We keep your Google email address to recognise you. <Link href="/privacy">Privacy</Link></p>
       </section>
       <div className="art" aria-hidden="true">
         <svg viewBox="0 0 560 560" preserveAspectRatio="xMidYMid slice">

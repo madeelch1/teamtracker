@@ -1,5 +1,7 @@
 failed_attempts
 shifts
 points
+owners
+shares
 riders
 teams
