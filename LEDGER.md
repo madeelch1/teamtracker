@@ -285,3 +285,8 @@ Format:
 - **Request:** A slide deck in Google Slides with a public link: problem, technology in brief, impact, team roles, pictures of the website and the app, how to add a driver, and 2 to 3 workflows. White background, colours of the logo. Make the routes of the sample riders look real.
 - **Action:** Made 12 slides and imported them into Adeel's Google Slides. Anyone with the link can view. Linked them from the README. The pictures show the real screens with made-up riders. The sample routes now follow real streets, on the branch preview-roads, which waits for the next website change. No build or deploy.
 - **Why:** The presentation is needed for the hackathon.
+
+## 2026-12-20 20:11 +0500 | Adeel
+- **Request:** Add to the slides: the SchemaSpy picture, why TiDB, the free plan of Vercel, how the APK is made, and the live testing.
+- **Action:** Added three slides after the technology slide, in the same Google Slides file, so the link is unchanged. It now has 15 slides. No build or deploy.
+- **Why:** The presentation should show how the project was built and tested.
