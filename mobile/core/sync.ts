@@ -3,7 +3,8 @@
 import type { Fix } from './recorder.ts'
 
 export type SavedPoint = Fix & { id: string; shiftId: string }
-export type SavedShift = { id: string; startedAt: number; endedAt: number | null }
+export type Kind = 'work' | 'break'
+export type SavedShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
 export type Batch = { points: SavedPoint[]; shifts: SavedShift[] }
 export type Reply = { status: number; savedIds: string[]; rejectedIds: string[] }
 export type SyncResult = 'synced' | 'waiting' | 'join_again'

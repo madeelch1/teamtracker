@@ -1,22 +1,38 @@
 // Everything the phone must remember, in SQLite, so it survives closing the app or restarting the phone.
-import { shouldRecord, type Fix } from './recorder.ts'
-import type { Batch, Outbox } from './sync.ts'
+import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
+import type { Batch, Kind, Outbox, SavedShift } from './sync.ts'
 
 type Value = string | number | null
 export type Sql = {
   run(sql: string, values?: Value[]): Promise<void>
   all(sql: string, values?: Value[]): Promise<Record<string, unknown>[]>
 }
-export type Duty = { startedAt: number | null; endedAt: number | null }
+export type Duty = {
+  state: 'off' | Kind
+  /** Start duty was tapped. */
+  startedAt: number | null
+  /** The current stretch of work or break began. */
+  since: number | null
+  endedAt: number | null
+}
+export type Summary = {
+  workedTodayMs: number; breakTodayMs: number; distanceM: number; stops: number
+  workedWeekMs: number; allTimeMs: number
+  /** Days of this week with work, Monday first. */
+  week: { start: number; workedMs: number }[]
+}
 export type PhoneStore = Outbox & {
   setUp(): Promise<void>
-  joinAs(rider: string): Promise<void>
-  /** The latest shift, or nulls before the first one. */
+  /** Keeps the data when the same rider joins again. History is what the server remembers. */
+  joinAs(rider: string, history?: SavedShift[]): Promise<void>
   duty(): Promise<Duty>
   startDuty(now: number): Promise<void>
+  takeBreak(now: number): Promise<void>
+  resume(now: number): Promise<void>
   endDuty(now: number): Promise<void>
-  /** Saves the fix if on duty and worth saving. */
+  /** Saves the fix if working and worth saving. */
   record(fix: Fix): Promise<boolean>
+  summary(now: number): Promise<Summary>
   waiting(): Promise<number>
 }
 
@@ -28,8 +44,17 @@ const SENDING = 2
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
+  // A row of shifts is one stretch of work or break. Stretches that touch are one duty.
   const openShift = async () =>
-    (await sql.all('SELECT id, last_fix FROM shifts WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1'))[0]
+    (await sql.all('SELECT id, kind, last_fix FROM shifts WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1'))[0]
+  const begin = (kind: Kind, now: number) =>
+    sql.run('INSERT INTO shifts (id, kind, started_at, ended_at, state) VALUES (?, ?, ?, NULL, ?)', [newId(), kind, now, CHANGED])
+  const finish = (now: number) =>
+    sql.run('UPDATE shifts SET ended_at = MAX(started_at, ?), state = ? WHERE ended_at IS NULL', [now, CHANGED])
+  const allShifts = async () =>
+    (await sql.all('SELECT * FROM shifts ORDER BY started_at, rowid')).map((s) => ({
+      kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at), distanceM: Number(s.distance_m), stops: Number(s.stops),
+    }))
 
   return {
     async setUp() {
@@ -37,48 +62,95 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       await sql.run('CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT)')
       await sql.run('CREATE TABLE IF NOT EXISTS points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL)')
       await sql.run('CREATE INDEX IF NOT EXISTS points_time ON points (recorded_at)')
+      // Added in version 2
+      const columns = new Set((await sql.all('PRAGMA table_info(shifts)')).map((c) => c.name))
+      for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
+        if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
     },
 
-    async joinAs(rider) {
+    async joinAs(rider, history = []) {
       const [old] = await sql.all('SELECT name FROM rider')
-      if (old?.name === rider) return
-      for (const table of ['points', 'shifts', 'rider']) await sql.run(`DELETE FROM ${table}`)
-      await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
+      if (old?.name !== rider) {
+        for (const table of ['points', 'shifts', 'rider']) await sql.run(`DELETE FROM ${table}`)
+        await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
+      }
+      for (const s of history)
+        if (s.endedAt !== null)
+          await sql.run('INSERT OR IGNORE INTO shifts (id, kind, started_at, ended_at, state) VALUES (?, ?, ?, ?, ?)', [s.id, s.kind, s.startedAt, s.endedAt, SENT])
     },
 
     async duty() {
-      const [s] = await sql.all('SELECT started_at, ended_at FROM shifts ORDER BY started_at DESC LIMIT 1')
-      return { startedAt: num(s?.started_at), endedAt: num(s?.ended_at) }
+      const all = await allShifts()
+      const last = all.at(-1)
+      if (!last) return { state: 'off', startedAt: null, since: null, endedAt: null }
+      let first = all.length - 1
+      while (first > 0 && all[first - 1].endedAt === all[first].startedAt) first--
+      return { state: last.endedAt === null ? last.kind : 'off', startedAt: all[first].startedAt, since: last.startedAt, endedAt: last.endedAt }
     },
 
     async startDuty(now) {
-      if (await openShift()) return
-      await sql.run('INSERT INTO shifts (id, started_at, ended_at, state) VALUES (?, ?, NULL, ?)', [newId(), now, CHANGED])
+      if (!(await openShift())) await begin('work', now)
     },
 
-    async endDuty(now) {
-      await sql.run('UPDATE shifts SET ended_at = MAX(started_at, ?), state = ? WHERE ended_at IS NULL', [now, CHANGED])
+    async takeBreak(now) {
+      if ((await openShift())?.kind !== 'work') return
+      await finish(now)
+      await begin('break', now)
     },
+
+    async resume(now) {
+      if ((await openShift())?.kind !== 'break') return
+      await finish(now)
+      await begin('work', now)
+    },
+
+    endDuty: finish,
 
     async record(fix) {
       const shift = await openShift()
-      if (!shift) return false
-      const last = shift.last_fix ? (JSON.parse(String(shift.last_fix)) as Fix) : null
-      if (!shouldRecord(last, fix)) return false
+      if (shift?.kind !== 'work') return false
+      const saved = shift.last_fix ? JSON.parse(String(shift.last_fix)) : null
+      const trail: Trail | null = saved?.fix ? saved : null // version 1 kept only the fix
+      if (!shouldRecord(trail?.fix ?? saved, fix)) return false
       await sql.run(
         'INSERT INTO points (id, shift_id, lat, lng, accuracy, speed, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [newId(), String(shift.id), fix.lat, fix.lng, fix.accuracy, fix.speed, fix.recordedAt],
       )
-      await sql.run('UPDATE shifts SET last_fix = ? WHERE id = ?', [JSON.stringify(fix), String(shift.id)])
+      const next = follow(trail, fix)
+      await sql.run('UPDATE shifts SET last_fix = ?, distance_m = distance_m + ?, stops = stops + ? WHERE id = ?', [
+        JSON.stringify(next.trail), next.movedM, next.newStop ? 1 : 0, String(shift.id),
+      ])
       return true
+    },
+
+    async summary(now) {
+      const all = await allShifts()
+      const day = (offset: number) => {
+        const d = new Date(now)
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset).getTime()
+      }
+      const time = (kind: Kind, from: number, to: number) =>
+        all.filter((s) => s.kind === kind).reduce((sum, s) => sum + Math.max(0, Math.min(s.endedAt ?? now, to) - Math.max(s.startedAt, from)), 0)
+      const monday = -((new Date(now).getDay() + 6) % 7)
+      const week = []
+      for (let i = monday; i <= 0; i++) {
+        const workedMs = time('work', day(i), day(i + 1))
+        if (workedMs > 0) week.push({ start: day(i), workedMs })
+      }
+      const today = all.filter((s) => (s.endedAt ?? now) > day(0))
+      return {
+        workedTodayMs: time('work', day(0), day(1)), breakTodayMs: time('break', day(0), day(1)),
+        distanceM: today.reduce((sum, s) => sum + s.distanceM, 0), stops: today.reduce((sum, s) => sum + s.stops, 0),
+        workedWeekMs: week.reduce((sum, d) => sum + d.workedMs, 0), allTimeMs: time('work', 0, Infinity), week,
+      }
     },
 
     async nextBatch(limit): Promise<Batch> {
       await sql.run('UPDATE shifts SET state = ? WHERE state = ?', [SENDING, CHANGED])
-      const shifts = await sql.all('SELECT id, started_at, ended_at FROM shifts WHERE state = ? ORDER BY started_at LIMIT 100', [SENDING])
+      const shifts = await sql.all('SELECT id, kind, started_at, ended_at FROM shifts WHERE state = ? ORDER BY started_at LIMIT 100', [SENDING])
       const points = await sql.all('SELECT * FROM points ORDER BY recorded_at LIMIT ?', [limit])
       return {
-        shifts: shifts.map((s) => ({ id: String(s.id), startedAt: Number(s.started_at), endedAt: num(s.ended_at) })),
+        shifts: shifts.map((s) => ({ id: String(s.id), kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at) })),
         points: points.map((p) => ({
           id: String(p.id), shiftId: String(p.shift_id), lat: Number(p.lat), lng: Number(p.lng),
           accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),

@@ -1,5 +1,7 @@
 // Checks what a phone sends before it reaches the database.
 
+import type { Kind } from './journey.ts'
+
 export const MAX_POINTS = 500
 const MAX_SHIFTS = 100
 const CLOCK_TOLERANCE_MS = 10 * 60_000
@@ -8,7 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export type SyncPoint = {
   id: string; shiftId: string; lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number
 }
-export type SyncShift = { id: string; startedAt: number; endedAt: number | null }
+export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
 /** The phone may delete rejected items, because they can never be saved. */
 export type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
 
@@ -27,8 +29,9 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
   for (const s of shifts) {
     if (!isId(s?.id)) continue
     const endedAt = s.endedAt ?? null
-    if (isTime(s.startedAt) && (endedAt === null || (isTime(endedAt) && endedAt >= s.startedAt)))
-      batch.shifts.push({ id: s.id, startedAt: s.startedAt, endedAt })
+    const kind = s.kind ?? 'work' // the first app version sends no kind
+    if ((kind === 'work' || kind === 'break') && isTime(s.startedAt) && (endedAt === null || (isTime(endedAt) && endedAt >= s.startedAt)))
+      batch.shifts.push({ id: s.id, kind, startedAt: s.startedAt, endedAt })
     else batch.rejectedIds.push(s.id)
   }
   for (const p of points) {

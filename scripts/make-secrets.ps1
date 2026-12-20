@@ -1,4 +1,4 @@
-# Turns the TiDB connection string you copied into the three Vercel secrets.
+# Turns the TiDB connection string you copied into the two Vercel secrets.
 # Copies them, ready to paste, and saves them in .env, which git ignores. Shows no secrets.
 param([string]$Text = (Get-Clipboard -Raw), [string]$EnvFile = "$PSScriptRoot\..\.env", [switch]$NoCopy)
 
@@ -22,10 +22,9 @@ function New-Secret([int]$Length) {
 
 $lines = @(
   "DATABASE_URL=mysql://${user}:${password}@${server}/teamtracker"
-  "ADMIN_PASSWORD=$(New-Secret 16)"
   "SESSION_SECRET=$(New-Secret 48)"
 )
 [IO.File]::WriteAllLines([IO.Path]::GetFullPath($EnvFile), $lines)
 if (-not $NoCopy) { Set-Clipboard -Value ($lines -join "`r`n") }
-Write-Host 'Done. All three secrets are copied. Paste them into the first Key box in Vercel.' -ForegroundColor Green
-Write-Host 'They are also saved in the .env file in the project folder. Your admin password is in there.'
+Write-Host 'Done. Both secrets are copied. Paste them into the first Key box in Vercel.' -ForegroundColor Green
+Write-Host 'They are also saved in the .env file in the project folder.'

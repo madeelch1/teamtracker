@@ -4,24 +4,37 @@ import { createApi, type Api } from '../core/api.ts'
 import { memoryStore } from '../core/memoryStore.ts'
 
 const MIN = 60_000
-type Leg = { to: [number, number]; minutes: number } | { wait: number } | { silent: number; to: [number, number] }
+type Leg = { to: [number, number]; minutes: number } | { wait: number } | { rest: number } | { silent: number; to: [number, number] }
 
 export async function previewApi(): Promise<Api> {
   const api = createApi({
-    store: memoryStore({ name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret', adminPassword: 'preview',
+    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret',
+    verifyGoogle: async (c) => (c === 'preview' ? { sub: 'preview', email: 'you@example.com', name: 'Adeel Preview' } : null),
   })
-  const session = (await api.login('preview', 'preview')).body.session
+  const session = (await api.signIn('preview')).body.session
+  await api.renameTeam(session, 'City Riders')
 
   async function rider(name: string, start: number, from: [number, number], legs: Leg[], ended: boolean) {
     const { riderCode, teamCode } = (await api.addRider(session, name)).body
     const { token } = (await api.join({ teamCode, riderCode }, name)).body
     const shiftId = randomUUID()
     const points: object[] = []
+    const shifts: { id: string; kind: string; startedAt: number; endedAt: number | null }[] = [{ id: shiftId, kind: 'work', startedAt: start, endedAt: null }]
+    const turn = (kind: string) => {
+      shifts[shifts.length - 1].endedAt = t
+      shifts.push({ id: randomUUID(), kind, startedAt: t, endedAt: null })
+    }
     let [lng, lat] = from
     let t = start
     const add = (x: number, y: number) =>
       points.push({ id: randomUUID(), shiftId, lng: x, lat: y, accuracy: 8, speed: null, recordedAt: t })
     for (const leg of legs) {
+      if ('rest' in leg) {
+        turn('break')
+        t += leg.rest * MIN
+        if (leg !== legs[legs.length - 1]) turn('work')
+        continue
+      }
       if ('silent' in leg) {
         t += leg.silent * MIN
         ;[lng, lat] = leg.to
@@ -37,19 +50,22 @@ export async function previewApi(): Promise<Api> {
       }
       ;[lng, lat] = to
     }
+    if (ended) shifts[shifts.length - 1].endedAt = t
     for (let i = 0; i < points.length; i += 400)
-      await api.sync(token, { shifts: [{ id: shiftId, startedAt: start, endedAt: ended ? t : null }], points: points.slice(i, i + 400) })
+      await api.sync(token, { shifts, points: points.slice(i, i + 400) })
   }
 
   const now = Date.now()
-  await rider('Falcon', now - 235 * MIN, [67.0099, 24.8615], [
+  await rider('Falcon', now - 255 * MIN, [67.0099, 24.8615], [
     { to: [67.0282, 24.8607], minutes: 12 }, { wait: 22 }, { to: [67.0305, 24.8138], minutes: 26 }, { wait: 45 },
-    { to: [67.0644, 24.8326], minutes: 18 }, { silent: 9, to: [67.0797, 24.8607] }, { to: [67.0971, 24.9204], minutes: 25 },
+    { to: [67.0644, 24.8326], minutes: 18 }, { silent: 9, to: [67.0797, 24.8607] }, { rest: 20 }, { to: [67.0971, 24.9204], minutes: 25 },
     { wait: 30 }, { to: [67.0365, 24.9425], minutes: 28 },
   ], true)
   await rider('Markhor', now - 40 * MIN, [67.1308, 24.8303], [{ to: [67.0797, 24.8607], minutes: 30 }, { to: [67.0644, 24.8726], minutes: 10 }], false)
   await rider('Chinar', now - 76 * MIN, [67.0822, 24.9056], [{ to: [67.0297, 24.9008], minutes: 45 }], false)
   await rider('Eagle', now - 50 * MIN, [-73.9857, 40.7484], [{ to: [-73.9680, 40.7851], minutes: 20 }, { wait: 12 }, { to: [-73.9442, 40.6782], minutes: 18 }], false)
+  await rider('Shaheen', now - 72 * MIN, [67.0644, 24.8326], [{ to: [67.0305, 24.8138], minutes: 60 }, { rest: 12 }], false)
   await rider('Ravi', now - 30 * 60 * MIN, [67.0282, 24.8607], [{ to: [67.0305, 24.8138], minutes: 25 }], true)
+  await api.addRider(session, 'Tango')
   return api
 }

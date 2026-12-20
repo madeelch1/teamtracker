@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { newRiderCode, newTeamCode, newToken, cleanCode, hashSecret, safeEqual, signSession, verifySession } from './secrets.ts'
+import { newRiderCode, newTeamCode, newToken, cleanCode, hashSecret, safeEqual, signSession, readSession, seal, unseal } from './secrets.ts'
 
 const NOW = 1_800_000_000_000
 const KEY = 'test-session-secret-that-is-long-enough'
@@ -36,15 +36,25 @@ test('safeEqual compares text of any length', () => {
   assert.equal(safeEqual('', 'a'), false)
 })
 
-test('admin session works until it expires', () => {
-  const s = signSession(NOW + 1000, KEY)
-  assert.equal(verifySession(s, KEY, NOW), true)
-  assert.equal(verifySession(s, KEY, NOW + 1001), false)
+test('a session names its owner until it expires', () => {
+  const s = signSession('owner-1', NOW + 1000, KEY)
+  assert.equal(readSession(s, KEY, NOW), 'owner-1')
+  assert.equal(readSession(s, KEY, NOW + 1001), null)
 })
 
 test('changed, foreign or empty sessions are refused', () => {
-  const s = signSession(NOW + 1000, KEY)
-  assert.equal(verifySession(s.replace(String(NOW + 1000), String(NOW + 9999)), KEY, NOW), false)
-  assert.equal(verifySession(s, 'another-key', NOW), false)
-  for (const bad of ['', 'x', '.', undefined]) assert.equal(verifySession(bad, KEY, NOW), false)
+  const s = signSession('owner-1', NOW + 1000, KEY)
+  assert.equal(readSession(s.replace('owner-1', 'owner-2'), KEY, NOW), null)
+  assert.equal(readSession(s.replace(String(NOW + 1000), String(NOW + 9999)), KEY, NOW), null)
+  assert.equal(readSession(s, 'another-key', NOW), null)
+  for (const bad of ['', 'x', '..', undefined]) assert.equal(readSession(bad, KEY, NOW), null)
+})
+
+test('a sealed code can be read back only with the same key', () => {
+  const sealed = seal('482913', KEY)
+  assert.ok(!sealed.includes('482913'))
+  assert.notEqual(sealed, seal('482913', KEY))
+  assert.equal(unseal(sealed, KEY), '482913')
+  assert.equal(unseal(sealed, 'another-key'), null)
+  assert.equal(unseal('rubbish', KEY), null)
 })

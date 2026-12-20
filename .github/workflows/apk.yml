@@ -40,6 +40,7 @@ jobs:
       - name: Check what was built
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk teamtracker.apk
+          cp teamtracker.apk "teamtracker-1.0.$VERSION_CODE.apk"
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$TOOLS/apksigner" verify --print-certs teamtracker.apk
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -E "^package|uses-permission|sdkVersion|native-code"
@@ -48,4 +49,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REASON: ${{ inputs.reason }}
-        run: gh release create "v1.0.$VERSION_CODE" teamtracker.apk --title "Team Tracker 1.0.$VERSION_CODE" --notes "$REASON" --latest
+        run: gh release create "v1.0.$VERSION_CODE" "teamtracker-1.0.$VERSION_CODE.apk" teamtracker.apk --target "$GITHUB_SHA" --title "Team Tracker 1.0.$VERSION_CODE" --notes "$REASON" --latest

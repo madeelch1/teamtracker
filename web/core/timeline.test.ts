@@ -36,3 +36,16 @@ test('the map gets a dashed line across missing data, but not across time off du
   const j = buildJourney(points, [{ startedAt: 0, endedAt: 11 * 60_000 }, { startedAt: 60 * 60_000, endedAt: 61 * 60_000 }])
   assert.deepEqual(j.gaps, [[[67, 24.81], [67, 24.82]]])
 })
+
+test('a break is inside one duty, not an end and a new start', () => {
+  const t = timeline(
+    [{ startedAt: 0, endedAt: 50 }, { startedAt: 50, endedAt: 80, kind: 'break' }, { startedAt: 80, endedAt: null }],
+    [seg('trip', 0, 50), seg('break', 50, 80), seg('trip', 80, 120)],
+  )
+  assert.deepEqual(kinds(t), ['start', 'trip', 'break', 'resume', 'trip', 'latest'])
+})
+
+test('a break still going on is the last entry', () => {
+  const t = timeline([{ startedAt: 0, endedAt: 50 }, { startedAt: 50, endedAt: null, kind: 'break' }], [seg('trip', 0, 50), seg('break', 50, 90)])
+  assert.deepEqual(kinds(t), ['start', 'trip', 'break'])
+})

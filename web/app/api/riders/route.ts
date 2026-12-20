@@ -1,7 +1,8 @@
-import { BRIEF_CACHE, respond } from '../../../lib/server.ts'
+import { bodyOf, change, query, respond, session } from '../../../lib/server.ts'
 
-export const dynamic = 'force-dynamic'
+export const GET = (req: Request) => respond((api) => api.riders(session(req), query(req, 'zone')))
 
-export async function GET() {
-  return respond((api) => api.riders(), BRIEF_CACHE)
+export async function POST(req: Request) {
+  const body = (await bodyOf(req)) as { name?: unknown } | null
+  return change(req, (api) => api.addRider(session(req), body?.name))
 }

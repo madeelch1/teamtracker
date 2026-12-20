@@ -106,3 +106,18 @@ test('totals add up trips and stops', () => {
   const j = buildJourney(track(0, 30, (m) => (m < 10 ? m * 500 : m < 20 ? 5000 : 5000 + (m - 20) * 500)), [])
   assert.equal(j.tripMs + j.stopMs, 30 * MIN)
 })
+
+test('a break is its own part, with no line drawn across it', () => {
+  const j = buildJourney(
+    [...track(0, 10, (m) => m * 500), ...track(30, 40, (m) => m * 500)],
+    [
+      { startedAt: T0, endedAt: T0 + 10 * MIN, kind: 'work' },
+      { startedAt: T0 + 10 * MIN, endedAt: T0 + 30 * MIN, kind: 'break' },
+      { startedAt: T0 + 30 * MIN, endedAt: T0 + 40 * MIN, kind: 'work' },
+    ],
+  )
+  assert.deepEqual(types(j), ['trip', 'break', 'trip'])
+  assert.deepEqual(j.gaps, [])
+  near(j.distanceM, 10_000, 20)
+  assert.equal(j.stopMs, 0)
+})

@@ -4,7 +4,7 @@ if (!/^https:\/\/[\w.-]+$/.test(serverUrl)) throw new Error('SERVER_URL must loo
 export default {
   name: 'Team Tracker',
   slug: 'teamtracker',
-  version: '1.0.0',
+  version: `1.0.${process.env.VERSION_CODE ?? 0}`,
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',

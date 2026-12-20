@@ -36,7 +36,7 @@ test('on duty, points are saved until End duty', async () => {
   const batch = await store.nextBatch(10)
   assert.equal(batch.points.length, 1)
   assert.equal(batch.points[0].shiftId, batch.shifts[0].id)
-  assert.deepEqual(batch.shifts[0], { id: batch.shifts[0].id, startedAt: T0, endedAt: T0 + 10_000 })
+  assert.deepEqual(batch.shifts[0], { id: batch.shifts[0].id, kind: 'work', startedAt: T0, endedAt: T0 + 10_000 })
 })
 
 test('starting twice keeps the first start', async () => {
@@ -51,7 +51,7 @@ test('duty and unsent points survive the app closing', async () => {
   await store.record(fix(0))
   const reopened = open()
   await reopened.setUp()
-  assert.deepEqual(await reopened.duty(), { startedAt: T0, endedAt: null })
+  assert.deepEqual(await reopened.duty(), { state: 'work', startedAt: T0, since: T0, endedAt: null })
   assert.equal(await reopened.waiting(), 2)
 })
 
@@ -119,5 +119,89 @@ test('joining as someone else clears the old rider\'s data, rejoining as the sam
   assert.equal(await store.waiting(), 2)
   await store.joinAs('Markhor')
   assert.equal(await store.waiting(), 0)
-  assert.equal((await store.duty()).startedAt, null)
+  assert.deepEqual(await store.duty(), { state: 'off', startedAt: null, since: null, endedAt: null })
+})
+
+const MIN = 60_000
+
+test('break and resume are one duty', async () => {
+  await store.startDuty(T0)
+  await store.takeBreak(T0 + 10 * MIN)
+  assert.deepEqual(await store.duty(), { state: 'break', startedAt: T0, since: T0 + 10 * MIN, endedAt: null })
+  assert.equal(await store.record(fix(700)), false, 'nothing is recorded on a break')
+  await store.resume(T0 + 30 * MIN)
+  assert.deepEqual(await store.duty(), { state: 'work', startedAt: T0, since: T0 + 30 * MIN, endedAt: null })
+  assert.equal(await store.record(fix(1900)), true)
+  await store.endDuty(T0 + 40 * MIN)
+  assert.deepEqual(await store.duty(), { state: 'off', startedAt: T0, since: T0 + 30 * MIN, endedAt: T0 + 40 * MIN })
+  const { shifts } = await store.nextBatch(10)
+  assert.deepEqual(shifts.map((s) => s.kind), ['work', 'break', 'work'])
+})
+
+test('duty can end during a break, and buttons pressed at the wrong time do nothing', async () => {
+  await store.takeBreak(T0)
+  await store.resume(T0)
+  assert.equal((await store.duty()).state, 'off')
+  await store.startDuty(T0)
+  await store.resume(T0 + MIN)
+  await store.takeBreak(T0 + 2 * MIN)
+  await store.takeBreak(T0 + 3 * MIN)
+  await store.startDuty(T0 + 4 * MIN)
+  await store.endDuty(T0 + 5 * MIN)
+  assert.deepEqual((await store.nextBatch(10)).shifts.map((s) => [s.kind, s.startedAt, s.endedAt]), [
+    ['work', T0, T0 + 2 * MIN], ['break', T0 + 2 * MIN, T0 + 5 * MIN],
+  ])
+})
+
+test('hours today, this week and in total, without breaks', async () => {
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime() // 14 December 2026 is a Monday
+  const H = 60 * MIN
+  await store.joinAs('Falcon', [
+    { id: 'old', kind: 'work', startedAt: at(11, 9), endedAt: at(11, 12) },
+    { id: 'mon', kind: 'work', startedAt: at(14, 9), endedAt: at(14, 17) },
+  ])
+  await store.startDuty(at(16, 9))
+  await store.takeBreak(at(16, 11))
+  await store.resume(at(16, 12))
+  const s = await store.summary(at(16, 13))
+  assert.equal(s.workedTodayMs, 3 * H)
+  assert.equal(s.breakTodayMs, 1 * H)
+  assert.equal(s.workedWeekMs, 11 * H)
+  assert.equal(s.allTimeMs, 14 * H)
+  assert.deepEqual(s.week, [{ start: at(14, 0), workedMs: 8 * H }, { start: at(16, 0), workedMs: 3 * H }])
+})
+
+test('past hours from the server are not sent back', async () => {
+  await store.joinAs('Falcon', [{ id: 'old', kind: 'work', startedAt: T0, endedAt: T0 + MIN }])
+  assert.equal(await store.waiting(), 0)
+})
+
+test('distance and stops today are counted on the phone, also after sending', async () => {
+  const start = new Date(2026, 11, 16, 9).getTime()
+  const at = (s: number, metres: number) => ({ lat: 24.86 + metres / 111_195, lng: 67, accuracy: 8, speed: null, recordedAt: start + s * 1000 })
+  await store.startDuty(start)
+  for (let s = 0; s <= 600; s += 15) await store.record(at(s, s * 8))
+  for (let s = 615; s <= 1215; s += 15) await store.record(at(s, 4800 + (s % 30 ? 6 : 0)))
+  const sent = await store.nextBatch(1000)
+  await store.markDone([...sent.points, ...sent.shifts].map((x) => x.id))
+  const { distanceM, stops } = await store.summary(start + 1300 * 1000)
+  assert.ok(Math.abs(distanceM - 4800) < 60, String(distanceM))
+  assert.equal(stops, 1)
+})
+
+test('a phone updated from version 1 keeps its duty and unsent points', async () => {
+  const old = new DatabaseSync(':memory:')
+  old.exec(`CREATE TABLE rider (name TEXT NOT NULL);
+    CREATE TABLE shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT);
+    CREATE TABLE points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL);
+    INSERT INTO shifts VALUES ('s', ${T0}, NULL, 1, '{"lat":24.86,"lng":67,"accuracy":8,"speed":null,"recordedAt":${T0}}');
+    INSERT INTO points VALUES ('p', 's', 24.86, 67, 8, NULL, ${T0});`)
+  db = old
+  store = open()
+  await store.setUp()
+  await store.setUp()
+  assert.equal((await store.duty()).state, 'work')
+  assert.equal(await store.record(fix(30)), true)
+  assert.equal((await store.nextBatch(10)).points.length, 2)
+  assert.equal((await store.nextBatch(10)).shifts[0].kind, 'work')
 })

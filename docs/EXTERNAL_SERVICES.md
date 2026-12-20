@@ -8,8 +8,9 @@ Every outside service the project uses, for reviewers. Checked on 2026-12-20. Up
 |---|---|---|---|---|---|
 | OpenFreeMap | `https://tiles.openfreemap.org` | Viewer's browser | Street map | None | Free, no limit on map views or requests. No uptime guarantee. |
 | TiDB Cloud Starter | Host in the `DATABASE_URL` secret | Our server only | Stores riders, shifts and location points | Adeel's account | Free quota per instance: 5 GiB row storage, 50 million request units a month |
+| Google sign-in | `https://accounts.google.com/gsi/client` (button), `https://www.googleapis.com/oauth2/v3/certs` (public keys) | Owner's browser; our server | Signs owners in | Public client ID, no secret. Adeel's Google Cloud project. | Free |
 | Vercel | `https://teamtracker-eosin.vercel.app` | Rider app, viewer's browser | Runs the website and our API | Adeel's account | Free plan includes 1,000,000 function calls a month |
-| GitHub Releases | `https://github.com/madeelch1/teamtracker/releases` | Rider's phone, once | APK download | None to download | Free |
+| GitHub Releases | `https://github.com/madeelch1/teamtracker/releases`, `https://api.github.com` (newest version) | Rider's phone, once | APK download | None to download | Free |
 
 ### Map URLs in detail
 
@@ -35,9 +36,13 @@ All map requests go to one host, with no API key:
 |---|---|---|
 | `POST /api/join` | Rider app | Team code and rider code, limited attempts |
 | `POST /api/sync` | Rider app | Phone's secret token |
-| `GET /api/riders` | Website | Public for the hackathon |
-| `GET /api/riders/:id/journey?date=&zone=` | Website | Public for the hackathon |
-| `/api/admin/*` | Website | Admin password |
+| `GET /api/riders`, `GET /api/riders/:id/journey?date=&zone=` | Website | Signed-in owner, own team only |
+| `POST /api/riders`, `DELETE /api/riders/:id`, `POST /api/riders/:id/code` | Website | Signed-in owner, own team only |
+| `POST` and `DELETE /api/riders/:id/share` | Website | Signed-in owner, own team only |
+| `GET` and `PATCH /api/team` | Website | Signed-in owner |
+| `POST` and `DELETE /api/session` | Website | Google token to sign in |
+| `GET /api/share/:token` | Anyone with the link | Secret link, ends after 4 hours |
+| `GET /api/demo/riders`, `GET /api/demo/riders/:id/journey` | Anyone | Public, one demo team only |
 
 ## Used only to build the project
 
@@ -63,4 +68,4 @@ Google Maps, Mapbox, SMS services, address lookup (geocoding), route planning, a
 
 ## Secrets
 
-`DATABASE_URL`, `ADMIN_PASSWORD` and `SESSION_SECRET` are stored in Vercel, never in this repo. See [SETUP.md](SETUP.md).
+`DATABASE_URL` and `SESSION_SECRET` are stored in Vercel, never in this repo. See [SETUP.md](SETUP.md).

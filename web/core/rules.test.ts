@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { riderStatus, dayRange, isBlocked } from './rules.ts'
+import { riderStatus, dayRange, weekStart, timeIn, isBlocked } from './rules.ts'
 
 const NOW = Date.parse('2026-12-20T10:00:00Z')
 
@@ -9,6 +9,7 @@ test('status: on duty, no signal, off duty', () => {
   assert.equal(riderStatus({ onDuty: true, lastSeenAt: NOW - 120_000 }, NOW), 'no_signal')
   assert.equal(riderStatus({ onDuty: true, lastSeenAt: null }, NOW), 'no_signal')
   assert.equal(riderStatus({ onDuty: false, lastSeenAt: NOW }, NOW), 'off_duty')
+  assert.equal(riderStatus({ onDuty: true, onBreak: true, lastSeenAt: null }, NOW), 'on_break')
 })
 
 test('a day starts and ends at midnight in the viewer\'s time zone', () => {
@@ -41,4 +42,21 @@ test('five wrong attempts in 15 minutes blocks the next one', () => {
   assert.equal(isBlocked(recent, NOW), false)
   assert.equal(isBlocked([...recent, NOW - 5 * 60_000], NOW), true)
   assert.equal(isBlocked([...recent, NOW - 16 * 60_000], NOW), false)
+})
+
+test('a week starts on Monday in the viewer\'s time zone', () => {
+  for (const d of ['2026-12-14', '2026-12-16', '2026-12-20'])
+    assert.equal(weekStart(d, 'Asia/Karachi'), Date.parse('2026-12-13T19:00:00Z'), d)
+})
+
+test('time worked counts only work, only inside the range, and an open shift up to a moment', () => {
+  const rows = [
+    { startedAt: 0, endedAt: 100, kind: 'work' as const },
+    { startedAt: 100, endedAt: 130, kind: 'break' as const },
+    { startedAt: 130, endedAt: null, kind: 'work' as const },
+  ]
+  assert.equal(timeIn(rows, 'work', 0, 1000, 200), 170)
+  assert.equal(timeIn(rows, 'break', 0, 1000, 200), 30)
+  assert.equal(timeIn(rows, 'work', 50, 150, 200), 70)
+  assert.equal(timeIn(rows, 'work', 0, 1000, 120), 100, 'never negative')
 })

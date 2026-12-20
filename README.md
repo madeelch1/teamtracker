@@ -22,7 +22,8 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Mock screens and design rules | Approved |
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, admin | Done, tested |
-| Website: `/demo`, `/admin`, `/get-app` | Live |
+| Website version 1 | Live |
+| Version 2: Google sign-in, private teams, breaks, hours, share links, new design | Built and tested on the `google-sign-in` branch. Not live yet. |
 | Android app screens and background tracking | Built. Not yet tested on a phone. |
 | APK build on GitHub | Version 1 is ready in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
@@ -33,7 +34,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 |---|---|
 | [PRD](docs/PRD.md) | Problem, solution, exact scope, stack, risks, build order |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
-| [Mock screens](docs/mockups/index.html) | Every screen and workflow. Download the file and open it in a browser. |
+| [Mock screens](docs/mockups/v2.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
 | [Database](docs/DATABASE.md) | The five tables, what is stored and what is not, SchemaSpy |

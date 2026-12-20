@@ -2,16 +2,30 @@
 -- Trips, stops and distance are not stored. They are calculated from points.
 
 CREATE TABLE IF NOT EXISTS teams (
-  id INT NOT NULL PRIMARY KEY COMMENT 'Always 1 for the hackathon',
+  id INT NOT NULL PRIMARY KEY COMMENT 'Random number',
   name VARCHAR(60) NOT NULL COMMENT 'Shown on the dashboard and in the app',
-  code VARCHAR(12) NOT NULL COMMENT 'Team code riders type when joining'
-) COMMENT='The team being tracked';
+  code VARCHAR(12) NOT NULL COMMENT 'Team code riders type when joining',
+  is_public TINYINT NOT NULL DEFAULT 0 COMMENT '1 for the one team shown on /demo',
+  claim_email VARCHAR(255) NULL COMMENT 'Google address that gets this team when it first signs in. Then emptied.',
+  UNIQUE KEY teams_code (code)
+) COMMENT='A team of riders';
+
+CREATE TABLE IF NOT EXISTS owners (
+  id CHAR(36) NOT NULL PRIMARY KEY COMMENT 'Random ID',
+  google_sub VARCHAR(64) NOT NULL COMMENT 'Google account number',
+  email VARCHAR(255) NOT NULL COMMENT 'Shown to the owner, so they know which account is signed in',
+  team_id INT NOT NULL COMMENT 'The team they own',
+  UNIQUE KEY owners_google (google_sub),
+  UNIQUE KEY owners_team (team_id),
+  CONSTRAINT owners_team_fk FOREIGN KEY (team_id) REFERENCES teams (id)
+) COMMENT='People who sign in with Google, one team each';
 
 CREATE TABLE IF NOT EXISTS riders (
   id CHAR(36) NOT NULL PRIMARY KEY COMMENT 'Random ID',
   team_id INT NOT NULL COMMENT 'Team the rider belongs to',
   name VARCHAR(30) COLLATE utf8mb4_general_ci NOT NULL COMMENT 'Code name, never a real name',
-  code_hash CHAR(64) NULL COMMENT 'Scrambled rider code. Empty once used.',
+  code_hash CHAR(64) NULL COMMENT 'Scrambled rider code, to check what is typed',
+  code_sealed VARCHAR(100) NULL COMMENT 'Encrypted rider code, so the owner can see it',
   token_hash CHAR(64) NULL COMMENT 'Scrambled secret of the phone that joined',
   last_seen_at BIGINT NULL COMMENT 'Time of the newest point',
   last_lat DOUBLE NULL COMMENT 'Latitude of the newest point',
@@ -25,11 +39,12 @@ CREATE TABLE IF NOT EXISTS riders (
 CREATE TABLE IF NOT EXISTS shifts (
   id CHAR(36) NOT NULL PRIMARY KEY COMMENT 'Made on the phone, so a repeated upload is harmless',
   rider_id CHAR(36) NOT NULL COMMENT 'Who was on duty',
-  started_at BIGINT NOT NULL COMMENT 'Start duty tapped',
-  ended_at BIGINT NULL COMMENT 'End duty tapped. Empty while on duty.',
+  kind VARCHAR(5) NOT NULL DEFAULT 'work' COMMENT 'work or break',
+  started_at BIGINT NOT NULL COMMENT 'Start duty, Break or Resume tapped',
+  ended_at BIGINT NULL COMMENT 'Break, Resume or End duty tapped. Empty while it goes on.',
   KEY shifts_rider (rider_id, started_at),
   CONSTRAINT shifts_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
-) COMMENT='One row per Start duty to End duty';
+) COMMENT='Time on duty: one row per stretch of work or break';
 
 CREATE TABLE IF NOT EXISTS points (
   rider_id CHAR(36) NOT NULL COMMENT 'Who was there',
@@ -43,6 +58,14 @@ CREATE TABLE IF NOT EXISTS points (
   PRIMARY KEY (rider_id, recorded_at, id),
   CONSTRAINT points_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
 ) COMMENT='GPS points, about four a minute while moving';
+
+CREATE TABLE IF NOT EXISTS shares (
+  token_hash CHAR(64) NOT NULL PRIMARY KEY COMMENT 'Scrambled secret from the shared link',
+  rider_id CHAR(36) NOT NULL COMMENT 'Whose live location is shared',
+  expires_at BIGINT NOT NULL COMMENT 'When the link ends, 4 hours after it was made',
+  KEY shares_rider (rider_id, expires_at),
+  CONSTRAINT shares_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
+) COMMENT='Live location links made by an owner';
 
 CREATE TABLE IF NOT EXISTS failed_attempts (
   id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,

@@ -84,7 +84,7 @@
                             </div>
                         </div><!-- /.box-header -->
                         <div class="box-body clearfix">
-                            <p>One row per Start duty to End duty</p>
+                            <p>Time on duty: one row per stretch of work or break</p>
                         </div><!-- /.box-body -->
                     </div>
                 </section>
@@ -161,6 +161,23 @@
                                     <td><p>Who was on duty</p></td>
                                 </tr>
                                 <tr>
+                                    <td><span id="kind">kind</span></td>
+                                    <td>VARCHAR</td>
+                                    <td>5</td>
+                                    <td title=''></td>
+                                    <td title=''></td>
+                                    <td>work</td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td>
+                                        <table border='0' cellspacing='0' cellpadding='0'>
+                                        </table>
+                                    </td>
+                                    <td><p>work or break</p></td>
+                                </tr>
+                                <tr>
                                     <td class='indexedColumn' title='Indexed'><i class='fa fa-sitemap fa-rotate-120' style='padding-right: 5px;'></i><span id="started_at">started_at</span></td>
                                     <td>BIGINT</td>
                                     <td>19</td>
@@ -175,7 +192,7 @@
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                         </table>
                                     </td>
-                                    <td><p>Start duty tapped</p></td>
+                                    <td><p>Start duty, Break or Resume tapped</p></td>
                                 </tr>
                                 <tr>
                                     <td><span id="ended_at">ended_at</span></td>
@@ -192,7 +209,7 @@
                                         <table border='0' cellspacing='0' cellpadding='0'>
                                         </table>
                                     </td>
-                                    <td><p>End duty tapped. Empty while on duty.</p></td>
+                                    <td><p>Break, Resume or End duty tapped. Empty while it goes on.</p></td>
                                 </tr>
                                 </tbody>
                             </table>
@@ -255,23 +272,43 @@
                                 <ul class="nav nav-tabs pull-left ui-sortable-handle">
                                     <li class="active"><a href="#oneDegreeImg-chart" data-toggle="tab" aria-expanded="true">One</a></li>
                                     <li class=""><a href="#twodegreesDegreeImg-chart" data-toggle="tab" aria-expanded="true">Two degrees</a></li>
+                                    <li class=""><a href="#oneimpliedDegreeImg-chart" data-toggle="tab" aria-expanded="true">One implied</a></li>
+                                    <li class=""><a href="#twoimpliedDegreeImg-chart" data-toggle="tab" aria-expanded="true">Two implied</a></li>
                                 </ul>
                                 <div class="tab-content no-padding">
                                     <div class="chart tab-pane active" id="oneDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="oneDegreeRelationshipsDiagram" name="oneDegreeRelationshipsDiagram">
-<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,451,192">
+<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,456,221">
 <area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="5,37,173,272">
 </map>
                                         <a name='diagram'><img id="oneDegreeImg" src="../diagrams/tables/shifts.1degree.png" usemap="#oneDegreeRelationshipsDiagram" class="diagram" border="0" align="left"></a>
                                     </div>
                                     <div class="chart tab-pane " id="twodegreesDegreeImg-chart" style="position: relative; overflow-x:auto;">
                                         <map id="twoDegreesRelationshipsDiagram" name="twoDegreesRelationshipsDiagram">
-<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="450,5,594,93">
-<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="193,73,361,308">
-<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="5,105,149,193">
-<area shape="rect" id="node4" href="shifts.html" target="_top" title="shifts" alt="" coords="405,111,639,297">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="453,5,597,93">
+<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="193,108,361,343">
+<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="5,140,149,228">
+<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="451,111,599,199">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="405,216,644,432">
 </map>
                                         <a name='diagram'><img id="twodegreesDegreeImg" src="../diagrams/tables/shifts.2degrees.png" usemap="#twoDegreesRelationshipsDiagram" class="diagram" border="0" align="left"></a>
+                                    </div>
+                                    <div class="chart tab-pane " id="oneimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
+                                        <map id="oneDegreeRelationshipsDiagramImplied" name="oneDegreeRelationshipsDiagramImplied">
+<area shape="rect" id="node1" href="shifts.html" target="_top" title="shifts" alt="" coords="217,5,456,221">
+<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="5,37,173,272">
+</map>
+                                        <a name='diagram'><img id="oneimpliedDegreeImg" src="../diagrams/tables/shifts.implied1degrees.png" usemap="#oneDegreeRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
+                                    </div>
+                                    <div class="chart tab-pane " id="twoimpliedDegreeImg-chart" style="position: relative; overflow-x:auto;">
+                                        <map id="twoDegreesRelationshipsDiagramImplied" name="twoDegreesRelationshipsDiagramImplied">
+<area shape="rect" id="node1" href="points.html" target="_top" title="points" alt="" coords="458,5,602,93">
+<area shape="rect" id="node2" href="riders.html" target="_top" title="riders" alt="" coords="199,73,367,308">
+<area shape="rect" id="node3" href="teams.html" target="_top" title="teams" alt="" coords="9,181,153,269">
+<area shape="rect" id="node4" href="shares.html" target="_top" title="shares" alt="" coords="7,76,155,164">
+<area shape="rect" id="node5" href="shifts.html" target="_top" title="shifts" alt="" coords="411,111,649,327">
+</map>
+                                        <a name='diagram'><img id="twoimpliedDegreeImg" src="../diagrams/tables/shifts.implied2degrees.png" usemap="#twoDegreesRelationshipsDiagramImplied" class="diagram" border="0" align="left"></a>
                                     </div>
                                 </div>
                             </div>

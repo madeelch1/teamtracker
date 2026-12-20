@@ -1,0 +1,34 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+
+export const metadata: Metadata = { title: 'Privacy, Team Tracker' }
+
+export default function Page() {
+  return (
+    <main className="page text">
+      <p className="logo">Team Tracker</p>
+      <h1>Privacy</h1>
+      <p>Team Tracker is a hackathon project. It shows a team owner where their riders are while they are on duty.</p>
+
+      <h2>Team owners</h2>
+      <p>When you sign in with Google, we keep your Google account number and email address, to recognise you and show you which account is signed in. We use your first name once, to name your new team. We ask Google for nothing else, and never see your password.</p>
+
+      <h2>Riders</h2>
+      <p>The app records location, its accuracy, speed and time, only between Start duty and End duty, and never during a break. Riders use a code name. We also keep when duty and breaks start and end.</p>
+
+      <h2>Who can see it</h2>
+      <ul className="bullets">
+        <li>The owner of the rider&apos;s team.</li>
+        <li>Anyone with a link the owner shares. It shows one rider&apos;s live location, and ends after 4 hours or when the owner stops it.</li>
+        <li>For one demo team, everyone, on the <Link href="/demo">live demo</Link>.</li>
+      </ul>
+      <p>We do not sell this data, show adverts or use it for anything else.</p>
+
+      <h2>Where it is kept</h2>
+      <p>In a TiDB Cloud database in Singapore, behind our website on Vercel. Until it is sent, a journey is kept on the rider&apos;s phone. Maps come from OpenFreeMap, which sees which area a viewer looks at, but not the riders.</p>
+
+      <h2>Deleting it</h2>
+      <p>An owner can remove a rider, which deletes the rider&apos;s journeys at once. To delete an owner account, write to the support address shown when you sign in with Google, or open an issue on the <a href="https://github.com/madeelch1/teamtracker/issues">project page</a>.</p>
+    </main>
+  )
+}

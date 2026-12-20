@@ -1,22 +1,26 @@
 // Connects the API to TiDB and to web requests.
 import { connect } from '@tidbcloud/serverless'
 import { createApi, SESSION_MS, type Api, type Reply } from '../core/api.ts'
+import { googleKeys, googleVerifier } from '../core/google.ts'
 import { sqlStore } from '../db/sqlStore.ts'
 
-const SESSION_COOKIE = 'tt_admin'
+const SESSION_COOKIE = 'tt_owner'
+/** Not a secret. Set GOOGLE_CLIENT_ID to use your own. */
+export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
+  ?? (process.env.DATABASE_URL ? '123280623623-sjqf8iuhr93cqnp4r9n5g27aeuppie7b.apps.googleusercontent.com' : '')
 const shared = globalThis as unknown as { teamTrackerApi?: Promise<Api> }
 
 async function start(): Promise<Api> {
-  const { DATABASE_URL: url, SESSION_SECRET: key, ADMIN_PASSWORD: adminPassword } = process.env
+  const { DATABASE_URL: url, SESSION_SECRET: key } = process.env
   if (!url && process.env.NODE_ENV !== 'production') return (await import('./preview.ts')).previewApi()
-  if (!url || !adminPassword || !key || key.length < 32)
-    throw new Error('Set DATABASE_URL, ADMIN_PASSWORD and SESSION_SECRET (32 characters or more). See docs/SETUP.md.')
+  if (!url || !key || key.length < 32)
+    throw new Error('Set DATABASE_URL and SESSION_SECRET (32 characters or more). See docs/SETUP.md.')
   const store = sqlStore(async (sql, values = []) => {
     // A connection handles one query at a time, so each query gets its own.
     const r = await connect({ url }).execute(sql, values, { fullResult: true })
     return { rows: (r.rows ?? []) as Record<string, unknown>[], affected: r.rowsAffected ?? 0 }
   })
-  return createApi({ store, now: Date.now, key, adminPassword })
+  return createApi({ store, now: Date.now, key, verifyGoogle: googleVerifier(GOOGLE_CLIENT_ID, googleKeys(), Date.now) })
 }
 
 /** Runs one API action and turns its result into a web response. */
@@ -43,4 +47,13 @@ export const bearer = (req: Request) => req.headers.get('authorization')?.match(
 export const session = (req: Request) =>
   req.headers.get('cookie')?.split('; ').find((c) => c.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1)
 export const sessionCookie = (value: string) =>
-  `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
+  `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${value ? SESSION_MS / 1000 : 0}${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`
+
+/** Changes are accepted only from our own pages. */
+export async function change(req: Request, action: (api: Api) => Promise<Reply>) {
+  const origin = req.headers.get('origin')
+  if (!origin || new URL(origin).host !== req.headers.get('host')) return Response.json({ error: 'Not allowed.' }, { status: 403 })
+  return respond(action)
+}
+export const query = (req: Request, name: string) => new URL(req.url).searchParams.get(name) ?? undefined
+export type WithId = { params: Promise<{ id: string }> }

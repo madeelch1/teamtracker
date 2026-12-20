@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, kilometres, miles, clock, today, statusNote } from './format.ts'
+import { duration, kilometres, miles, clock, hours, today, statusNote } from './format.ts'
 
 const PK = 'Asia/Karachi'
 const NOW = Date.parse('2026-12-20T12:52:00Z') // 17:52 in Pakistan
@@ -41,4 +41,14 @@ test('a last seen time from another day includes the date', () => {
     statusNote({ status: 'no_signal', lastSeenAt: NOW - 24 * 3_600_000, dutyEndedAt: null }, NOW, PK),
     'Last seen 19 Dec, 17:52',
   )
+})
+
+test('hours and minutes as on a clock', () => {
+  assert.equal(hours(0), '0:00')
+  assert.equal(hours(3 * 3_600_000 + 42 * 60_000), '3:42')
+  assert.equal(hours(39.5 * 3_600_000), '39:30')
+})
+
+test('a break says since when', () => {
+  assert.equal(statusNote({ status: 'on_break', lastSeenAt: NOW, dutyEndedAt: null, since: NOW - 12 * 60_000 }, NOW, PK), 'On a break since 17:40')
 })

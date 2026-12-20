@@ -1,17 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BackHandler, StatusBar } from 'react-native'
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import { BackHandler, StatusBar, View } from 'react-native'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { Duty } from '../core/phoneStore.ts'
 import { DutyScreen } from './DutyScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
+import { HoursScreen } from './HoursScreen.tsx'
 import { JoinScreen } from './JoinScreen.tsx'
-import { getMember, ready, type Member } from './phone.ts'
-import { styles } from './theme.ts'
+import { getMember, ready, store, type Member } from './phone.ts'
+import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
-export function App() {
+type Page = 'duty' | 'hours' | 'help'
+
+function Pages() {
+  const insets = useSafeAreaInsets()
   const [member, setMember] = useState<Member | null | undefined>()
   const [replaced, setReplaced] = useState(false)
-  const [help, setHelp] = useState(false)
+  const [page, setPage] = useState<Page>('duty')
+  const [state, setState] = useState<Duty['state']>('off')
 
   const load = useCallback(async () => {
     await ready
@@ -22,26 +28,37 @@ export function App() {
     void load()
     continueDuty().catch(() => {}) // Permission may have been removed. Start duty asks again.
   }, [load])
+  // The area behind the status bar follows the duty screen's colour
   useEffect(() => {
-    if (!help) return
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { setHelp(false); return true })
+    const check = () => void ready.then(() => store.duty()).then((d) => setState(d.state))
+    check()
+    const timer = setInterval(check, 1000)
+    return () => clearInterval(timer)
+  }, [])
+  useEffect(() => {
+    if (page === 'duty') return
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { setPage('duty'); return true })
     return () => back.remove()
-  }, [help])
+  }, [page])
 
   const onReplaced = useCallback(() => {
     setReplaced(true)
+    setPage('duty')
     endDuty().catch(() => {})
   }, [])
 
+  const joined = member && !replaced
+  const look = joined && page === 'duty' ? looks[state] : looks.off
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <SafeAreaView style={styles.screen}>
-        {member === undefined ? null
-          : !member || replaced ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
-          : help ? <HelpScreen onClose={() => setHelp(false)} />
-          : <DutyScreen member={member} onReplaced={onReplaced} onHelp={() => setHelp(true)} />}
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <View style={[styles.screen, { backgroundColor: look.back, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <StatusBar barStyle={look.bar} />
+      {member === undefined ? null
+        : !joined ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
+        : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
+        : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
+        : <DutyScreen member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')} />}
+    </View>
   )
 }
+
+export const App = () => <SafeAreaProvider><Pages /></SafeAreaProvider>

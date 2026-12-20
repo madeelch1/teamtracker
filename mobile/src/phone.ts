@@ -4,9 +4,10 @@ import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { phoneStore } from '../core/phoneStore.ts'
-import { createSync, type Reply, type SyncResult } from '../core/sync.ts'
+import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
 
 const SERVER: string = Constants.expoConfig?.extra?.serverUrl
+export const VERSION = Constants.expoConfig?.version ?? ''
 const TIMEOUT_MS = 20_000
 const SYNC_EVERY_MS = 30_000
 
@@ -50,12 +51,13 @@ async function post(path: string, body: object, token?: string) {
 /** Returns what went wrong, or null when the phone has joined. */
 export async function join(teamCode: string, riderCode: string): Promise<string | null> {
   try {
-    const r = await post('/api/join', { teamCode, riderCode })
+    const r = await post('/api/join', { teamCode, riderCode, history: true })
     if (r.status !== 200) return r.body.error ?? 'Try again.'
     await ready
-    await store.joinAs(r.body.riderName)
-    await SecureStore.setItemAsync('member', JSON.stringify(r.body))
-    member = r.body
+    const { history, ...me } = r.body as Member & { history?: SavedShift[] }
+    await store.joinAs(me.riderName, history)
+    await SecureStore.setItemAsync('member', JSON.stringify(me))
+    member = me
     lastResult = 'waiting'
     return null
   } catch {

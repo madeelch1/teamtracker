@@ -1,35 +1,38 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, AppState, Linking, Pressable, Text, View } from 'react-native'
+import { Alert, AppState, Linking, Pressable, StatusBar, Text, View } from 'react-native'
 import { hourMinute, timeOnDuty } from '../core/clock.ts'
-import type { Duty } from '../core/phoneStore.ts'
-import { store, syncIfDue, syncNow, syncResult, type Member } from './phone.ts'
-import { Pill } from './Pill.tsx'
-import { color, styles } from './theme.ts'
-import { endDuty, startDuty, type StartProblem } from './tracking.ts'
+import type { Duty, Summary } from '../core/phoneStore.ts'
+import { Button } from './Button.tsx'
+import { store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
+import { Stats } from './Stats.tsx'
+import { color, looks, styles } from './theme.ts'
+import { endDuty, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
 
-const PROBLEMS: Record<StartProblem, string> = {
+const PROBLEMS: Record<StartProblem | 'failed', string> = {
   permission: 'Team Tracker needs your location while you are on duty.',
   precise: 'Choose Precise location, so your route is correct.',
   gps: 'Turn on location on this phone, then try again.',
+  failed: 'That did not work. Try again.',
 }
 
-type Props = { member: Member; onReplaced: () => void; onHelp: () => void }
+type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean }
+type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void }
 
-export function DutyScreen({ member, onReplaced, onHelp }: Props) {
-  const [duty, setDuty] = useState<Duty | null>(null)
-  const [waiting, setWaiting] = useState(0)
-  const [now, setNow] = useState(Date.now())
+export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
+  const [now, setNow] = useState<Now | null>(null)
   const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState<StartProblem | 'failed' | null>(null)
+  const [justEnded, setJustEnded] = useState(false)
+  const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null)
 
   const refresh = useCallback(async () => {
-    setDuty(await store.duty())
-    setWaiting(await store.waiting())
-    setNow(Date.now())
+    const time = Date.now()
+    const [duty, summary, waiting, located] = await Promise.all([store.duty(), store.summary(time), store.waiting(), locationIsOn()])
+    setNow({ time, duty, summary, waiting, located })
     if (syncResult() === 'join_again') onReplaced()
   }, [onReplaced])
 
   useEffect(() => {
+    void refresh()
     void syncNow().then(refresh)
     const timer = setInterval(() => {
       if (AppState.currentState !== 'active') return
@@ -43,10 +46,11 @@ export function DutyScreen({ member, onReplaced, onHelp }: Props) {
     }
   }, [refresh])
 
-  async function change(work: () => Promise<StartProblem | null | void>) {
+  async function press(work: () => Promise<StartProblem | null>, ended = false) {
     setBusy(true)
     try {
-      setProblem((await work()) ?? null)
+      setProblem(await work())
+      setJustEnded(ended)
     } catch {
       setProblem('failed')
     }
@@ -54,55 +58,88 @@ export function DutyScreen({ member, onReplaced, onHelp }: Props) {
     setBusy(false)
   }
   const askToEnd = () =>
-    Alert.alert('End duty?', 'Recording will stop.', [
+    Alert.alert('End duty?', 'Recording will stop. Take a break instead if you will continue today.', [
       { text: 'Stay on duty', style: 'cancel' },
-      { text: 'End duty', onPress: () => void change(endDuty) },
+      { text: 'End duty', onPress: () => void press(endDuty, true) },
     ])
 
-  if (!duty) return null
-  const { startedAt, endedAt } = duty
-  const onDuty = startedAt !== null && endedAt === null
-  const tint = onDuty ? color.green : color.muted
-  const state = onDuty ? `On duty since ${hourMinute(startedAt)}` : endedAt !== null ? `Duty ended at ${hourMinute(endedAt)}` : 'Off duty'
-  const points = waiting === 1 ? '1 update' : `${waiting} updates`
-  const offline = waiting > 0 && syncResult() === 'waiting'
+  if (!now) return null
+  const { duty, summary, waiting } = now
+  const { state } = duty
+  const look = looks[state]
+  const km = `${(summary.distanceM / 1000).toFixed(1)} km`
+  const since = duty.since === null ? '' : hourMinute(duty.since)
+  const start = duty.startedAt === null ? '' : hourMinute(duty.startedAt)
+  const locationOff = state === 'work' && !now.located
+
+  const view = {
+    off: justEnded
+      ? { chip: `Duty ended at ${hourMinute(duty.endedAt ?? now.time)}`, clock: summary.workedTodayMs, note: `Well done, ${member.riderName}. Worked today.` }
+      : { chip: 'Off duty', clock: summary.workedTodayMs, note: summary.workedTodayMs ? 'Worked today' : `Hi ${member.riderName}, ready to start?` },
+    work: { chip: 'On duty', clock: summary.workedTodayMs, note: `${member.riderName}, since ${start}` },
+    break: { chip: 'On a break', clock: now.time - (duty.since ?? now.time), note: `${member.riderName}, since ${since}` },
+  }[state]
+  const breaks: [string, string] = [timeOnDuty(summary.breakTodayMs), 'Breaks']
+  const stats: [string, string][] =
+    state === 'break' ? [[timeOnDuty(summary.workedTodayMs), 'Worked'], [km, 'Distance'], breaks]
+    : state === 'work' || justEnded ? [[km, 'Distance'], [String(summary.stops), 'Stops'], breaks]
+    : [[timeOnDuty(summary.workedWeekMs), 'This week'], [String(summary.week.length), summary.week.length === 1 ? 'Day' : 'Days'], [timeOnDuty(summary.allTimeMs), 'All time']]
+
+  const saved = `${waiting} update${waiting === 1 ? '' : 's'}`
+  const syncText = waiting === 0 ? (state === 'break' ? 'Location is off' : 'All synced')
+    : syncResult() === 'waiting' ? `${saved} saved, no internet` : `Sending ${saved}`
 
   return (
-    <View style={[styles.page, { flex: 1 }]}>
+    <View style={[styles.page, { flex: 1, backgroundColor: look.back }]}>
+      <StatusBar barStyle={look.bar} />
       <View style={styles.header}>
-        <View style={{ flexShrink: 1 }}>
-          <Text style={styles.team}>{member.teamName}</Text>
-          <Text style={styles.small}>Team code</Text>
-        </View>
-        <Text style={styles.code}>{member.teamCode}</Text>
+        <Text style={[styles.team, { color: look.text }]} numberOfLines={1}>{member.teamName}</Text>
+        <Text style={[styles.code, { color: look.text }]} accessibilityLabel={`Team code ${member.teamCode}`}>{member.teamCode}</Text>
       </View>
-      <View style={styles.middle}>
-        <Text style={[styles.text, { color: color.muted, fontSize: 18 }]}>{member.riderName}</Text>
-        <Text style={styles.clock}>{timeOnDuty(startedAt === null ? 0 : (endedAt ?? now) - startedAt)}</Text>
-        <View style={styles.state}>
-          <View style={[styles.dot, { borderColor: tint, backgroundColor: onDuty ? tint : color.white }]} />
-          <Text style={[styles.text, { color: tint }]}>{state}</Text>
-        </View>
+
+      <View style={styles.middle} accessibilityLiveRegion="none">
+        <View style={[styles.chip, { backgroundColor: look.chip }]}><Text style={[styles.chipText, { color: look.text }]}>{view.chip}</Text></View>
+        <Text style={[styles.clock, { color: look.text }]}>{timeOnDuty(view.clock)}</Text>
+        <Text style={[styles.text, { color: look.quiet, textAlign: 'center' }]}>{view.note}</Text>
       </View>
-      {problem && (
-        <View>
-          <Text style={styles.problem}>{problem === 'failed' ? 'That did not work. Try again.' : PROBLEMS[problem]}</Text>
+
+      {(locationOff || problem) && (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <Text style={[styles.text, { color: color.warn }]}>
+            {locationOff ? 'Location is switched off, so your route is not being recorded.' : PROBLEMS[problem!]}
+          </Text>
+          {(locationOff || problem === 'gps') && (
+            <Pressable style={styles.link} accessibilityRole="button" onPress={() => void turnOnLocation().then(refresh)}>
+              <Text style={[styles.text, { color: color.green, fontWeight: '600' }]}>Turn on location</Text>
+            </Pressable>
+          )}
           {(problem === 'permission' || problem === 'precise') && (
             <Pressable style={styles.link} accessibilityRole="button" onPress={() => void Linking.openSettings()}>
-              <Text style={[styles.text, { color: color.green }]}>Open settings</Text>
+              <Text style={[styles.text, { color: color.green, fontWeight: '600' }]}>Open settings</Text>
             </Pressable>
           )}
         </View>
       )}
-      <Text style={[styles.small, { textAlign: 'center' }, offline && { color: color.amber }]}>
-        {waiting === 0 ? 'All synced' : offline ? `No connection. ${points} saved on this phone.` : `Sending ${points}`}
-      </Text>
-      {onDuty
-        ? <Pill label="End duty" outline={color.red} disabled={busy} onPress={askToEnd} />
-        : <Pill label="Start duty" disabled={busy} onPress={() => void change(startDuty)} />}
-      <Pressable style={styles.link} accessibilityRole="button" onPress={onHelp}>
-        <Text style={[styles.small, { textDecorationLine: 'underline' }]}>Help</Text>
-      </Pressable>
+
+      <Stats look={look} items={stats} />
+      <View style={styles.actions}>
+        {state === 'off' && justEnded && <Button label="Done" onPress={() => setJustEnded(false)} />}
+        {state === 'off' && !justEnded && <Button label="Start duty" disabled={busy} onPress={() => void press(startDuty)} />}
+        {state === 'work' && <Button label="Break" kind="onDark" disabled={busy} onPress={() => void press(takeBreak)} />}
+        {state === 'break' && <Button label="Resume" disabled={busy} onPress={() => void press(resume)} />}
+        {state !== 'off' && <Button label="End duty" kind="end" disabled={busy} onPress={askToEnd} />}
+      </View>
+
+      <View>
+        <View style={styles.footer}>
+          <Pressable style={styles.link} accessibilityRole="button" onPress={onHours}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>My hours</Text></Pressable>
+          <Pressable style={styles.link} accessibilityRole="button" onPress={onHelp}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>Help</Text></Pressable>
+        </View>
+        <View style={styles.footer}>
+          <Text style={[styles.footText, { color: look.quiet }]}>{syncText}</Text>
+          <Text style={[styles.footText, { color: look.quiet }]}>Version {VERSION}</Text>
+        </View>
+      </View>
     </View>
   )
 }

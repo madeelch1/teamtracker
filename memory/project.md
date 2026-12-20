@@ -77,7 +77,9 @@ What this costs the owner today:
 - Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
 - UI look: clean and light, approved with the mock screens.
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
-- Agreed on 2026-12-20: owners sign in with Google (Gmail), each with their own team. In BACKLOG.md, to be discussed after the end-to-end test. Resend would then not be needed for login.
+- Version 2, approved on 2026-12-20: Google sign-in with a team per owner, breaks, hours, lasting visible codes, 4-hour share links, app version numbers, green and white design. Built on the branch google-sign-in.
+- To go live: run web/db/upgrades/2026-12-20-version-2.sql, then schema.sql, on TiDB, set is_public and claim_email on team 1, merge to main, finish the Google Branding page and publish, then build the APK.
+- Google Cloud project: team-tracker-518306. No client secret is needed.
 - Each owner's riders stay in one region.
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.
 - Adeel said to start the work on 2026-12-20, after seeing the scope and workflows.

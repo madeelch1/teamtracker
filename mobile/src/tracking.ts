@@ -39,34 +39,59 @@ async function stopUpdates() {
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK)
 }
 
+export const locationIsOn = () => Location.hasServicesEnabledAsync()
+/** Shows Android's own "turn on location" question. */
+export const turnOnLocation = () => Location.enableNetworkProviderAsync().catch(() => {})
+
 /** Returns what the rider must fix first, or null when tracking has started. */
-export async function startDuty(): Promise<StartProblem | null> {
+async function track(): Promise<StartProblem | null> {
   const allowed = await Location.requestForegroundPermissionsAsync()
   if (!allowed.granted) return 'permission'
   if (allowed.android?.accuracy === 'coarse') return 'precise'
-  if (!(await Location.hasServicesEnabledAsync())) {
-    await Location.enableNetworkProviderAsync().catch(() => {}) // Android's own "turn on location" question
-    if (!(await Location.hasServicesEnabledAsync())) return 'gps'
+  if (!(await locationIsOn())) {
+    await turnOnLocation()
+    if (!(await locationIsOn())) return 'gps'
   }
   // Tracking works without this. It only decides whether the notice is visible.
   if (Platform.OS === 'android' && Platform.Version >= 33)
     await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
   await beginUpdates()
+  return null
+}
+
+export async function startDuty(): Promise<StartProblem | null> {
+  const problem = await track()
+  if (problem) return problem
   await store.startDuty(Date.now())
   void syncNow()
   return null
 }
 
-export async function endDuty(): Promise<void> {
+export async function resume(): Promise<StartProblem | null> {
+  const problem = await track()
+  if (problem) return problem
+  await store.resume(Date.now())
+  void syncNow()
+  return null
+}
+
+export async function takeBreak(): Promise<null> {
+  await store.takeBreak(Date.now())
+  await stopUpdates()
+  void syncNow()
+  return null
+}
+
+export async function endDuty(): Promise<null> {
   await store.endDuty(Date.now())
   await stopUpdates()
   void syncNow()
+  return null
 }
 
 /** Tracking stops if the app was closed or the phone restarted during duty. Opening the app continues it. */
 export async function continueDuty(): Promise<void> {
   await ready
-  const { startedAt, endedAt } = await store.duty()
-  if (startedAt !== null && endedAt === null) await beginUpdates()
+  if ((await store.duty()).state === 'work') await beginUpdates()
   else await stopUpdates()
 }

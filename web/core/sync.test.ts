@@ -53,3 +53,9 @@ test('a body that is not a batch, or is too big, is refused', () => {
   const many = Array.from({ length: MAX_POINTS + 1 }, (_, i) => point(i))
   assert.equal(parseSync({ shifts: [], points: many }, NOW), null)
 })
+
+test('breaks are accepted, and older apps that send no kind mean work', () => {
+  const r = parseSync({ points: [], shifts: [{ ...shift, kind: 'break' }, { ...shift, id: uuid(901) }, { ...shift, id: uuid(902), kind: 'nap' }] }, NOW)
+  assert.deepEqual(r?.shifts.map((s) => s.kind), ['break', 'work'])
+  assert.deepEqual(r?.rejectedIds, [uuid(902)])
+})
