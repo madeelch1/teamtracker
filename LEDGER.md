@@ -300,3 +300,8 @@ Format:
 - **Request:** Make a 2-minute video without voice for the hackathon, in three mini videos, one for each workflow, with the branding used so far.
 - **Action:** Made three videos of 36, 46 and 38 seconds and one joined video of 2 minutes, from the real screens with synthetic riders. No live data was read or changed. They are on Adeel's PC and not in the repo. No build or deploy.
 - **Why:** The hackathon asks for a demo video.
+
+## 2026-12-20 22:15 +0500 | Adeel
+- **Request:** Change the layout of the login page: show the mobile app instead of the drawn map on the left. Show a prototype first.
+- **Action:** Added a clickable prototype, docs/mockups/login.html, with two versions: the website with the app in front, or the app only. The site has not changed. Waiting for Adeel's choice.
+- **Why:** Visitors should see the real product before they sign in.
