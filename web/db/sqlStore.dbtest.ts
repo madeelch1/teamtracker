@@ -29,7 +29,6 @@ async function open(name: string) {
 
 const fresh = await open('fresh')
 await fresh.db.query(read('./schema.sql'))
-storeContract('new tidb', fresh.store)
 
 const upgraded = await open('upgraded')
 await upgraded.db.query(read('./upgrades/version-1.sql'))
@@ -42,6 +41,9 @@ for (let i = 0; i < 2; i++) {
   await upgraded.db.query(read('./schema.sql'))
 }
 await upgraded.db.query("UPDATE teams SET is_public = 1, claim_email = 'owner@example.com' WHERE id = 1")
+
+// Tests start only once both databases are ready, because the connections close when the tests end.
+storeContract('new tidb', fresh.store)
 
 test('upgrade keeps riders, codes and shifts, and hands the team to its owner once', async () => {
   const { store } = upgraded

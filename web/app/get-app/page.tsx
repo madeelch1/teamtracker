@@ -1,21 +1,36 @@
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Install Team Tracker' }
-const APK = 'https://github.com/madeelch1/teamtracker/releases/latest/download/teamtracker.apk'
+export const revalidate = 300
+const REPO = 'madeelch1/teamtracker'
 
-export default function Page() {
+/** The newest app, with its version in the file name. */
+async function newest() {
+  try {
+    const release = await (await fetch(`https://api.github.com/repos/${REPO}/releases/latest`)).json()
+    const apk = release.assets.find((a: { name: string }) => /^teamtracker-[\d.]+\.apk$/.test(a.name)) ?? release.assets[0]
+    return { url: String(apk.browser_download_url), version: String(release.tag_name).replace(/^v/, '') }
+  } catch {
+    return { url: `https://github.com/${REPO}/releases/latest`, version: null }
+  }
+}
+
+export default async function Page() {
+  const { url, version } = await newest()
   return (
     <main className="page">
-      <h1>Install Team Tracker</h1>
-      <a className="primary download" href={APK}>Download for Android</a>
-      <p className="note">Android 7 or newer. Not available for iPhone.</p>
+      <p className="logo">Team Tracker</p>
+      <h1>Install the rider app</h1>
+      <a className="main" href={url}>Download for Android</a>
+      <p className="note">{version && `Version ${version}. `}Android 7 or newer. Not available for iPhone.</p>
       <ol className="steps">
         <li>Open the downloaded file. If Android asks, allow installs from this source.</li>
         <li>Open the app and enter your team code and rider code.</li>
         <li>Allow location when asked.</li>
-        <li>Tap <b>Start duty</b> when you begin work and <b>End duty</b> when you finish.</li>
+        <li>Tap <b>Start duty</b> when you begin work, <b>Break</b> when you rest, and <b>End duty</b> when you finish.</li>
       </ol>
-      <p className="note">Your location is recorded only while you are on duty. For this hackathon the map is public and shows your code name.</p>
+      <p className="note">Already have the app? Install the new version over it. You stay joined and keep your journeys.</p>
+      <p className="note">Your location is recorded only while you are on duty, never during a break.</p>
     </main>
   )
 }

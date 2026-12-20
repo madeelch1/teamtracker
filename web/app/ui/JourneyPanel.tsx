@@ -1,0 +1,100 @@
+'use client'
+import { useState } from 'react'
+import { clock, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
+import { timeline, type Entry } from '../../core/timeline.ts'
+import { call, copy } from './client.ts'
+import { StatusTag } from './StatusTag.tsx'
+import type { Day, Rider } from './types.ts'
+
+const WORDS = { start: 'Start duty', resume: 'Resumed', end: 'End duty', latest: 'Latest update' }
+
+function Row({ entry }: { entry: Entry }) {
+  if (!('segment' in entry))
+    return <li className={entry.kind}><time>{clock(entry.at)}</time><b>{WORDS[entry.kind]}</b></li>
+  const { type, start, end, distanceM, stopNumber } = entry.segment
+  const long = duration(end - start)
+  if (type === 'stop')
+    return <li className="stop"><time>{clock(start)}</time><b>Stop {stopNumber}</b><span>{long}</span><em>Until {clock(end)}</em></li>
+  if (type === 'break') return <li className="break"><time>{clock(start)}</time><b>Break</b><span>{long}</span></li>
+  return <li className={type}><time /><em>{type === 'trip' ? kilometres(distanceM) : 'No data'}</em><span>{long}</span></li>
+}
+
+/** A link anyone can open for 4 hours, without signing in. */
+function Share({ rider, onChange }: { rider: Rider; onChange: () => void }) {
+  const [link, setLink] = useState('')
+  const [message, setMessage] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function share() {
+    setBusy(true)
+    const r = await call('POST', `riders/${rider.id}/share`)
+    if (r.status === 200) {
+      const url = `${location.origin}/share/${r.body.token}`
+      setLink(url)
+      setMessage((await copy(url)) ? 'Link copied.' : 'Copy this link:')
+      onChange()
+    } else setMessage(r.body.error)
+    setBusy(false)
+  }
+  async function stop() {
+    setBusy(true)
+    const r = await call('DELETE', `riders/${rider.id}/share`)
+    setLink('')
+    setMessage(r.status === 200 ? 'Sharing stopped. The links no longer work.' : r.body.error)
+    onChange()
+    setBusy(false)
+  }
+
+  return (
+    <div className="share">
+      <div className="buttons">
+        <button type="button" disabled={busy} onClick={share}>{rider.sharedUntil ? 'New link' : 'Share live location'}</button>
+        {rider.sharedUntil && <button type="button" className="danger" disabled={busy} onClick={stop}>Stop sharing</button>}
+      </div>
+      <p className="note" role="status">
+        {message} {rider.sharedUntil ? `Shared until ${clock(rider.sharedUntil)}.` : !message && 'Anyone with the link can see it for 4 hours.'}
+      </p>
+      {link && rider.sharedUntil && <input readOnly value={link} aria-label="Shared link" onFocus={(e) => e.target.select()} />}
+    </div>
+  )
+}
+
+type Props = {
+  rider: Rider; day: Day | null; date: string; maxDate: string; now: number
+  onDate: (date: string) => void
+  /** Only for the owner. */
+  onShared?: () => void
+}
+
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, onShared }: Props) {
+  const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
+  return (
+    <section className="float journey" aria-label={`${rider.name}'s day`}>
+      <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
+      <p className="note">{now ? statusNote(rider, now) : ''}</p>
+      {onShared && <Share rider={rider} onChange={onShared} />}
+      <label className="date">Day
+        <input type="date" value={date} max={maxDate} onChange={(e) => e.target.value && onDate(e.target.value)} />
+      </label>
+      {!day && <p className="note">Loading the day…</p>}
+      {day && day.shifts.length === 0 && <p className="note">{rider.name} was not on duty on this day. Pick another day.</p>}
+      {day && day.shifts.length > 0 && (
+        <>
+          <div className="big">
+            <p><strong>{hours(day.workedMs)}</strong>Worked</p>
+            <p><strong>{kilometres(day.journey.distanceM)}</strong>{miles(day.journey.distanceM)}, estimated</p>
+          </div>
+          <dl className="totals">
+            <div><dt>Riding</dt><dd>{hours(day.journey.tripMs)}</dd></div>
+            <div><dt>{stops === 1 ? '1 stop' : `${stops} stops`}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
+            <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
+          </dl>
+          <ol className="timeline">
+            {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} />)}
+          </ol>
+          <p className="note">Times are in your time zone.</p>
+        </>
+      )}
+    </section>
+  )
+}

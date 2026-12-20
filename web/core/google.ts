@@ -1,8 +1,8 @@
 // Checks the signed token Google gives the browser after someone signs in.
-import { createPublicKey, verify, type JsonWebKey } from 'node:crypto'
+import { createPublicKey, verify, type webcrypto } from 'node:crypto'
 
 export type Person = { sub: string; email: string; name: string }
-export type GoogleKey = JsonWebKey & { kid?: string }
+export type GoogleKey = webcrypto.JsonWebKey & { kid?: string }
 
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com']
 const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))

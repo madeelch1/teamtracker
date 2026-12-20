@@ -9,8 +9,15 @@ const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.or
 const lines = (coordinates: [number, number][][]) =>
   ({ type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates } })
 
+/** Keeps the route clear of the panels that float over the map on wide screens. */
+const padding = (map: Map) =>
+  map.getContainer().clientWidth > 900 && document.querySelector('.float')
+    ? { top: 60, bottom: 60, left: 320, right: 380 } : 50
+
 type Props = {
-  riders: Rider[]; selectedId: string | null; day: Day | null
+  riders: Pick<Rider, 'id' | 'name' | 'status' | 'position'>[]
+  selectedId: string | null
+  day: Day | null
   /** Changes on every click, so clicking the same rider again brings them back into view. */
   clicks: number
   onSelect: (id: string) => void
@@ -24,7 +31,7 @@ export function RiderMap({ riders, selectedId, day, clicks, onSelect }: Props) {
   useEffect(() => {
     setWorkerUrl('/maplibre-gl-worker.mjs')
     const m = new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5 })
-    m.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
     m.on('load', () => {
       m.addSource('path', { type: 'geojson', data: lines([]) })
       m.addSource('gaps', { type: 'geojson', data: lines([]) })
@@ -51,7 +58,7 @@ export function RiderMap({ riders, selectedId, day, clicks, onSelect }: Props) {
       const name = document.createElement('span')
       name.textContent = r.name
       el.append(document.createElement('i'), name)
-      el.setAttribute('aria-label', `Show ${r.name}${r.status === 'no_signal' ? ', last known position' : ''}`)
+      el.setAttribute('aria-label', `Show ${r.name}${r.status === 'on_duty' ? '' : ', last known position'}`)
       el.addEventListener('click', () => onSelect(r.id))
       return [new Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat(r.position).addTo(map)]
     })
@@ -91,7 +98,7 @@ export function RiderMap({ riders, selectedId, day, clicks, onSelect }: Props) {
     if (!all.length) return
     const animate = shownFor.current !== '' && !matchMedia('(prefers-reduced-motion: reduce)').matches
     shownFor.current = key
-    map.fitBounds(all.reduce((b, p) => b.extend(p), new LngLatBounds(all[0], all[0])), { padding: 60, maxZoom: 15, animate })
+    map.fitBounds(all.reduce((b, p) => b.extend(p), new LngLatBounds(all[0], all[0])), { padding: padding(map), maxZoom: 15, animate })
   }, [map, day, position, selectedId, clicks])
 
   return <div ref={box} className="map" role="region" aria-label="Map of riders" />

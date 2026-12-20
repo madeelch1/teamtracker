@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { Fira_Sans } from 'next/font/google'
+import { Geist } from 'next/font/google'
 import './globals.css'
 
-const fira = Fira_Sans({ subsets: ['latin'], weight: ['400', '500', '700'], variable: '--font' })
+const geist = Geist({ subsets: ['latin'], variable: '--font' })
 
 export const metadata: Metadata = {
   title: 'Team Tracker',
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={fira.variable}>
+    <html lang="en" className={geist.variable}>
       <body>{children}</body>
     </html>
   )

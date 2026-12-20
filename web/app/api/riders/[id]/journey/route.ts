@@ -1,7 +1,6 @@
-import { BRIEF_CACHE, respond } from '../../../../../lib/server.ts'
+import { query, respond, session, type WithId } from '../../../../../lib/server.ts'
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: WithId) {
   const { id } = await params
-  const query = new URL(req.url).searchParams
-  return respond((api) => api.journey(id, query.get('date') ?? '', query.get('zone') ?? 'UTC'), BRIEF_CACHE)
+  return respond((api) => api.journey(session(req), id, query(req, 'date') ?? '', query(req, 'zone') ?? 'UTC'))
 }
