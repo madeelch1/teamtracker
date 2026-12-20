@@ -47,6 +47,22 @@ All map requests go to one host, with no API key:
 | `GET /api/demo/rides` (the list), `GET /api/demo/rides/:id` (one route) | Anyone | Public, only teams whose owner opted in, until the beta ends |
 | `PUT /api/team/public` | Website | Signed-in owner, own team only |
 
+### Can other people or systems use the API?
+
+Anyone on the internet can reach it, but only the public demo answers without proof of who is asking.
+
+| Caller | How access starts | What each request carries |
+|---|---|---|
+| Rider app | Team code and rider code, once | `Authorization: Bearer` with a random 256-bit token. It is not a JWT. The database keeps only its HMAC-SHA-256 hash. |
+| Owner, on the website | Google sign-in with OpenID Connect. Google's ID token is a JWT, checked with Google's public RS256 keys. | A cookie signed with HMAC-SHA-256, valid for 30 days. It holds the owner's ID, not a JWT. Scripts on the page cannot read it. |
+| Shared link | The owner makes a link | A random token in the address, for 4 hours |
+| Public demo | Nothing | Nothing. Read only. |
+
+- There are no API keys or OAuth clients for other systems, so an outside program cannot act for an owner.
+- Changes by owners are accepted only from our own pages.
+- Other websites cannot read the API from a browser, because it sends no CORS headers.
+- Signing out removes the cookie from that browser. A copied cookie would work until its 30 days end.
+
 ## Used only to build the project
 
 | Service | URL | Purpose |
@@ -56,14 +72,8 @@ All map requests go to one host, with no API key:
 | Google and Maven repositories | `https://dl.google.com`, `https://repo.maven.apache.org` | Android libraries, downloaded by GitHub during the APK build |
 | Google Fonts | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` | Geist for the website, downloaded when Vercel builds it and then served from our own site. Fira Sans in the mock screens. |
 | SchemaSpy, MySQL and TiDB images | `https://hub.docker.com` | Test the SQL and document the tables, on GitHub only |
+| Excalidraw | `https://excalidraw.com`, library from `https://esm.sh` | Architecture diagrams |
 | UI UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | Starting point for the design (MIT) |
-
-## Planned for later
-
-| Service | Purpose |
-|---|---|
-| Cloudflare and Hostinger | `maloomat.pk` address |
-| Resend | Login emails in a production version |
 
 ## Not used
 

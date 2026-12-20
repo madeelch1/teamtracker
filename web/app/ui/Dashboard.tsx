@@ -1,16 +1,14 @@
 'use client'
-import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
-import { HttpError, load, useRefresh } from './client.ts'
+import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
+import { RiderMap } from './LazyMap.tsx'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
 import type { Day, Rider, Team } from './types.ts'
 
-const RiderMap = dynamic(() => import('./RiderMap.tsx').then((m) => m.RiderMap), { ssr: false, loading: () => <div className="map" /> })
-const ZONE = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 
 /** The owner's private map of one team. */
 export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: () => void }) {
@@ -21,14 +19,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   const [clicks, setClicks] = useState(0)
   const [chosenDate, setChosenDate] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; day: Day } | null>(null)
-  const [now, setNow] = useState(0)
-
-  useEffect(() => {
-    const tick = () => setNow(Date.now())
-    tick()
-    const timer = setInterval(tick, 1000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
 
   const onResult = useCallback((problem: unknown) => {
     setOnline(!problem)

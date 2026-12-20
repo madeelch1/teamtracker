@@ -18,6 +18,7 @@ export function hours(ms: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
 }
 
+export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`
 export const miles = (m: number) => `${(m / 1609.344).toFixed(1)} miles`
 export const clock = (t: number, timeZone?: string) =>
@@ -41,6 +42,6 @@ export function statusNote(
   if (r.status === 'on_break') return r.since ? `On a break since ${when(r.since)}` : 'On a break'
   if (r.lastSeenAt === null) return 'Waiting for the first position'
   const age = Math.max(0, now - r.lastSeenAt)
-  if (r.status === 'on_duty') return `Updated ${Math.round(age / 1000)} seconds ago`
+  if (r.status === 'on_duty') return `Updated ${count(Math.round(age / 1000), 'second')} ago`
   return today(r.lastSeenAt, timeZone) === today(now, timeZone) ? `Last seen ${when(r.lastSeenAt)}, ${duration(age)} ago` : `Last seen ${when(r.lastSeenAt)}`
 }

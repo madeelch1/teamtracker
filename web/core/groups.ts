@@ -3,7 +3,7 @@ import { shortDate, today } from './format.ts'
 
 export type Period = 'today' | 'yesterday' | 'week' | 'all'
 type Timed = { riderId: string; startedAt: number; endedAt: number | null }
-export type Group<R> = { key: string; rides: R[] }
+type Group<R> = { key: string; rides: R[] }
 
 const DAY_MS = 86_400_000
 const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS

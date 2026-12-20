@@ -55,7 +55,7 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
     if (r.status !== 200) return r.body.error ?? 'Try again.'
     await ready
     const { history, ...me } = r.body as Member & { history?: SavedShift[] }
-    await store.joinAs(me.riderName, history)
+    await store.joinAs(me.teamCode, me.riderName, history)
     await SecureStore.setItemAsync('member', JSON.stringify(me))
     member = me
     lastResult = 'waiting'

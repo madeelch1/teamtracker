@@ -1,35 +1,34 @@
 'use client'
-import dynamic from 'next/dynamic'
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BETA_LAST_DAY } from '../../core/beta.ts'
-import { clock, hours, kilometres, miles, today } from '../../core/format.ts'
+import { clock, count, hours, kilometres, miles, today } from '../../core/format.ts'
 import { byDay, byRider, dayTitle, inPeriod, partOfDay, PARTS, type Period } from '../../core/groups.ts'
 import type { Journey } from '../../core/journey.ts'
-import { load, useRefresh } from './client.ts'
+import { load, useNow, useRefresh } from './client.ts'
+import { RiderMap } from './LazyMap.tsx'
 import { Nav } from './Nav.tsx'
 import { NO_DAY, type Day, type DemoRider, type Ride } from './types.ts'
 
-const RiderMap = dynamic(() => import('./RiderMap.tsx').then((m) => m.RiderMap), { ssr: false, loading: () => <div className="map" /> })
 const PERIODS: [Period, string][] = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', '7 days'], ['all', 'All']]
 const ON_DUTY = { on_duty: 'On duty now', on_break: 'On a break', no_signal: 'On duty, no signal', off_duty: '' }
 type Data = { rides: Ride[]; riders: DemoRider[] }
 type Route = { id: string; ended: boolean; journey: Journey }
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const total = (rides: Ride[], key: 'distanceM' | 'workedMs') => rides.reduce((n, r) => n + r[key], 0)
 
 /** How many rows fit, so the list needs pages and not a scrollbar. On a phone the page itself scrolls. */
-function useRows(box: RefObject<HTMLElement | null>, rowHeight: number, reserve: number, onPhone: number) {
+function useRows(rowHeight: number, reserve: number, onPhone: number) {
+  const [box, setBox] = useState<HTMLElement | null>(null) // not a ref: the list may appear later
   const [rows, setRows] = useState(onPhone)
   useEffect(() => {
-    if (!box.current) return
+    if (!box) return
     const measure = () => setRows(matchMedia('(max-width: 900px)').matches ? onPhone
-      : Math.max(1, Math.floor((box.current!.clientHeight - reserve) / rowHeight)))
+      : Math.max(1, Math.floor((box.clientHeight - reserve) / rowHeight)))
     const watch = new ResizeObserver(measure)
-    watch.observe(box.current)
+    watch.observe(box)
     return () => watch.disconnect()
   }, [box, rowHeight, reserve, onPhone])
-  return rows
+  return [rows, setBox] as const
 }
 
 /** A small picture of the route. */
@@ -67,7 +66,7 @@ function Pager({ page, pages, size, of, onPage, back, next }: {
 export function Demo() {
   const [data, setData] = useState<Data | null>(null)
   const [online, setOnline] = useState(true)
-  const [now, setNow] = useState(0)
+  const now = useNow(30_000)
   const [grouping, setGrouping] = useState<'rider' | 'day'>('rider')
   const [period, setPeriod] = useState<Period>('all')
   const [search, setSearch] = useState('')
@@ -76,12 +75,6 @@ export function Demo() {
   const [chosen, setChosen] = useState(0)
   const [routes, setRoutes] = useState<Record<string, Route>>({})
 
-  useEffect(() => {
-    const tick = () => setNow(Date.now())
-    tick()
-    const timer = setInterval(tick, 30_000)
-    return () => clearInterval(timer)
-  }, [])
   const onResult = useCallback((problem: unknown) => setOnline(!problem), [])
   useRefresh(useCallback(async (signal) => setData(await load('/api/demo/rides', signal)), []), onResult, 60_000)
 
@@ -99,10 +92,8 @@ export function Demo() {
   }, [open, grouping, now])
   const flat = sections.flatMap(([title, own]) => own.map((ride) => ({ title, size: own.length, ride })))
 
-  const listBox = useRef<HTMLUListElement>(null)
-  const detailBox = useRef<HTMLUListElement>(null)
-  const listRows = useRows(listBox, 60, 0, 5)
-  const detailRows = useRows(detailBox, grouping === 'rider' ? 82 : 56, grouping === 'rider' ? 28 : 110, 4)
+  const [listRows, listBox] = useRows(60, 0, 5)
+  const [detailRows, detailBox] = useRows(grouping === 'rider' ? 82 : 56, grouping === 'rider' ? 28 : 110, 4)
   const pages = Math.max(1, Math.ceil(groups.length / listRows))
   const shownPage = Math.min(page, pages - 1)
   const at = Math.min(chosen, Math.max(0, flat.length - 1))
@@ -128,8 +119,8 @@ export function Demo() {
     ? { ...NO_DAY, date: ride.id, shifts: [{ startedAt: ride.startedAt, endedAt: ride.endedAt }], journey: route.journey } : null), [ride?.id, route])
   const markers = useMemo(() => {
     if (ride) return rider && ride.endedAt === null ? [rider] : []
-    return groups.length && grouping === 'rider' ? groups.flatMap((g) => riders.get(g.key) ?? []) : byRider(rides).flatMap((g) => riders.get(g.key) ?? [])
-  }, [ride?.id, rider, groups, grouping, rides, riders])
+    return byRider(rides).flatMap((g) => riders.get(g.key) ?? [])
+  }, [ride?.id, rider, rides, riders])
 
   const show = (key: string | null) => {
     setOpenKey(key === openKey ? null : key)
