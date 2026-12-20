@@ -56,7 +56,7 @@ To give an existing team to someone, set `claim_email` in the `teams` table. The
 
 ## Website
 
-1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed.
+1. In Vercel, import this repo with the root directory set to `web`. [vercel.json](../web/vercel.json) sets the Singapore region and skips builds when nothing in `web/` changed, using [skip-build.sh](../web/scripts/skip-build.sh).
 2. Add the two secrets. On Windows, copy the `mysql://` connection string from TiDB and run `powershell -ExecutionPolicy Bypass -File scripts/make-secrets.ps1`. It copies both, ready to paste into the first **Key** box, and saves them in `.env`, which git ignores.
 3. Deploy.
 

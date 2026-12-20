@@ -1,2 +1,3 @@
 # Keep both sides when two people append to the ledger
 LEDGER.md merge=union
+*.sh text eol=lf

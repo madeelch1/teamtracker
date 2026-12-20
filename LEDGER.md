@@ -310,3 +310,8 @@ Format:
 - **Request:** Build version A of the new login page.
 - **Action:** The login page shows the real website with the rider's app in front, in place of the drawn map, with sample data and the map credit. The sign-in side is unchanged. Also merged the made-up riders that follow real streets, for the local preview. All tests pass. Production deploy 12 started by this push.
 - **Why:** Adeel chose version A. Visitors see the real product before they sign in.
+
+## 2026-12-20 22:19 +0500 | Adeel
+- **Request:** Continue the login page.
+- **Action:** Deploy 12 failed before building, and the live site stayed as it was. The rule that skips builds compared with the version that is live, but Vercel downloads only the 10 newest commits, and that version was older. The rule is now web/scripts/skip-build.sh. It fetches the missing commit, and builds when in doubt. Tested in a copy with 10 commits. Production deploy 13 started by this push.
+- **Why:** Ten commits without a website change must not stop the next deploy.
