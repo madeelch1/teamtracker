@@ -215,3 +215,8 @@ Format:
 - **Request:** In the mock, 7 days and All drew every route at once and looked like a mesh. Show individual rides instead, as a mock first.
 - **Action:** Reworked docs/mockups/demo.html. The map first shows where each rider last was. After choosing a rider or a day, it draws one ride at a time, with arrows to step through and a small picture of each route in the list. The site has not changed. Waiting for approval.
 - **Why:** Overlapping routes cannot be read.
+
+## 2026-12-20 16:29 +0500 | Adeel
+- **Request:** Approved the demo page mock: build it.
+- **Action:** Rebuilt /demo: one row per rider or per day, periods, search, pages, small route pictures, and one ride at a time on the map with arrows. It now has every past ride, not only the newest 60. The list loads without routes, and each route is loaded when it is shown. The SQL did not change. Production deploy 9 started by this push.
+- **Why:** The old list repeated riders and drew all routes over each other.
