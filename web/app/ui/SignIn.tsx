@@ -38,15 +38,13 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
 
   return (
     <main className="welcome">
-      <div className="art" aria-hidden="true">
-        <svg viewBox="0 0 560 560" preserveAspectRatio="xMidYMid slice">
-          <path className="road" d="M0 110H560M0 250H560M0 400H560M90 0V560M250 0V560M400 0V560" />
-          <path className="road wide" d="M0 20L560 320M120 560L420 0" />
-          <path className="route" d="M90 470V400H250V250H400V110H480" />
-          <circle className="stop" cx="250" cy="400" r="17" /><circle className="stop" cx="400" cy="250" r="17" />
-          <text x="250" y="406">1</text><text x="400" y="256">2</text>
-          <circle className="live" cx="480" cy="110" r="14" />
-        </svg>
+      <div className="show">
+        <figure className="desk">
+          <figcaption>The owner&apos;s website</figcaption>
+          <img src="/sign-in-website.webp" width={1500} height={896} alt="A map with a rider's route, three stops and the list of riders" />
+        </figure>
+        <img className="phone" src="/sign-in-app.webp" width={560} height={1120} alt="The rider's app on duty, with hours, distance, stops and breaks" />
+        <p className="about"><b>The rider&apos;s app</b><br />Sample data. Map © OpenMapTiles, OpenStreetMap</p>
       </div>
       <section>
         <Brand size={44} />

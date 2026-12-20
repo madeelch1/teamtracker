@@ -235,14 +235,15 @@ tbody th .status { display: flex; margin-top: 2px; }
 /* Google draws its own button at a fixed height, so it is enlarged here. */
 .google { min-height: 54px; display: grid; place-items: center; transform: scale(1.22); }
 .google:empty { display: none; }
-.art { position: relative; background: #edf1ef; overflow: hidden; }
-.art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.art .road { stroke: #fff; stroke-width: 9; fill: none; }
-.art .wide { stroke-width: 16; }
-.art .route { stroke: var(--blue); stroke-width: 7; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.art .stop { fill: var(--ink); stroke: #fff; stroke-width: 4; }
-.art .live { fill: var(--live); stroke: #fff; stroke-width: 5; }
-.art text { fill: #fff; font-size: 17px; font-weight: 600; text-anchor: middle; }
+/* The real website and app, which stay in view while the sign-in side scrolls */
+.show { --phone: min(17vw, 250px, 36dvh); position: sticky; top: 0; height: 100dvh; overflow: hidden; background: var(--mint); color: var(--deep); font-size: 14px; }
+.show img { display: block; height: auto; }
+.desk { position: absolute; left: 9%; top: 50%; width: max(112%, 900px); margin: 0; transform: translateY(-56%); }
+.desk figcaption { margin-bottom: 10px; font-weight: 600; }
+.desk img { width: 100%; border: 1px solid #c9d2cd; border-radius: 18px; box-shadow: 0 18px 50px rgba(16, 26, 21, .16); }
+.show .phone { position: absolute; left: 9%; bottom: 6%; width: var(--phone); border: 9px solid var(--ink); border-radius: 38px; background: var(--ink); box-shadow: 0 18px 50px rgba(16, 26, 21, .28); }
+.show .about { position: absolute; left: calc(9% + var(--phone) + 18px); bottom: 6%; font-size: 12px; line-height: 1.6; }
+.about b { font-size: 14px; font-weight: 600; }
 
 /* Shared link */
 .alone { height: 100dvh; }
@@ -278,7 +279,12 @@ tbody th .status { display: flex; margin-top: 2px; }
   .demo .step { top: calc(46dvh - 90px); bottom: auto; left: 50%; }
   .demo .step span { display: none; }
   .welcome { grid-template-columns: 1fr; }
-  .art { min-height: 190px; }
+  .show { position: relative; height: 300px; }
+  .desk { left: auto; right: -34%; top: 44px; width: 118%; transform: none; }
+  .desk figcaption { display: none; }
+  .show .phone { left: 24px; top: 28px; bottom: auto; width: 148px; border-width: 6px; border-radius: 26px; }
+  .show .about { left: auto; right: 0; bottom: 0; padding: 1px 8px; background: rgba(255, 255, 255, .85); font-size: 10px; }
+  .about b, .about br { display: none; }
   .signin { padding: 24px 16px; }
   .google { transform: scale(1.04); }
   .welcome section { justify-content: flex-start; padding-block: 28px 48px; }

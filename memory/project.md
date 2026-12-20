@@ -44,7 +44,6 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 
 ## Good to know
 
-- Branch `preview-roads` has made-up riders that follow real streets in the local preview. Merge it with the next website change, so that it does not need a build of its own.
 - Secrets are in Vercel and in `.env` on Adeel's PC, made by scripts/make-secrets.ps1. The Google client ID is public and there is no client secret. Google Cloud project: team-tracker-518306.
 - The Android package name in mobile/app.config.js must not change, or phones would install a second app instead of an update.
 - TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and try new ones on the live database before a deploy.
