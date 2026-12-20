@@ -15,17 +15,8 @@ const toShift = (s: Record<string, unknown>) => ({
   kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
 })
 
-// Every rider with their newest shift and the end of their last shared link.
-const RIDERS = `
-  SELECT r.*, s.kind, s.started_at, s.ended_at, h.shared_until
-  FROM riders r
-  LEFT JOIN (
-    SELECT rider_id, kind, started_at, ended_at, ROW_NUMBER() OVER (PARTITION BY rider_id ORDER BY started_at DESC) AS newest
-    FROM shifts
-  ) s ON s.rider_id = r.id AND s.newest = 1
-  LEFT JOIN (SELECT rider_id, MAX(expires_at) AS shared_until FROM shares GROUP BY rider_id) h ON h.rider_id = r.id`
 function toRider(r: Record<string, unknown>): RiderRow {
-  const onDuty = r.started_at !== null && r.ended_at === null
+  const onDuty = num(r.started_at) !== null && num(r.ended_at) === null
   return {
     id: String(r.id), name: String(r.name), joined: r.token_hash !== null, codeSealed: r.code_sealed === null ? null : String(r.code_sealed),
     onDuty, onBreak: onDuty && r.kind === 'break', since: num(r.started_at), dutyEndedAt: num(r.ended_at),
@@ -36,6 +27,25 @@ function toRider(r: Record<string, unknown>): RiderRow {
 export function sqlStore(run: Run): Store {
   const inTeam = async (teamId: number, riderId: string) =>
     (await run('SELECT name FROM riders WHERE id = ? AND team_id = ?', [riderId, teamId])).rows[0]
+  /**
+   * Riders with their newest shift and the end of their last shared link.
+   * Three plain queries, because TiDB Cloud's planner fails on one that joins them all.
+   */
+  async function ridersWhere(where: 'r.team_id = ?' | 'r.id = ?', value: string | number): Promise<RiderRow[]> {
+    const [riders, shifts, shares] = await Promise.all([
+      run(`SELECT r.* FROM riders r WHERE ${where} ORDER BY r.name`, [value]),
+      run(`SELECT s.rider_id, s.kind, s.started_at, s.ended_at FROM shifts s
+           JOIN (SELECT x.rider_id, MAX(x.started_at) AS newest FROM shifts x JOIN riders r ON r.id = x.rider_id WHERE ${where} GROUP BY x.rider_id) n
+             ON n.rider_id = s.rider_id AND n.newest = s.started_at`, [value]),
+      run(`SELECT h.rider_id, MAX(h.expires_at) AS shared_until FROM shares h JOIN riders r ON r.id = h.rider_id WHERE ${where} GROUP BY h.rider_id`, [value]),
+    ])
+    const extra = new Map<unknown, Record<string, unknown>>()
+    // If two shifts began at the same moment, the one still open comes last and counts.
+    const open = (s: Record<string, unknown>) => Number(s.ended_at === null)
+    for (const row of [...shifts.rows.sort((a, b) => open(a) - open(b)), ...shares.rows])
+      extra.set(row.rider_id, { ...extra.get(row.rider_id), ...row })
+    return riders.rows.map((r) => toRider({ ...r, ...extra.get(r.id) }))
+  }
   const ownerOf = async (sub: string) => (await run('SELECT id FROM owners WHERE google_sub = ?', [sub])).rows[0]
 
   return {
@@ -73,7 +83,7 @@ export function sqlStore(run: Run): Store {
     },
 
     async riders(teamId) {
-      return (await run(`${RIDERS} WHERE r.team_id = ? ORDER BY r.name`, [teamId])).rows.map(toRider)
+      return ridersWhere('r.team_id = ?', teamId)
     },
 
     async teamShifts(teamId, since) {
@@ -171,8 +181,8 @@ export function sqlStore(run: Run): Store {
         `SELECT s.rider_id, s.expires_at, t.name FROM shares s JOIN riders r ON r.id = s.rider_id JOIN teams t ON t.id = r.team_id
          WHERE s.token_hash = ? AND s.expires_at > ?`, [tokenHash, now])).rows
       if (!s) return null
-      const [r] = (await run(`${RIDERS} WHERE r.id = ?`, [String(s.rider_id)])).rows
-      return r ? { teamName: String(s.name), rider: toRider(r), expiresAt: Number(s.expires_at) } : null
+      const [rider] = await ridersWhere('r.id = ?', String(s.rider_id))
+      return rider ? { teamName: String(s.name), rider, expiresAt: Number(s.expires_at) } : null
     },
 
     async addFailure(who, at) {

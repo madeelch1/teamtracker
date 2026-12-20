@@ -170,3 +170,8 @@ Format:
 - **Request:** Signed in to TiDB so version 2 can go live.
 - **Action:** Upgraded the live database. Both riders, 2 duty sessions and 35 GPS points from Adeel's phone test were kept. Merged version 2 into main, which starts production deploy 3.
 - **Why:** Version 2 was approved and tested, including the upgrade, on a test TiDB.
+
+## 2026-12-20 11:56 +0500 | Agent, for Adeel's go-live request
+- **Request:** Put version 2 live.
+- **Action:** Deploy 3 went live, but the rider list failed: TiDB Cloud's planner rejected one combined query that had passed on the test TiDB. Split it into three simple queries, checked them on the live database, and added a test. Production deploy 4 started by this push.
+- **Why:** The dashboard and demo need the rider list. The phone app kept working throughout.

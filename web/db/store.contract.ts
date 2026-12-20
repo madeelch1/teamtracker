@@ -87,6 +87,16 @@ export function storeContract(label: string, store: Store) {
     assert.equal(await store.sharedRider(b, T0), null)
   })
 
+  test(`${label}: a rider with no shifts or shares is off duty, and an open shift beats one that began with it`, async () => {
+    const r = await rider()
+    const before = await row(r.id)
+    assert.deepEqual([before.onDuty, before.since, before.dutyEndedAt, before.sharedUntil], [false, null, null, null])
+    const at = { startedAt: T0, kind: 'work' as const }
+    await store.save(r.id, [{ ...at, id: randomUUID(), endedAt: T0 }, { ...at, id: randomUUID(), kind: 'break', endedAt: null }], [])
+    const after = await row(r.id)
+    assert.deepEqual([after.onDuty, after.onBreak], [true, true])
+  })
+
   test(`${label}: breaks, team hours and history`, async () => {
     const r = await rider()
     const w = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: T0 + 10 }
