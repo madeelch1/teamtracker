@@ -10,6 +10,7 @@ This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 | Public demo | https://teamtracker-eosin.vercel.app/demo |
 | Android app | https://teamtracker-eosin.vercel.app/get-app |
 | Code | https://github.com/madeelch1/teamtracker |
+| License | [Apache License 2.0](../LICENSE). Free to use, with credit to the repo. |
 | Architecture diagrams | Section 8, and [ARCHITECTURE.md](ARCHITECTURE.md) |
 
 ### Team

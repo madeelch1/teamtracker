@@ -90,3 +90,13 @@ Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a work
 | `memory/` | Decisions and team, for people and agents |
 | `LEDGER.md` | Append-only log |
 | `CLAUDE.md` | Rules for AI agents |
+
+## License
+
+Free to use, change and share, also commercially, under the [Apache License 2.0](LICENSE). **You must credit this repo:** keep the [NOTICE](NOTICE) file, which links to https://github.com/madeelch1/teamtracker, with any copy or version you share, and say which files you changed.
+
+Example credit:
+
+> Based on [Team Tracker](https://github.com/madeelch1/teamtracker), created in the hackathon of Pak Aspire, Cohort 12.
+
+Libraries, fonts, map data and the generated pages in `docs/schemaspy` keep their own licenses.

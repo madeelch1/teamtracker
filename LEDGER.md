@@ -250,3 +250,8 @@ Format:
 - **Request:** Review pull request 1 from MohammadAli-14 (fuel estimate, stopped share and CSV download on the Summary page), add test cases, and merge it if it is good and breaks nothing.
 - **Action:** Reviewed and merged. Fixed before merging: team names in Urdu and other scripts were lost from the file name. Renamed "Idle %" to "Stopped %", because the project says stopped everywhere and a stop can be part of the job. Removed a second copy of the status words and an unused setting. Added 8 test cases, one of which sends real API results through the export. 187 tests pass. Moved the contributor's entry above to the end of this ledger, where new entries belong. Production deploy 11 started by this push.
 - **Why:** Fuel misuse is one of the problems in the PRD, and owners can use the file to pay riders.
+
+## 2026-12-20 19:30 +0500 | Adeel
+- **Request:** Protect the branch in the GitHub settings, and add a license: free to use, but credit to this repo is required.
+- **Action:** Added the Apache License 2.0 with a NOTICE file that links to the repo, which anyone sharing the code must keep. Explained it in the README, and linked it from the PRD and BUILD.md. Filled in a GitHub rule, Protect main, that stops deleting and force-pushing main. It is not created yet: GitHub asks Adeel to confirm their identity first. No build or deploy.
+- **Why:** People may reuse the code, and the team should get credit.

@@ -33,6 +33,8 @@ Team Tracker was created in the hackathon of Pak Aspire, Cohort 12. Owners in Pa
 - The rider app stays very simple: team name and code at the top, one main button.
 - Look: green and white, logo idea A. Show Adeel mock screens before changing the UI.
 - Riders of one owner are in one region. Judges may be in the USA, so times follow the viewer's time zone.
+- License: Apache 2.0. Anyone may use the code, and must credit the repo by keeping the NOTICE file.
+- Branch rule "Protect main" on GitHub: no deleting or force-pushing `main`, normal pushes still work. Waiting for Adeel to confirm it on GitHub.
 - Use only free resources. Keep to the build budget in docs/SETUP.md.
 - Build the APK on GitHub only. Install nothing on Adeel's PC, and keep everything in the project folder.
 - Tests first. Push to GitHub as each part is finished.

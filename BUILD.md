@@ -111,6 +111,7 @@ Change these in your copy first:
 | File | Change |
 |---|---|
 | [mobile/app.config.js](mobile/app.config.js) | `package`, to a name of your own such as `com.yourname.teamtracker`. Do this before anyone installs the app, and do not change it later, or phones will treat it as a different app. |
+| [NOTICE](NOTICE) | Nothing. Keep this file, because the license asks you to credit the original repo. You can add your own lines below it. |
 | [web/app/get-app/page.tsx](web/app/get-app/page.tsx) | `REPO`, to your fork, so that your site offers your own APK |
 | [web/app/privacy/page.tsx](web/app/privacy/page.tsx) | The link to the project page, to your fork. Read the rest, and change what is not true for you. |
 
