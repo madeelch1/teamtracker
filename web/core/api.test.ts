@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createApi, type Api } from './api.ts'
 import { BETA_ENDS } from './beta.ts'
 import { memoryStore } from './memoryStore.ts'
+import { summaryToCsv } from './summaryExport.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z') // 09:00 in Pakistan
 const MIN = 60_000
@@ -548,4 +549,22 @@ test('a team ID that is not a number never reaches the database', async () => {
   store.openTeam = async () => assert.fail('asked the database')
   const strict = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
   for (const id of [NaN, 1.5, Infinity]) assert.equal((await strict.openTeam(owner, id)).status, 404)
+})
+
+test('the spreadsheet says the same as the summary', async () => {
+  const a = await joined('Falcon')
+  const b = await joined('=Markhor')
+  now = T0 + 60 * MIN
+  await api.sync(a.token, { shifts: [shift(1, T0, T0 + 30 * MIN)], points: ride(100, 121, uuid(1), T0) })
+  await api.sync(b.token, { shifts: [shift(2, T0, T0 + 60 * MIN)], points: ride(300, 41, uuid(2), T0) })
+  const s = (await api.summary(owner, 'today', 'Asia/Karachi')).body
+  const lines = summaryToCsv({ ...s, fuel: { pricePerLitre: 300, kmPerLitre: 30 } }).slice(1).split('\r\n').map((l) => l.split(','))
+  const [head, ...rest] = lines
+  const column = (name: string) => rest.map((r) => r[head.indexOf(name)])
+  assert.deepEqual(column('Rider').sort(), ["'=Markhor", 'Falcon', 'Team Total'])
+  assert.deepEqual(column('Hours Worked').sort(), ['0:30', '1:00', '1:30'])
+  const km = column('Distance (km)').map(Number)
+  const fuel = column('Est. Fuel').map(Number)
+  assert.ok(km[2] > 15 && Math.abs(km[0] + km[1] - km[2]) < 0.11, `${km}`)
+  assert.ok(Math.abs(fuel[2] - (s.totals.distanceM / 1000 / 30) * 300) < 0.01, `${fuel}`)
 })

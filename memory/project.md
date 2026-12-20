@@ -14,7 +14,7 @@ Team Tracker was created in the hackathon of Pak Aspire, Cohort 12. Owners in Pa
 
 ## What is live
 
-- **Website:** Google sign-in, up to 10 private teams per owner, live map, each rider's day, summary, share links for 4 hours, public demo.
+- **Website:** Google sign-in, up to 10 private teams per owner, live map, each rider's day, summary with fuel estimate and CSV download, share links for 4 hours, public demo.
 - **Rider app:** version 1.0.2, APK from GitHub Releases.
 - **Database:** TiDB Cloud Starter `teamtracker`, AWS Singapore, $0 spending limit, seven tables.
 - **Public demo:** `/demo` shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. It ends by itself after 18 January 2027. New teams are private.

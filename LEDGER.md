@@ -240,3 +240,13 @@ Format:
 - **Request:** Show the team with LinkedIn profiles and emails in the public repo, say that the project was created in the hackathon of Pak Aspire, Cohort 12, and turn the open questions in the PRD into a future roadmap.
 - **Action:** Added both to the top of the README and the PRD, and to memory/team.md. Updated the privacy rule in CLAUDE.md to allow the team's emails. Replaced PRD section 12 with a roadmap in five stages, made from the backlog. Recorded that a real 9 km ride was tracked without gaps. No build or deploy.
 - **Why:** The repo is public, and people should see who made the project.
+
+## 2026-12-20 15:55 +0500 | MohammadAli-14
+- **Request:** Add a Fuel & Idle-Time Audit and Payroll CSV Export on `/summary` on branch `feat/summary-fuel-csv-export`.
+- **Action:** Added `web/core/summaryExport.ts` and `web/core/summaryExport.test.ts` (`fuelCost`, `idlePercent`, `summaryToCsv` with UTF-8 BOM, RFC 4180 escaping, and formula-injection neutralization, plus `summaryFilename`), updated `web/app/ui/Summary.tsx` and `web/app/globals.css` with per-team `localStorage` fuel settings, `Idle %` and `Est. fuel` display, and a `Download CSV` button.
+- **Why:** Gives owners quick idle-time visibility, distance-based fuel cost estimates without database changes, and a clean CSV export for payroll.
+
+## 2026-12-20 19:28 +0500 | Adeel
+- **Request:** Review pull request 1 from MohammadAli-14 (fuel estimate, stopped share and CSV download on the Summary page), add test cases, and merge it if it is good and breaks nothing.
+- **Action:** Reviewed and merged. Fixed before merging: team names in Urdu and other scripts were lost from the file name. Renamed "Idle %" to "Stopped %", because the project says stopped everywhere and a stop can be part of the job. Removed a second copy of the status words and an unused setting. Added 8 test cases, one of which sends real API results through the export. 187 tests pass. Moved the contributor's entry above to the end of this ledger, where new entries belong. Production deploy 11 started by this push.
+- **Why:** Fuel misuse is one of the problems in the PRD, and owners can use the file to pay riders.

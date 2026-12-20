@@ -24,7 +24,6 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 |---|---|
 | Rider app in Urdu | Suggested on 2026-12-20, not decided |
 | Delete a team | Teams can be renamed, not deleted |
-| Download the summary as a spreadsheet | Useful for paying riders |
 | Choose any dates in the summary | Today, this week and this month for now |
 | Today's route on a map in the rider app | Suggested on 2026-12-20 |
 | SOS or running late button | Suggested on 2026-12-20 |
@@ -37,4 +36,5 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 | Item | Result |
 |---|---|
 | Google sign-in for owners | Live on 2026-12-20, part of version 2 |
+| Download the summary as a spreadsheet | Added by MohammadAli-14 on 2026-12-20, with a fuel cost estimate |
 | Own web address and login emails | Set aside on 2026-12-20. The site stays on its Vercel address. |

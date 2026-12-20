@@ -1,6 +1,7 @@
 // Text shown on the website. Without a time zone, times are in the viewer's own.
 import type { Status } from './rules.ts'
 
+export const STATUS_WORDS: Record<Status, string> = { on_duty: 'On duty', on_break: 'On a break', no_signal: 'No signal', off_duty: 'Off duty' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function duration(ms: number): string {
