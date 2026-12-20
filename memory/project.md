@@ -1,16 +1,16 @@
 # Project
 
-Team Tracker was created in the hackathon of Pak Aspire, Cohort 12. Owners in Pakistan and other developing countries see where their drivers and riders are, using only an Android phone. This page is the situation on 2026-12-20. History and reasons are in LEDGER.md.
+Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pakistan and other developing countries see where their drivers and riders are, using only an Android phone. This page is the situation on 2026-12-20. History and reasons are in LEDGER.md.
 
 ## Deliverables
 
 | Item | Status |
 |---|---|
-| PRD: problem, solution, full technology stack | Version 1.1, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. At Adeel's request, alternatives that were compared are in PRD.md only, between the "GitHub only" marks, and not in the PDF. |
+| PRD: problem, solution, full technology stack | Version 1.2, docs/PRD.md and docs/Team-Tracker-PRD.pdf. Adeel is reviewing it. The PDF is made by scripts/make-prd-pdf.py: rebuild it with every change to the PRD. At Adeel's request, alternatives that were compared are in PRD.md only, between the "GitHub only" marks, and not in the PDF. |
 | Architecture diagrams | Done, docs/ARCHITECTURE.md and docs/diagrams |
 | Live application | https://teamtracker-eosin.vercel.app |
 | Repo | https://github.com/madeelch1/teamtracker |
-| Demo video | Not started |
+| Demo video | Adeel makes it last. Do not mention it in the PRD or README. |
 
 ## What is live
 

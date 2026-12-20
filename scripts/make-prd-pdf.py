@@ -16,7 +16,7 @@ BROWSERS = [
 
 STYLE = '''
 @page { size: A4; margin: 20mm 18mm 20mm;
-  @bottom-left { content: "Team Tracker PRD, version VERSION. Pak Aspire, Cohort 12"; font: 8.5pt Geist, "Segoe UI", sans-serif; color: #5A6861 }
+  @bottom-left { content: "Team Tracker PRD, version VERSION. Pak Angels, Cohort 12"; font: 8.5pt Geist, "Segoe UI", sans-serif; color: #5A6861 }
   @bottom-right { content: counter(page) " of " counter(pages); font: 8.5pt Geist, "Segoe UI", sans-serif; color: #5A6861 } }
 @page :first { @bottom-left { content: none } @bottom-right { content: none } }
 @page wide { size: A4 landscape; margin: 16mm 16mm 18mm }
@@ -102,7 +102,7 @@ def page(source: str) -> str:
     return f'''<!doctype html><html lang="en"><meta charset="utf-8"><title>Team Tracker: product requirements, version {version}</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=block">
 <style>{STYLE.replace('VERSION', version)}</style>
-<section class="cover"><div class="top">{logo}<span class="event">Pak Aspire, Cohort 12 Hackathon</span></div>
+<section class="cover"><div class="top">{logo}<span class="event">Pak Angels, Cohort 12 Hackathon</span></div>
 <h1>Team Tracker</h1><p class="kind">Product requirements document (PRD)</p><p class="version">Version {version}, {date}</p>
 {render(status)}<h3>Team</h3>{render(team)}<h3>Links</h3><div class="links">{render(links)}</div></section>
 <section class="contents"><h2>Contents</h2><ol>{contents}</ol></section>{body}</html>'''

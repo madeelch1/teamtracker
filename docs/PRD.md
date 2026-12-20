@@ -1,10 +1,10 @@
 # Team Tracker: product requirements
 
-This project was created in the hackathon of **Pak Aspire, Cohort 12**.
+This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
-**Document version:** 1.1, 20 December 2026
+**Document version:** 1.2, 20 December 2026
 
-**Status:** version 2 of the application is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test and the demo video are still to be done.
+**Status:** version 2 of the application is built and live. A first real ride of 9 km was recorded without gaps. The rest of the ride test is still to be done.
 
 | | |
 |---|---|
@@ -21,8 +21,8 @@ This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 |---|---|---|---|
 | **Muhammad Adeel Chaudhry** | Team Lead | [LinkedIn profile](https://linkedin.com/in/muhammadadeelchaudhry) | [madeelch1@gmail.com](mailto:madeelch1@gmail.com) |
 | **Daniyal Hassan** | Team member | [LinkedIn profile](https://www.linkedin.com/in/syed-daniyal-hassan/) | [daniyal.hass@gmail.com](mailto:daniyal.hass@gmail.com) |
-| **Taiwo sesede zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
-| **Mohammed Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
+| **Taiwo Sesede Zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
+| **Mohammad Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
 
 ## 1. Problem
 
@@ -275,7 +275,7 @@ Trips and stops are calculated from the points, so the rules can change without 
 
 | Risk | Response |
 |---|---|
-| Android stops the app in the background. In first tests one phone recorded a 9 km ride without gaps, but another saved only 2 points in each of two short rides. The cause is not known yet. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Ride test on the team's real phones before the demo. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
+| Android stops the app in the background. Expo states that tracking stops if the user terminates the app, and behaviour varies by phone brand. | Ride test on the team's real phones before the demo. Show a visible notification, guide the rider through battery settings, and show the owner "last seen". |
 | Rider turns off GPS, internet or the app | Owner sees "last seen" and gaps. The app cannot prevent it. |
 | Riders' location is sensitive personal data | Clear consent, tracking only while on duty, public page shows code names only. A code name does not hide where a person lives, so each tracked person must agree to be shown publicly and should start and end duty away from home. |
 | Vercel's free plan may restrict commercial use | Check the terms before any use beyond the hackathon |
@@ -290,9 +290,9 @@ Trips and stops are calculated from the points, so the rules can change without 
 | 3 | Live map and path | Live |
 | 4 | Trips, stops, distance and offline sync | Built and tested in code. Trips, stops and distance worked on a real ride. Offline sync still to test on the road. |
 | 5 | Google sign-in, teams, summary, share links, public demo | Live |
-| 6 | Demo video and final check | To do |
+| 6 | Final check | To do |
 
-**Deliverables:** PRD, high-level architecture diagram, repo link, recorded demo video, live working application.
+**Deliverables:** PRD, high-level architecture diagram, repo link, live working application.
 
 ## 12. Future roadmap
 
@@ -300,7 +300,7 @@ The order shows what matters most. Only the first stage is needed for the hackat
 
 | Stage | Goal | Work |
 |---|---|---|
-| 1. Reliable on every phone | Owners can trust the route | Finish the ride test with the phone locked, a break and time offline. Find out why one phone saved only 2 points in each ride. Publish the next app version, with the new logo and a fix for riders who change team. |
+| 1. Reliable on every phone | Owners can trust the route | Finish the ride test with the phone locked, a break and time offline. Publish the next app version, with the new logo and a fix for riders who change team. |
 | 2. Ready for real customers | Safe to use after the hackathon | Remove the public demo. Sign the app with our own key. Warn the rider in the background when location is switched off. Let owners delete a team. |
 | 3. More useful for owners | Less manual work | Choose any dates in the summary. Show place names for stops. |
 | 4. More useful for riders | Easier to use every day | App in Urdu. Today's route on a map in the app. SOS or running late button. |

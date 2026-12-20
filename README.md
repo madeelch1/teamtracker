@@ -2,13 +2,13 @@
 
 # Team Tracker
 
-### Pak Aspire, Cohort 12 Hackathon
+### Pak Angels, Cohort 12 Hackathon
 
-**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.1)
+**[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.2)
 
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
-This project was created in the hackathon of **Pak Aspire, Cohort 12**.
+This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
 ## Team
 
@@ -16,8 +16,8 @@ This project was created in the hackathon of **Pak Aspire, Cohort 12**.
 |---|---|---|---|
 | **Muhammad Adeel Chaudhry** | Team Lead | [LinkedIn profile](https://linkedin.com/in/muhammadadeelchaudhry) | [madeelch1@gmail.com](mailto:madeelch1@gmail.com) |
 | **Daniyal Hassan** | Team member | [LinkedIn profile](https://www.linkedin.com/in/syed-daniyal-hassan/) | [daniyal.hass@gmail.com](mailto:daniyal.hass@gmail.com) |
-| **Taiwo sesede zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
-| **Mohammed Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
+| **Taiwo Sesede Zannu** | Team member | [LinkedIn profile](https://www.linkedin.com/in/sejoro-mauton-zannu-047181203/) | [zannutaiwo73@gmail.com](mailto:zannutaiwo73@gmail.com) |
+| **Mohammad Ali** | Team member | [LinkedIn profile](https://www.linkedin.com/in/mohammedali-dev) | [mohammedali5072008@gmail.com](mailto:mohammedali5072008@gmail.com) |
 
 ## Try it
 
@@ -52,7 +52,6 @@ Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, Map
 | Website version 2: Google sign-in, several private teams, summary with fuel estimate and CSV download, share links, public demo with rides by rider or day | Live |
 | Android app: background tracking, breaks, hours | 1.0.2 is out. A real 9 km ride was recorded without gaps. Breaks and time offline still need a test on the road. |
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
-| Demo video | Not started |
 
 ## Architecture
 
@@ -101,6 +100,6 @@ Free to use, change and share, also commercially, under the [Apache License 2.0]
 
 Example credit:
 
-> Based on [Team Tracker](https://github.com/madeelch1/teamtracker), created in the hackathon of Pak Aspire, Cohort 12.
+> Based on [Team Tracker](https://github.com/madeelch1/teamtracker), created in the hackathon of Pak Angels, Cohort 12.
 
 Libraries, fonts, map data and the generated pages in `docs/schemaspy` keep their own licenses.

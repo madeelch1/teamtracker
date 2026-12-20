@@ -270,3 +270,8 @@ Format:
 - **Request:** Take the alternatives out of the PRD PDF and keep them on GitHub only. Write all technologies in the PRD, and show the main component diagrams.
 - **Action:** PRD version 1.1. The compared alternatives stay in PRD.md between "GitHub only" marks, and the PDF leaves them out. Moved the three diagrams up to section 4, and started section 5 with one list of every technology. Sections 4, 6, 7 and 8 have new numbers. No build or deploy.
 - **Why:** The PDF should show what was built, not what was considered.
+
+## 2026-12-20 19:41 +0500 | Adeel
+- **Request:** The cohort is Pak Angels, Cohort 12. Write the names as Mohammad Ali and Taiwo Sesede Zannu. Take the phone that recorded few points and the demo video out of the PRD.
+- **Action:** Corrected the cohort and both names in the README, PRD, PDF, NOTICE, memory and the description of the repo. This corrects the entries above that say Pak Aspire, which stay as they were. PRD version 1.2 no longer mentions the two items, and the README no longer lists the video. The check of that phone stays in BACKLOG.md as work to do. No build or deploy.
+- **Why:** The names must be right in a public document.
