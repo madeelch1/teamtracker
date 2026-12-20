@@ -180,3 +180,8 @@ Format:
 - **Request:** Open Google sign-in to anyone and release the new app.
 - **Action:** Deploy 4 is live and passes every check. Published the Google sign-in app for any Google account, with a home page and privacy page. APK build 2 succeeded: version 1.0.2, signed with the same key as version 1. 35 TiDB tests pass. Nobody has signed in with Google yet, and version 1.0.2 has not been tried on a phone.
 - **Why:** Version 2 was approved. Totals so far: 4 Vercel builds, 2 APK builds, 6 database checks.
+
+## 2026-12-20 12:11 +0500 | Adeel
+- **Request:** Put sign-in on the right and the map picture on the left, and make the Google sign-in prominent.
+- **Action:** Swapped the sides and gave sign-in its own green panel with a large solid blue Google button. Checked at desktop and phone sizes. Production deploy 5 started by this push.
+- **Why:** The old button was too subtle.

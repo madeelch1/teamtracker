@@ -27,7 +27,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
     script.onload = () => {
       if (!window.google || !button.current) return
       window.google.accounts.id.initialize({ client_id: clientId, callback: (r) => void send(r.credential) })
-      window.google.accounts.id.renderButton(button.current, { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', width: 260 })
+      window.google.accounts.id.renderButton(button.current, { theme: 'filled_blue', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'left', width: 300 })
     }
     script.onerror = () => setProblem('Google sign-in could not load. Check your internet and reload.')
     document.head.append(script)
@@ -36,18 +36,6 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
 
   return (
     <main className="welcome">
-      <section>
-        <p className="logo">Team Tracker</p>
-        <h1>Know where your team is, without calling.</h1>
-        <p>Live location, routes, stops and hours for every rider.</p>
-        <div ref={button} className="google" />
-        {!clientId && (process.env.NODE_ENV === 'development'
-          ? <button type="button" className="main" onClick={() => void send('preview')}>Sign in to the preview</button>
-          : <p className="warning">Sign-in is being set up. Try the live demo.</p>)}
-        {problem && <p className="warning" role="alert">{problem}</p>}
-        <Link href="/demo">See the live demo</Link>
-        <p className="note">Your first sign-in makes a team of your own. We keep your Google email address to recognise you. <Link href="/privacy">Privacy</Link></p>
-      </section>
       <div className="art" aria-hidden="true">
         <svg viewBox="0 0 560 560" preserveAspectRatio="xMidYMid slice">
           <path className="road" d="M0 110H560M0 250H560M0 400H560M90 0V560M250 0V560M400 0V560" />
@@ -58,6 +46,22 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           <circle className="live" cx="480" cy="110" r="14" />
         </svg>
       </div>
+      <section>
+        <p className="logo">Team Tracker</p>
+        <h1>Know where your team is, without calling.</h1>
+        <p>Live location, routes, stops and hours for every rider.</p>
+        <div className="signin">
+          <h2>Sign in or create your team</h2>
+          <div ref={button} className="google" />
+          {!clientId && (process.env.NODE_ENV === 'development'
+            ? <button type="button" className="main" onClick={() => void send('preview')}>Sign in to the preview</button>
+            : <p className="warning">Sign-in is being set up. Try the live demo.</p>)}
+          {problem && <p className="warning" role="alert">{problem}</p>}
+          <p className="note">New here? Your first sign-in makes a team of your own.</p>
+        </div>
+        <Link href="/demo">See the live demo</Link>
+        <p className="note">We keep your Google email address to recognise you. <Link href="/privacy">Privacy</Link></p>
+      </section>
     </main>
   )
 }
