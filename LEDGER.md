@@ -206,6 +206,11 @@ Format:
 - **Action:** /demo opens on all rides of every public team, newest 60, with a list and a map. Owners turn their team on or off. New teams stay private, because people who signed up were told so. Added a beta notice on the sign-in, demo and privacy pages. The demo stops by itself after 18 January 2027. Production deploy 8 started by this push.
 - **Why:** Judges should see real use. Publishing every owner's rides without their choice would break what they were told.
 
+## 2026-12-20 15:55 +0500 | MohammadAli-14
+- **Request:** Add a Fuel & Idle-Time Audit and Payroll CSV Export on `/summary` on branch `feat/summary-fuel-csv-export`.
+- **Action:** Added `web/core/summaryExport.ts` and `web/core/summaryExport.test.ts` (`fuelCost`, `idlePercent`, `summaryToCsv` with UTF-8 BOM, RFC 4180 escaping, and formula-injection neutralization, plus `summaryFilename`), updated `web/app/ui/Summary.tsx` and `web/app/globals.css` with per-team `localStorage` fuel settings, `Idle %` and `Est. fuel` display, and a `Download CSV` button.
+- **Why:** Gives owners quick idle-time visibility, distance-based fuel cost estimates without database changes, and a clean CSV export for payroll.
+
 ## 2026-12-20 16:07 +0500 | Adeel
 - **Request:** The list on /demo repeats the same riders and would scroll without end with many rides. Show a mock first, with many riders and rides, sorted properly by date and time, and wait for approval.
 - **Action:** Added a clickable mock, docs/mockups/demo.html, with 24 made-up riders and 232 rides. One row per rider or per day, periods, search and pages. The site has not changed. Waiting for approval.
