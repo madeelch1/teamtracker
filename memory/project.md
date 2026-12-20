@@ -52,7 +52,7 @@ What this costs the owner today:
 - TiDB Starter instance `teamtracker` created on 2026-12-20: AWS Singapore, $0 spending limit. Database `teamtracker` has all five tables and the team Karachi Riders. The team code is in the `teams` table, not in this repo. Put Vercel functions in Singapore too.
 - Live site: https://teamtracker-eosin.vercel.app. Vercel project `teamtracker`, root directory `web`.
 - Secrets were made by scripts/make-secrets.ps1. Adeel's copy, with the admin password, is in `.env` on Adeel's PC.
-- Background tracking has not been tested on a real phone yet. The ride test steps are in docs/SETUP.md.
+- First phone test on 2026-12-20 with version 1: about 28 minutes tracked in one place. A moving ride with a locked screen, a break and time offline is still to be done. Steps in docs/SETUP.md.
 - Riders join with two codes: one team code and a unique code per rider. The owner sees all riders on one dashboard.
 - Journey data is stored in TiDB.
 - Adeel's domain maloomat.pk is available. DNS is on Cloudflare; its live website and Hostinger email must not be disturbed.
@@ -77,8 +77,9 @@ What this costs the owner today:
 - Vercel and GitHub build credits are limited. Follow the build budget in docs/SETUP.md.
 - UI look: clean and light, approved with the mock screens.
 - Hackathon: one team, and one admin password to add or remove riders. No owner accounts, so Resend is not needed yet.
-- Version 2, approved on 2026-12-20: Google sign-in with a team per owner, breaks, hours, lasting visible codes, 4-hour share links, app version numbers, green and white design. Built on the branch google-sign-in.
-- To go live: run web/db/upgrades/2026-12-20-version-2.sql, then schema.sql, on TiDB, set is_public and claim_email on team 1, merge to main, finish the Google Branding page and publish, then build the APK.
+- Version 2 went live on 2026-12-20: Google sign-in with a team per owner, breaks, hours, lasting visible codes, 4-hour share links, app version numbers, green and white design.
+- Adeel's Gmail gets the Karachi Riders team at the first sign-in. That team is also the public demo.
+- TiDB Cloud can fail on complex joins that pass on the test TiDB. Keep queries simple, and check new ones on the live database before a deploy.
 - Google Cloud project: team-tracker-518306. No client secret is needed.
 - Each owner's riders stay in one region.
 - Design references: voltagent/awesome-design-md and nextlevelbuilder/ui-ux-pro-max-skill.

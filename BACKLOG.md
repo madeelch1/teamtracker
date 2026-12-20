@@ -31,4 +31,4 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 
 | Item | Result |
 |---|---|
-| Google sign-in for owners | Started on 2026-12-20, part of version 2 |
+| Google sign-in for owners | Live on 2026-12-20, part of version 2 |

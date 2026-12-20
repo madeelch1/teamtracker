@@ -4,7 +4,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 
 **Live site:** https://teamtracker-eosin.vercel.app
 
-**Status:** website live, Android app ready for its first ride test. See the progress table below.
+**Status:** version 2 is live. The full ride test is next. See the progress table below.
 
 ## How it works
 
@@ -22,10 +22,9 @@ See where your drivers and riders are, the path they took and how long it took, 
 | Mock screens and design rules | Approved |
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, admin | Done, tested |
-| Website version 1 | Live |
-| Version 2: Google sign-in, private teams, breaks, hours, share links, new design | Built and tested on the `google-sign-in` branch. Not live yet. |
-| Android app screens and background tracking | Built. Not yet tested on a phone. |
-| APK build on GitHub | Version 1 is ready in [Releases](https://github.com/madeelch1/teamtracker/releases) |
+| Website version 2: Google sign-in, private teams, hours, share links, new design | Live |
+| Android app: background tracking, breaks, hours | Version 1 sent real data from a phone. Version 2 needs its ride test. |
+| APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 | Demo video | Not started |
 
 ## Documents

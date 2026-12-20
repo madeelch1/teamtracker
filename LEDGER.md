@@ -175,3 +175,8 @@ Format:
 - **Request:** Put version 2 live.
 - **Action:** Deploy 3 went live, but the rider list failed: TiDB Cloud's planner rejected one combined query that had passed on the test TiDB. Split it into three simple queries, checked them on the live database, and added a test. Production deploy 4 started by this push.
 - **Why:** The dashboard and demo need the rider list. The phone app kept working throughout.
+
+## 2026-12-20 12:05 +0500 | Adeel
+- **Request:** Open Google sign-in to anyone and release the new app.
+- **Action:** Deploy 4 is live and passes every check. Published the Google sign-in app for any Google account, with a home page and privacy page. APK build 2 succeeded: version 1.0.2, signed with the same key as version 1. 35 TiDB tests pass. Nobody has signed in with Google yet, and version 1.0.2 has not been tried on a phone.
+- **Why:** Version 2 was approved. Totals so far: 4 Vercel builds, 2 APK builds, 6 database checks.
