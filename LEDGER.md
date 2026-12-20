@@ -165,3 +165,8 @@ Format:
 - **Request:** After trying version 1: add Break and Resume, total logged hours, Google sign-in for anyone, codes that stay visible and valid, version numbers on the app, a modern look, and a live location link that ends after 4 hours. Approved the mock screens, green and white. Asked what happens when GPS is off.
 - **Action:** Built version 2 on the branch google-sign-in, tests first. 142 tests pass locally, and 33 database tests pass on a real TiDB, including an upgrade from version 1. Created the Google Cloud project and public client ID. Adeel accepted Google's policy. Not live yet: TiDB signed out, so the live database is not upgraded.
 - **Why:** Adeel's feedback. GitHub database checks so far: 5. Vercel builds: 2. APK builds: 1.
+
+## 2026-12-20 11:54 +0500 | Adeel
+- **Request:** Signed in to TiDB so version 2 can go live.
+- **Action:** Upgraded the live database. Both riders, 2 duty sessions and 35 GPS points from Adeel's phone test were kept. Merged version 2 into main, which starts production deploy 3.
+- **Why:** Version 2 was approved and tested, including the upgrade, on a test TiDB.
