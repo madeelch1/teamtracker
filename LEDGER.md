@@ -295,3 +295,8 @@ Format:
 - **Request:** Show the real rides of Daniyal and Taiwo in the slides, and mark made-up screens with a small note. Explain the problem and the solution in detail first: private riders deliver orders in Pakistan without any application or tracking, and a late order means phone calls. Order management with a portal is future scope.
 - **Action:** The Google Slides file has 20 slides at the same link: the problem in three slides, the solution in two, then the screens, workflows, real rides, impact, technology, future scope and team. Screens with made-up riders say Synthetic data. The map of Nigeria is zoomed out for privacy. PRD version 1.4 and the backlog have order management as future scope. No build or deploy.
 - **Why:** Adeel wants to spend the demo on the problem and the solution.
+
+## 2026-12-20 21:41 +0500 | Adeel
+- **Request:** Make a 2-minute video without voice for the hackathon, in three mini videos, one for each workflow, with the branding used so far.
+- **Action:** Made three videos of 36, 46 and 38 seconds and one joined video of 2 minutes, from the real screens with synthetic riders. No live data was read or changed. They are on Adeel's PC and not in the repo. No build or deploy.
+- **Why:** The hackathon asks for a demo video.
