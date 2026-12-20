@@ -6,7 +6,7 @@ import { buildJourney } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import { duties, thin } from './rides.ts'
+import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { parseSync } from './sync.ts'
 
@@ -20,8 +20,6 @@ const SHARE_MS = 4 * 3_600_000
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
 const AT_ONCE = 8
-const MAX_RIDES = 60
-const RIDE_POINTS = 250 // enough for an overview map
 
 const ok = (body: object): Reply => ({ status: 200, body })
 const fail = (status: number, error: string): Reply => ({ status, body: { error } })
@@ -57,48 +55,46 @@ export function createApi(deps: {
 
   const publicTeams = async () => (now() < BETA_ENDS ? store.demoTeams() : [])
 
-  /** The newest rides of every public team. */
+  /** Every ride of the public teams, without routes, so the list stays small. */
   async function demoRides(): Promise<Reply> {
-    const teams = await publicTeams()
-    const found = await inTurn(teams, async (team) => {
+    const teams = await inTurn(await publicTeams(), async (team) => {
       const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, 0, now())])
-      return rows.flatMap((r) => duties(shifts.filter((s) => s.riderId === r.id)).map((parts) => ({ team, rider: r, parts })))
+      return rows.map((rider) => ({ team, rider, rides: duties(shifts.filter((s) => s.riderId === rider.id)) }))
     })
-    const newest = found.flat().sort((a, b) => b.parts[0].startedAt - a.parts[0].startedAt).slice(0, MAX_RIDES)
-    const rides = await inTurn(newest, async ({ team, rider, parts }) => {
-      const work = parts.filter((s) => s.kind !== 'break')
-      const done = await Promise.all(work.map(async (s) =>
-        buildJourney(await store.points(s.riderId, s.startedAt, (s.endedAt ?? now()) + 1), [s])))
-      const lines = done.flatMap((j) => j.path)
+    const active = teams.flat().filter((x) => x.rides.length > 0)
+    const rides = await inTurn(active.flatMap((x) => x.rides.map((parts) => ({ ...x, parts }))), async ({ rider, parts }) => {
+      const stats = await Promise.all(parts.filter((s) => s.kind !== 'break').map(statsOf))
+      const [from, to] = [parts[0].startedAt, parts.at(-1)!.endedAt]
       return {
-        id: parts[0].id, riderId: rider.id, name: rider.name, teamName: team.name,
-        startedAt: parts[0].startedAt, endedAt: parts.at(-1)!.endedAt,
-        workedMs: timeIn(work, 'work', 0, Infinity, openUntil(rider)),
-        distanceM: done.reduce((n, j) => n + j.distanceM, 0),
-        stops: done.reduce((n, j) => n + j.segments.filter((x) => x.type === 'stop').length, 0),
-        path: lines.map((l) => thin(l, Math.max(2, Math.floor(RIDE_POINTS / lines.length)))),
+        id: parts[0].id, riderId: rider.id, startedAt: from, endedAt: to,
+        workedMs: timeIn(parts, 'work', 0, Infinity, openUntil(rider)), breakMs: timeIn(parts, 'break', 0, Infinity, now()),
+        distanceM: stats.reduce((n, x) => n + x.distanceM, 0), stops: stats.reduce((n, x) => n + x.stops, 0),
       }
     })
-    return ok({ rides })
-  }
-
-  async function demoJourney(riderId: string, date: string, zone: string): Promise<Reply> {
-    for (const team of await publicTeams()) {
-      const r = await journeyOf(team, riderId, date, zone)
-      if (r.status !== 404) return r
-    }
-    return NO_RIDER
-  }
-
-  async function demoRiders(zone: string): Promise<Reply> {
-    const teams = await publicTeams()
-    const replies = await inTurn(teams, (team) => ridersOf(team, zone))
-    const bad = replies.find((r) => r.status !== 200)
-    if (bad) return bad
     return ok({
-      teamName: teams.length === 1 ? teams[0].name : 'Team Tracker',
-      riders: replies.flatMap((r, i) => r.body.riders.map((x: object) => ({ ...x, teamName: teams[i].name }))),
+      rides: rides.sort((a, b) => b.startedAt - a.startedAt),
+      // The last place on duty. Every ride on the demo is public, so this is too.
+      riders: active.map(({ team, rider: r }) => ({
+        id: r.id, name: r.name, teamName: team.name, status: riderStatus(r, now()), lastSeenAt: r.lastSeenAt,
+        position: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
+      })),
     })
+  }
+
+  /** One ride with its route. */
+  async function demoRide(id: string): Promise<Reply> {
+    for (const team of await publicTeams()) {
+      const shifts = await store.teamShifts(team.id, 0, now())
+      const first = shifts.find((s) => s.id === id)
+      if (!first) continue
+      const parts = duties(shifts.filter((s) => s.riderId === first.riderId)).find((d) => d[0].id === id)
+      if (!parts) break
+      const until = parts.at(-1)!.endedAt ?? now()
+      const points = await store.points(first.riderId, parts[0].startedAt, until + 1)
+      const drawn = parts.map((s) => ({ kind: s.kind, startedAt: s.startedAt, endedAt: s.kind === 'break' ? s.endedAt ?? now() : s.endedAt }))
+      return ok({ id, ended: parts.at(-1)!.endedAt !== null, journey: buildJourney(points, drawn) })
+    }
+    return fail(404, 'No such ride.')
   }
 
   /** Where a rider is, unless they are off duty. */
@@ -227,9 +223,8 @@ export function createApi(deps: {
 
     // For anyone
 
-    demoRiders: (zone = 'UTC') => demoRiders(zone),
-    demoJourney,
     demoRides,
+    demoRide,
 
     async shared(token: string): Promise<Reply> {
       const s = await store.sharedRider(hashSecret(token, key), now())

@@ -35,7 +35,7 @@ See where your drivers and riders are, the path they took and how long it took, 
 |---|---|
 | [PRD](docs/PRD.md) | Problem, solution, exact scope, stack, risks, build order |
 | [Workflows](docs/WORKFLOWS.md) | Screens, steps and rules |
-| [Mock screens](docs/mockups/v2.html) | Every screen and workflow. Download the file and open it in a browser. |
+| [Mock screens](docs/mockups/v2.html) and the [demo page mock](docs/mockups/demo.html) | Every screen and workflow. Download the file and open it in a browser. |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Components, how they communicate, APK build, accounts |
 | [Database](docs/DATABASE.md) | The five tables, what is stored and what is not, SchemaSpy |

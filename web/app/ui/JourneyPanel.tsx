@@ -62,8 +62,7 @@ function Share({ rider, teamId, onChange }: { rider: Rider; teamId: number; onCh
 type Props = {
   rider: Rider; day: Day | null; date: string; maxDate: string; now: number
   onDate: (date: string) => void
-  /** Only for the owner. */
-  teamId?: number
+  teamId: number
   onShared: () => void
 }
 
@@ -73,7 +72,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, o
     <section className="float journey" aria-label={`${rider.name}'s day`}>
       <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
       <p className="note">{now ? statusNote(rider, now) : ''}</p>
-      {teamId !== undefined && <Share rider={rider} teamId={teamId} onChange={onShared} />}
+      <Share rider={rider} teamId={teamId} onChange={onShared} />
       <label className="date">Day
         <input type="date" value={date} max={maxDate} onChange={(e) => e.target.value && onDate(e.target.value)} />
       </label>

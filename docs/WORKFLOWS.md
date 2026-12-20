@@ -100,8 +100,11 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 ## The public demo
 
-1. `/demo` opens on **All rides**: the newest 60 rides on one map, with a list. Choosing one shows that rider's whole day. Rides far from the newest one, such as in another country, are in the list but outside the first view.
-2. **Riders** shows who is on duty now.
+1. `/demo` shows every past ride of the public teams. The map starts with one dot per rider, at their last place on duty.
+2. Rides are sorted **By rider** (on duty first, then the most recent) or **By day**, for today, yesterday, 7 days or all. A rider's rides are under dates, and a day's rides under Morning, Afternoon (from 12:00) and Evening (from 17:00). A ride belongs to the moment it began, in the viewer's time zone.
+   - After choosing a rider or a day, the map draws one ride at a time. The arrows step through them.
+   - Lists have pages, so many riders do not make a long scroll.
+   - Riders far from the first one, such as in another country, are in the list but outside the first view.
 3. An owner turns it on or off with **Show this team on the public demo** on the Riders page. New teams are private.
 4. The demo is for the beta only. It stops by itself after 18 January 2027, set in `web/core/beta.ts`.
 
