@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { riderStatus, dayRange, weekStart, timeIn, isBlocked } from './rules.ts'
+import { riderStatus, dayRange, weekStart, timeIn, period, isBlocked } from './rules.ts'
 
 const NOW = Date.parse('2026-12-20T10:00:00Z')
 
@@ -59,4 +59,15 @@ test('time worked counts only work, only inside the range, and an open shift up 
   assert.equal(timeIn(rows, 'break', 0, 1000, 200), 30)
   assert.equal(timeIn(rows, 'work', 50, 150, 200), 70)
   assert.equal(timeIn(rows, 'work', 0, 1000, 120), 100, 'never negative')
+})
+
+test('periods run from their first day to the end of today', () => {
+  const at = (d: string) => dayRange(d, 'Asia/Karachi')!
+  assert.deepEqual(period('today', '2026-12-16', 'Asia/Karachi'), { start: at('2026-12-16').start, end: at('2026-12-16').end, dates: ['2026-12-16'] })
+  assert.deepEqual(period('week', '2026-12-16', 'Asia/Karachi')?.dates, ['2026-12-14', '2026-12-15', '2026-12-16'])
+  const month = period('month', '2026-12-03', 'Asia/Karachi')!
+  assert.deepEqual(month.dates, ['2026-12-01', '2026-12-02', '2026-12-03'])
+  assert.equal(month.start, at('2026-12-01').start)
+  assert.equal(period('year', '2026-12-03', 'Asia/Karachi'), null)
+  assert.equal(period('week', '2026-12-03', 'Mars/Base'), null)
 })

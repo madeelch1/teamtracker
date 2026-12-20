@@ -34,6 +34,22 @@ export function weekStart(date: string, timeZone: string): number | null {
   return midnight(utc - daysSinceMonday * DAY_MS, timeZone)
 }
 
+export type Period = { start: number; end: number; dates: string[] }
+
+/** Today, this week from Monday, or this month, up to the end of the given day. Null if anything is not real. */
+export function period(name: string, date: string, timeZone: string): Period | null {
+  const last = dayRange(date, timeZone)
+  if (!last) return null
+  const utc = Date.parse(`${date}T00:00:00Z`)
+  const back = name === 'today' ? 0
+    : name === 'week' ? (new Date(utc).getUTCDay() + 6) % 7
+    : name === 'month' ? new Date(utc).getUTCDate() - 1
+    : null
+  if (back === null) return null
+  const dates = Array.from({ length: back + 1 }, (_, i) => new Date(utc - (back - i) * DAY_MS).toISOString().slice(0, 10))
+  return { start: dayRange(dates[0], timeZone)!.start, end: last.end, dates }
+}
+
 /** Time spent on one kind of shift between two moments. An open shift counts up to `openUntil`. */
 export function timeIn(shifts: Shift[], kind: Kind, from: number, to: number, openUntil: number): number {
   return shifts

@@ -38,6 +38,11 @@ await upgraded.db.query(`
   INSERT INTO shifts (id, rider_id, started_at, ended_at) VALUES ('s1', 'r1', 100, 200);`)
 for (let i = 0; i < 2; i++) {
   await upgraded.db.query(read('./upgrades/2026-12-20-version-2.sql'))
+  await upgraded.db.query(read('./upgrades/version-2.sql'))
+  // Someone who signed in before teams had owners
+  await upgraded.db.query("INSERT IGNORE INTO teams (id, name, code) VALUES (9, 'Early team', 'EARLY9')")
+  await upgraded.db.query("INSERT IGNORE INTO owners (id, google_sub, email, team_id) VALUES ('early', 'early-sub', 'early@example.com', 9)")
+  await upgraded.db.query(read('./upgrades/2026-12-20-teams-and-summary.sql'))
   await upgraded.db.query(read('./schema.sql'))
 }
 await upgraded.db.query("UPDATE teams SET is_public = 1, claim_email = 'owner@example.com' WHERE id = 1")
@@ -53,8 +58,10 @@ test('upgrade keeps riders, codes and shifts, and hands the team to its owner on
   assert.deepEqual(await store.history('r1'), [{ id: 's1', kind: 'work', startedAt: 100, endedAt: 200 }])
   const sign = (sub: string, id: number) =>
     store.signIn({ sub, email: 'owner@example.com' }, { ownerId: `owner-${sub}`, team: { id, name: 'Other', code: `C${id}` } })
-  assert.equal((await store.ownerTeam(await sign('a', 50)))?.id, 1)
-  assert.equal((await store.ownerTeam(await sign('b', 51)))?.id, 51)
+  assert.equal((await store.ownerTeam(await sign('a', 50), null))?.id, 1)
+  assert.equal((await store.ownerTeam(await sign('b', 51), null))?.id, 51)
+  assert.deepEqual((await store.teams('early')).map((t) => t.id), [9])
+  assert.equal((await store.ownerTeam('early', null))?.name, 'Early team')
   assert.equal((await store.riders(1))[0].codeSealed, 'sealed')
 })
 storeContract('upgraded tidb', upgraded.store)
