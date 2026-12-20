@@ -280,3 +280,8 @@ Format:
 - **Request:** Take two items out of the backlog, remove the sources from the PRD, keep the technology and versions short, keep diagrams 1 and 2, and describe business use cases or workflows near the start.
 - **Action:** PRD version 1.3, 10 pages instead of 14. Added section 3 with use cases and main workflows. The technology section is one short table. Full versions, the options compared and the sources moved to the new docs/TECHNOLOGY.md. Diagram 3 stays in ARCHITECTURE.md only. Removed the two items from the backlog and the project memory. No build or deploy.
 - **Why:** The PRD had too much detail for its readers.
+
+## 2026-12-20 20:08 +0500 | Adeel
+- **Request:** A slide deck in Google Slides with a public link: problem, technology in brief, impact, team roles, pictures of the website and the app, how to add a driver, and 2 to 3 workflows. White background, colours of the logo. Make the routes of the sample riders look real.
+- **Action:** Made 12 slides and imported them into Adeel's Google Slides. Anyone with the link can view. Linked them from the README. The pictures show the real screens with made-up riders. The sample routes now follow real streets, on the branch preview-roads, which waits for the next website change. No build or deploy.
+- **Why:** The presentation is needed for the hackathon.

@@ -6,6 +6,8 @@
 
 **[Download the PRD as a PDF](https://github.com/madeelch1/teamtracker/raw/main/docs/Team-Tracker-PRD.pdf)** (version 1.3)
 
+**[See the presentation](https://docs.google.com/presentation/d/1n6j4DJhwJovlftOhXhJnEzvP7H568BJLFSypxWoDTPA/edit?usp=sharing)** (Google Slides)
+
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
 This project was created in the hackathon of **Pak Angels, Cohort 12**.
