@@ -8,6 +8,8 @@
 
 **[See the presentation](https://docs.google.com/presentation/d/1n6j4DJhwJovlftOhXhJnEzvP7H568BJLFSypxWoDTPA/edit?usp=sharing)** (Google Slides)
 
+**[Watch the video on YouTube](https://youtu.be/dvGVETnLs3Q)**
+
 See where your drivers and riders are, the path they took and how long it took, using only their Android phone.
 
 This project was created in the hackathon of **Pak Angels, Cohort 12**.

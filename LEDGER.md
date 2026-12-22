@@ -320,3 +320,8 @@ Format:
 - **Request:** Put the 2-minute video in the videos folder of the repo as well.
 - **Action:** Added demo-videos/Team-Tracker-demo-2-minutes.mp4. All riders and routes in it are synthetic. No build or deploy.
 - **Why:** The video should be with the project.
+
+## 2026-12-22 22:48 +0500 | Adeel
+- **Request:** Add the YouTube link to the README. Check recent rides, the rides on /demo and the owners who signed up with Google. Asked whether Google Analytics can be added.
+- **Action:** Added the YouTube link at the top of the README. Read the rides from the live /demo. No build or deploy.
+- **Why:** The video is public now.
