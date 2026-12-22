@@ -1,4 +1,4 @@
-import type { Journey, Shift } from '../../core/journey.ts'
+import { onlyRide, type Journey, type Shift } from '../../core/journey.ts'
 import type { Status } from '../../core/rules.ts'
 
 export type Rider = {
@@ -26,7 +26,13 @@ export type Team = {
   riders: { id: string; name: string; joined: boolean; riderCode: string | null }[]
 }
 export type Day = { name: string; date: string; shifts: Shift[]; workedMs: number; breakMs: number; journey: Journey }
+/** The day with only one of its rides, so the map shows that ride alone, with its start and end. */
+export function rideOfDay(day: Day | null, part: number | null): Day | null {
+  const ride = day && part !== null ? day.journey.rides[part] : undefined
+  if (!day || !ride) return day
+  return { ...day, date: `${day.date} ride ${part}`, shifts: [{ startedAt: ride.start, endedAt: ride.end }], journey: onlyRide(day.journey, part!) }
+}
 export const NO_DAY: Day = {
   name: '', date: '', shifts: [], workedMs: 0, breakMs: 0,
-  journey: { segments: [], path: [], gaps: [], distanceM: 0, tripMs: 0, stopMs: 0 },
+  journey: { segments: [], path: [], gaps: [], distanceM: 0, tripMs: 0, stopMs: 0, rides: [] },
 }

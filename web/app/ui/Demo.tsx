@@ -6,8 +6,9 @@ import { byDay, byRider, dayTitle, inPeriod, partOfDay, PARTS, type Period } fro
 import type { Journey } from '../../core/journey.ts'
 import { load, useNow, useRefresh } from './client.ts'
 import { RiderMap } from './LazyMap.tsx'
+import { RideList } from './RideList.tsx'
 import { Nav } from './Nav.tsx'
-import { NO_DAY, type Day, type DemoRider, type Ride } from './types.ts'
+import { NO_DAY, type Day, type DemoRider, type Ride, rideOfDay } from './types.ts'
 
 const PERIODS: [Period, string][] = [['today', 'Today'], ['yesterday', 'Yesterday'], ['week', '7 days'], ['all', 'All']]
 const ON_DUTY = { on_duty: 'On duty now', on_break: 'On a break', no_signal: 'On duty, no signal', off_duty: '' }
@@ -117,6 +118,8 @@ export function Demo() {
   const route = ride && routes[ride.id]
   const day = useMemo((): Day | null => (!ride ? NO_DAY : route
     ? { ...NO_DAY, date: ride.id, shifts: [{ startedAt: ride.startedAt, endedAt: ride.endedAt }], journey: route.journey } : null), [ride?.id, route])
+  const [part, setPart] = useState<number | null>(null)
+  useEffect(() => setPart(null), [ride?.id])
   const markers = useMemo(() => {
     if (ride) return rider && ride.endedAt === null ? [rider] : []
     return byRider(rides).flatMap((g) => riders.get(g.key) ?? [])
@@ -141,7 +144,7 @@ export function Demo() {
     <div className={`shell demo${open ? ' opened' : ''}`}>
       <Nav page="demo" />
       <main className="stage">
-        <RiderMap riders={markers} selectedId={ride ? ride.riderId : null} day={day} clicks={0} onSelect={openRider}
+        <RiderMap riders={markers} selectedId={ride ? ride.riderId : null} day={rideOfDay(day, part)} clicks={0} onSelect={openRider}
           overview={ride ? undefined : `${period} ${search} ${data ? 'ready' : ''}`} />
 
         {ride && rider && (
@@ -204,6 +207,7 @@ export function Demo() {
                       <small>{grouping === 'rider' ? partOfDay(r.startedAt) : riders.get(r.riderId)?.name}</small><small>{hours(r.workedMs)} worked</small>
                       {picked && <small className="facts">{count(r.stops, 'stop')}, {hours(r.breakMs)} on breaks, {miles(r.distanceM)}</small>}
                     </button>
+                    {picked && route && <RideList rides={route.journey.rides ?? []} part={part} onPart={setPart} />}
                   </li>
                 )
               })}

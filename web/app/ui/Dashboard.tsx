@@ -1,9 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
 import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
+import { rideOfDay } from './types.ts'
 import { RiderMap } from './LazyMap.tsx'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
@@ -43,12 +44,14 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
     if (key) setLoaded({ key, day: await load(`/api/riders/${key}`, signal) })
   }, [key]), onResult)
   const day = loaded?.key === key ? loaded.day : null
+  const [part, setPart] = useState<number | null>(null)
+  useEffect(() => setPart(null), [rider?.id, date])
 
   return (
     <div className="shell">
       <Nav page="map" owner={owner} />
       <main className="stage">
-        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={day} clicks={clicks} onSelect={choose} />
+        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={rideOfDay(day, part)} clicks={clicks} onSelect={choose} />
         <section className="float riders" aria-label="Riders">
           <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1>
           {!online && <p className="warning" role="status">Cannot reach the server. Trying again.</p>}
@@ -66,7 +69,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} />
+            onDate={setChosenDate} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} />
         )}
       </main>
     </div>

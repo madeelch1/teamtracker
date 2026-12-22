@@ -17,7 +17,11 @@ type LngLat = [number, number]
 /** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
 export type Journey = {
   segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number
+  /** The day cut into rides at every long stop or break, so each can be shown on its own. */
+  rides: Ride[]
 }
+/** One ride: from leaving a long stop to the next one. Its segments are those inside it, such as short stops. */
+export type Ride = { start: number; end: number; distanceM: number; segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][] }
 
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
@@ -27,6 +31,8 @@ const SPIKE_M = 100
 const MAX_SPEED_MS = 120 / 3.6 // faster than this from the last good point is a GPS error
 const TRUST_GAP_MS = 5 * 60_000 // after this long without a good point, start again from the next one
 const GOOD_ACCURACY_M = 30 // weaker points are left out of the line when better ones are around
+const LONG_STOP_MS = 15 * 60_000 // a stop this long ends a ride
+const MIN_RIDE_M = 300 // less than this between two long stops is moving around, not a ride
 
 type LatLng = { lat: number; lng: number }
 
@@ -43,6 +49,7 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
   const segments: Segment[] = []
   const path: LngLat[][] = []
   const gaps: [LngLat, LngLat][] = []
+  const drawn: Point[][] = []
   const windows: { startedAt: number | null; endedAt: number | null; kind?: Kind }[] = shifts.length
     ? [...shifts].sort((a, b) => a.startedAt - b.startedAt)
     : [{ startedAt: null, endedAt: null }]
@@ -66,6 +73,7 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
       const line = run.map((p): LngLat => [p.lng, p.lat])
       if (lastPlace) gaps.push([lastPlace, line[0]])
       path.push(line)
+      drawn.push(run)
       lastPlace = line[line.length - 1]
       lastEnd = run[run.length - 1].recordedAt
     }
@@ -83,7 +91,40 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
     distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
     tripMs: time('trip'),
     stopMs: time('stop'),
+    rides: splitRides(segments, drawn),
   }
+}
+
+/** The journey narrowed to one ride, for showing that ride alone on the map. */
+export function onlyRide(journey: Journey, index: number): Journey {
+  const ride = journey.rides[index]
+  if (!ride) return journey
+  const time = (type: Segment['type']) => ride.segments.filter((s) => s.type === type).reduce((sum, s) => sum + s.end - s.start, 0)
+  return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride] }
+}
+
+/** Cuts the day at every long stop and break. A stretch without any riding is not a ride. */
+function splitRides(segments: Segment[], drawn: Point[][]): Ride[] {
+  const cuts = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
+  const bounds = [-Infinity, ...cuts.flatMap((c) => [c.start, c.end]), Infinity]
+  const rides: Ride[] = []
+  for (let i = 0; i < bounds.length; i += 2) {
+    const [from, to] = [bounds[i], bounds[i + 1]]
+    const inside = segments.filter((s) => s.type !== 'break' && s.start >= from && s.end <= to)
+    if (inside.reduce((sum, s) => sum + s.distanceM, 0) < MIN_RIDE_M) continue
+    const runs = drawn.map((run) => run.filter((p) => p.recordedAt >= from && p.recordedAt <= to)).filter((run) => run.length > 1)
+    if (!runs.length) continue
+    const path = runs.map((run) => run.map((p): LngLat => [p.lng, p.lat]))
+    rides.push({
+      start: runs[0][0].recordedAt,
+      end: runs[runs.length - 1][runs[runs.length - 1].length - 1].recordedAt,
+      distanceM: inside.reduce((sum, s) => sum + s.distanceM, 0),
+      segments: inside,
+      path,
+      gaps: path.slice(1).map((line, k): [LngLat, LngLat] => [path[k][path[k].length - 1], line[0]]),
+    })
+  }
+  return rides
 }
 
 const gap = (start: number, end: number): Segment => ({ type: 'no_data', start, end, distanceM: 0 })

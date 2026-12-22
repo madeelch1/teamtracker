@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { distanceMetres, buildJourney, type Point } from './journey.ts'
+import { distanceMetres, buildJourney, onlyRide, type Point } from './journey.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
 const MIN = 60_000
@@ -159,4 +159,60 @@ test('a stretch with only weak points is still drawn, rather than lost', () => {
   const j = buildJourney(ride, [])
   near(j.distanceM, 5000, 20)
   assert.ok(j.path.flat().length > 2)
+})
+
+// A day split into rides at long stops: drivers on long shifts go back to a base between trips
+const still = (fromMin: number, toMin: number, at: number) => track(fromMin, toMin, () => at)
+const lngs = (path: [number, number][][]) => path.flat().map(([, lat]) => lat)
+
+test('a stop of 15 minutes or more ends one ride and starts the next', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...still(10.25, 30, 5000), ...track(30.25, 40, (m) => 5000 + (m - 30) * 500)]
+  const j = buildJourney(day, [])
+  assert.equal(j.rides.length, 2)
+  near(j.rides[0].distanceM, 5000, 30)
+  near(j.rides[1].distanceM, 5000, 30)
+  assert.ok(Math.max(...lngs(j.rides[0].path)) <= LAT + 5050 * M, 'ride 1 does not include ride 2')
+  assert.ok(Math.min(...lngs(j.rides[1].path)) >= LAT + 4950 * M, 'ride 2 does not include ride 1')
+  near(j.rides[0].distanceM + j.rides[1].distanceM, j.distanceM, 1)
+})
+
+test('a shorter stop stays inside one ride', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...still(10.25, 20, 5000), ...track(20.25, 30, (m) => 5000 + (m - 20) * 500)]
+  const j = buildJourney(day, [])
+  assert.equal(j.rides.length, 1)
+  assert.equal(j.rides[0].segments.filter((s) => s.type === 'stop').length, 1)
+})
+
+test('a break also separates two rides', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...track(20, 30, (m) => 5000 + (m - 20) * 500)]
+  const shifts = [
+    { startedAt: T0, endedAt: T0 + 10 * MIN, kind: 'work' as const },
+    { startedAt: T0 + 10 * MIN, endedAt: T0 + 20 * MIN, kind: 'break' as const },
+    { startedAt: T0 + 20 * MIN, endedAt: T0 + 30 * MIN, kind: 'work' as const },
+  ]
+  const j = buildJourney(day, shifts)
+  assert.equal(j.rides.length, 2)
+  assert.equal(j.rides[0].start, T0)
+  assert.equal(j.rides[1].end, T0 + 30 * MIN)
+})
+
+test('standing still between two long stops is not a ride', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...still(10.25, 70, 5000), ...track(70.25, 80, (m) => 5000 + (m - 70) * 500)]
+  assert.equal(buildJourney(day, []).rides.length, 2)
+})
+
+test('moving a few metres between two long stops, such as in a car park, is not a ride', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...still(10.25, 30, 5000), ...track(30.25, 32.5, (m) => 5000 + (m - 30) * 100),
+    ...still(32.75, 55, 5250), ...track(55.25, 65, (m) => 5250 + (m - 55) * 500)]
+  assert.equal(buildJourney(day, []).rides.length, 2)
+})
+
+test('one ride on its own has only its own line, stops and distance', () => {
+  const day = [...track(0, 10, (m) => m * 500), ...still(10.25, 30, 5000), ...track(30.25, 40, (m) => 5000 + (m - 30) * 500)]
+  const j = buildJourney(day, [])
+  const second = onlyRide(j, 1)
+  assert.deepEqual(second.path, j.rides[1].path)
+  assert.equal(second.distanceM, j.rides[1].distanceM)
+  assert.deepEqual(second.rides, [j.rides[1]])
+  assert.ok(second.segments.every((s) => s.start >= j.rides[1].start))
 })

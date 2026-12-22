@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { call, copy } from './client.ts'
+import { RideList } from './RideList.tsx'
 import { StatusTag } from './StatusTag.tsx'
 import type { Day, Rider } from './types.ts'
 
@@ -62,11 +63,13 @@ function Share({ rider, teamId, onChange }: { rider: Rider; teamId: number; onCh
 type Props = {
   rider: Rider; day: Day | null; date: string; maxDate: string; now: number
   onDate: (date: string) => void
+  part: number | null
+  onPart: (index: number | null) => void
   teamId: number
   onShared: () => void
 }
 
-export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, onShared }: Props) {
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, part, onPart, teamId, onShared }: Props) {
   const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
@@ -89,6 +92,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, teamId, o
             <div><dt>{count(stops, 'stop')}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
+          <RideList rides={day.journey.rides} part={part} onPart={onPart} />
           <ol className="timeline">
             {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} />)}
           </ol>

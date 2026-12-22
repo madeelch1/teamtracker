@@ -157,6 +157,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Rule | Value |
 |---|---|
 | Stop | Within about 50 m for at least 5 minutes |
+| Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with its start and end. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty, unless the rider was standing still and the phone reported it |
 | Distance | Sum of the gaps between accurate points. An estimate. |
