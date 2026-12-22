@@ -345,3 +345,8 @@ Format:
 - **Request:** Explain the long straight line and the missing data on SRDR's 22 December ride, ask whether the app can record in the background like ride-hailing apps, and keep notes of the issues to fix later.
 - **Action:** Found one wrong point 10.4 km off the road with a claimed accuracy of 17 m, and a GPS loss from 13:37 to 16:14 with 21 minutes of no points. Added items 6 to 11 to BACKLOG.md. Made each ride in the preview clickable on its own. No build or deploy.
 - **Why:** To fix them together later.
+
+## 2026-12-22 23:30 +0500 | Adeel
+- **Request:** How often does the phone save a position, would saving more often help, and show in the preview what each fix does.
+- **Action:** Measured 17 to 20 seconds between saved points while moving. Added three fixes to the local preview, each to switch on in turn, and noted the results in BACKLOG.md items 6 and 7. No build or deploy.
+- **Why:** To choose the fixes before changing the app.
