@@ -63,6 +63,7 @@ The SQL is written by hand, without an ORM.
 | Service | Used for | Cost |
 |---|---|---|
 | Vercel | Runs the website and API, in Singapore | Free plan |
+| Vercel Web Analytics | Counts page visits without cookies | Free plan |
 | TiDB Cloud | Runs the database | Free quota, $0 spending limit |
 | OpenFreeMap | Street map tiles, made from OpenStreetMap data with the OpenMapTiles layout | Free, no key |
 | Google Cloud | Sign-in client | Free |

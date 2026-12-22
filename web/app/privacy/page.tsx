@@ -26,6 +26,9 @@ export default function Page() {
       </ul>
       <p>We do not sell this data, show adverts or use it for anything else.</p>
 
+      <h2>Visits to this website</h2>
+      <p>Vercel Web Analytics counts which pages are visited, from which country and on which kind of device. It uses no cookies and does not record who you are. The address of a shared link is counted without its secret part.</p>
+
       <h2>Where it is kept</h2>
       <p>In a TiDB Cloud database in Singapore, behind our website on Vercel. Until it is sent, a journey is kept on the rider&apos;s phone. Maps come from OpenFreeMap, which sees which area a viewer looks at, but not the riders.</p>
 

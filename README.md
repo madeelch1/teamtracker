@@ -42,7 +42,7 @@ This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
 ## Technology
 
-Next.js, React and TypeScript on Vercel, React Native with Expo, TiDB Cloud, MapLibre with OpenFreeMap, and Google sign-in. The full list with versions is in the [technology page](docs/TECHNOLOGY.md).
+Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with Expo, TiDB Cloud, MapLibre with OpenFreeMap, and Google sign-in. The full list with versions is in the [technology page](docs/TECHNOLOGY.md).
 
 ## Progress
 

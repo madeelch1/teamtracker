@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { Geist } from 'next/font/google'
 import './globals.css'
+import { VisitCounter } from './ui/VisitCounter.tsx'
 
 const geist = Geist({ subsets: ['latin'], variable: '--font' })
 
@@ -13,7 +14,10 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={geist.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <VisitCounter />
+      </body>
     </html>
   )
 }

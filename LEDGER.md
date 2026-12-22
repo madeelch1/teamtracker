@@ -325,3 +325,8 @@ Format:
 - **Request:** Add the YouTube link to the README. Check recent rides, the rides on /demo and the owners who signed up with Google. Asked whether Google Analytics can be added.
 - **Action:** Added the YouTube link at the top of the README. Read the rides from the live /demo. No build or deploy.
 - **Why:** The video is public now.
+
+## 2026-12-22 22:56 +0500 | Adeel
+- **Request:** Add Vercel Web Analytics. Read the sign-ups and recent rides in TiDB.
+- **Action:** Switched on Web Analytics in the Vercel project (free plan). Added web/app/ui/VisitCounter.tsx and core/analytics.ts, which counts a share link without its secret and never sends the part after ? or #, with 3 tests first. Updated the privacy page, EXTERNAL_SERVICES, SETUP, TECHNOLOGY and README. Read owners and rides in the TiDB SQL editor, without changing anything; the emails stay out of the repo. Production deploy 13 started by this push.
+- **Why:** Adeel wants to see how many people visit the site, without cookies.

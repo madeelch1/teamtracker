@@ -10,6 +10,7 @@ Every outside service the project uses, for reviewers. Checked on 2026-12-20. Up
 | TiDB Cloud Starter | Host in the `DATABASE_URL` secret | Our server only | Stores riders, shifts and location points | Adeel's account | Free quota per instance: 5 GiB row storage, 50 million request units a month |
 | Google sign-in | `https://accounts.google.com/gsi/client` (button), `https://www.googleapis.com/oauth2/v3/certs` (public keys) | Owner's browser; our server | Signs owners in | Public client ID, no secret. Adeel's Google Cloud project. | Free |
 | Vercel | `https://teamtracker-eosin.vercel.app` | Rider app, viewer's browser | Runs the website and our API | Adeel's account | Free plan includes 1,000,000 function calls a month |
+| Vercel Web Analytics | `/_vercel/insights` on our own site | Viewer's browser | Counts page visits, countries and devices, without cookies. Share links are counted without their secret. | Adeel's account, switched on in the Vercel project | Free plan includes 50,000 events a month |
 | GitHub Releases | `https://github.com/madeelch1/teamtracker/releases`, `https://api.github.com` (newest version) | Rider's phone, once | APK download | None to download | Free |
 
 ### Map URLs in detail
