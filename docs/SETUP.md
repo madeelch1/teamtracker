@@ -78,7 +78,7 @@ Then build the APK:
 2. Enter your website address and the reason for the build.
 3. The APK appears in **Releases**, and `/get-app` always links to the newest one. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Each build gets the next version number, shown in the app and in the file name, such as `teamtracker-1.0.2.apk`. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Each build gets the next version number, shown in the app and in the file name, such as `teamtracker-1.1.3.apk`. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 

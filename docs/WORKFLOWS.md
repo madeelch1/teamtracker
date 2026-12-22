@@ -68,10 +68,10 @@ flowchart TD
     A[Tap Start duty] --> B{Location allowed<br/>and GPS on?}
     B -- No --> C[Explain and open settings] --> B
     B -- Yes --> D[Notification shows tracking is on]
-    D --> E[Record a point about every 15 s while moving]
+    D --> E[Record a point about every 5 s while moving]
     E --> F[Save on the phone]
     F --> G{Internet?}
-    G -- Yes --> H[Send about every 30 s]
+    G -- Yes --> H[Send about every 15 s while moving, every minute while parked]
     H --> I{Server confirmed?}
     I -- Yes --> J[Delete those points from the phone]
     I -- No --> K[Keep and try again]
@@ -160,6 +160,9 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty, unless the rider was standing still and the phone reported it |
 | Distance | Sum of the gaps between accurate points. An estimate. |
+| Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
+| Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
+| Phone clock | When a phone's clock is off by more than 30 seconds, the server moves its times by the difference |
 | Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

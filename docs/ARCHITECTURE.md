@@ -38,7 +38,7 @@ flowchart LR
     REL["GitHub Releases<br/>APK file"]
     VIEW(["Owner, judges, public<br/>browser"])
 
-    APP -- "HTTPS: join, send points ~30 s" --> API
+    APP -- "HTTPS: join, send points ~15 s moving, ~60 s parked" --> API
     API -- "HTTPS: SQL, TiDB driver" --> DB
     VIEW -- "opens" --> WEB
     WEB -- "refresh ~15 s" --> API
