@@ -24,6 +24,9 @@ const STOP_MIN_MS = 5 * 60_000
 const GAP_MS = 2 * 60_000
 const MAX_ACCURACY_M = 50
 const SPIKE_M = 100
+const MAX_SPEED_MS = 120 / 3.6 // faster than this from the last good point is a GPS error
+const TRUST_GAP_MS = 5 * 60_000 // after this long without a good point, start again from the next one
+const GOOD_ACCURACY_M = 30 // weaker points are left out of the line when better ones are around
 
 type LatLng = { lat: number; lng: number }
 
@@ -54,7 +57,9 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
     )
     let lastEnd = startedAt
     let lastPlace: LngLat | null = null
-    for (const run of splitAtGaps(inShift)) {
+    for (const all of splitAtGaps(inShift)) {
+      const good = all.filter((p) => p.accuracy === null || p.accuracy <= GOOD_ACCURACY_M)
+      const run = good.length > 1 ? good : all
       const start = run[0].recordedAt
       if (lastEnd !== null && start - lastEnd > GAP_MS) segments.push(gap(lastEnd, start))
       segments.push(...splitRun(run))
@@ -88,13 +93,22 @@ function cleanPoints(points: Point[]): Point[] {
     .filter((p) => p.accuracy === null || p.accuracy <= MAX_ACCURACY_M)
     .sort((a, b) => a.recordedAt - b.recordedAt || (a.id < b.id ? -1 : 1))
   // A single point that jumps away and straight back is a GPS error.
-  return unique.filter((p, i) => {
+  const steady = unique.filter((p, i) => {
     const prev = unique[i - 1]
     const next = unique[i + 1]
     if (!prev || !next) return true
     const jumpedBack = distanceMetres(prev, next) < STOP_RADIUS_M
     return !(jumpedBack && distanceMetres(prev, p) > SPIKE_M && distanceMetres(p, next) > SPIKE_M)
   })
+  // A point the rider could not have reached from the last good one is a GPS error, whatever accuracy it claims.
+  const kept: Point[] = []
+  for (const p of steady) {
+    const last = kept[kept.length - 1]
+    const ms = last ? p.recordedAt - last.recordedAt : 0
+    if (last && ms < TRUST_GAP_MS && distanceMetres(last, p) > MAX_SPEED_MS * Math.max(ms / 1000, 1)) continue
+    kept.push(p)
+  }
+  return kept
 }
 
 /** Continuous runs of points. A lone point cannot show movement, so it is left out. */

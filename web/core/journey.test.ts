@@ -121,3 +121,42 @@ test('a break is its own part, with no line drawn across it', () => {
   near(j.distanceM, 10_000, 20)
   assert.equal(j.stopMs, 0)
 })
+
+// Accuracy rules learned from a real 13-hour ride (22 December 2026)
+const east = (metres: number) => metres / (111_195 * Math.cos((LAT * Math.PI) / 180))
+
+test('a point far off the road is dropped even when the phone claims it is accurate', () => {
+  const ride = track(0, 10, (m) => m * 500) // 30 km/h north
+  const bad = ride[20]
+  ride[20] = { ...bad, lng: LNG + east(10_000), accuracy: 17 } // 10 km east, "17 m accurate"
+  const j = buildJourney(ride, [])
+  near(j.distanceM, 5000, 20)
+  assert.ok(j.path.flat().every(([lng]) => lng < LNG + east(100)), 'the far point is not drawn')
+})
+
+test('a short run of wrong points that would need more than 120 km/h is dropped', () => {
+  const ride = track(0, 10, (m) => m * 500)
+  for (const i of [20, 21, 22]) ride[i] = { ...ride[i], lng: LNG + east(3000) }
+  near(buildJourney(ride, []).distanceM, 5000, 20)
+})
+
+test('fast but possible riding, 100 km/h, is kept', () => {
+  const ride = track(0, 10, (m) => m * 1667)
+  near(buildJourney(ride, []).distanceM, 16_670, 30)
+})
+
+test('weak points, worse than 30 m, are left out of the line without making a gap', () => {
+  const ride = track(0, 10, (m) => m * 500)
+  for (let i = 1; i < ride.length - 1; i += 3) ride[i] = { ...ride[i], lng: LNG + east(60), accuracy: 45 } // zigzag
+  const j = buildJourney(ride, [])
+  near(j.distanceM, 5000, 20)
+  assert.deepEqual(types(j), ['trip'])
+  assert.equal(j.gaps.length, 0)
+})
+
+test('a stretch with only weak points is still drawn, rather than lost', () => {
+  const ride = track(0, 10, (m) => m * 500).map((p) => ({ ...p, accuracy: 45 }))
+  const j = buildJourney(ride, [])
+  near(j.distanceM, 5000, 20)
+  assert.ok(j.path.flat().length > 2)
+})
