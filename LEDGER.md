@@ -340,3 +340,8 @@ Format:
 - **Request:** Study SRDR's two real rides. Copy Tango's, Falcon's and SRDR's 21 December rides to /demo, marked as real, with SRDR's start and end hidden. Show how rides split at long stops would look, before any change.
 - **Action:** Read the rides with read-only queries and made a local preview with the app's own journey code: the /demo copies, and both days as now and split at stops of 15 minutes or more. The real points and the preview stay on Adeel's PC, outside git. Nothing changed on the live site or in the database.
 - **Why:** On 22 December the map showed nearby streets instead of the real road, and long stops made the day's map hard to read.
+
+## 2026-12-22 23:26 +0500 | Adeel
+- **Request:** Explain the long straight line and the missing data on SRDR's 22 December ride, ask whether the app can record in the background like ride-hailing apps, and keep notes of the issues to fix later.
+- **Action:** Found one wrong point 10.4 km off the road with a claimed accuracy of 17 m, and a GPS loss from 13:37 to 16:14 with 21 minutes of no points. Added items 6 to 11 to BACKLOG.md. Made each ride in the preview clickable on its own. No build or deploy.
+- **Why:** To fix them together later.
