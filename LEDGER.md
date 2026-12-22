@@ -335,3 +335,8 @@ Format:
 - **Request:** No personal data of users may ever be part of the repo. Keep the team members' emails and LinkedIn links in the README.
 - **Action:** Added the rule to memory/project.md. Checked that Web Analytics counts visits on the live site. No build or deploy.
 - **Why:** The repo is public.
+
+## 2026-12-22 23:17 +0500 | Adeel
+- **Request:** Study SRDR's two real rides. Copy Tango's, Falcon's and SRDR's 21 December rides to /demo, marked as real, with SRDR's start and end hidden. Show how rides split at long stops would look, before any change.
+- **Action:** Read the rides with read-only queries and made a local preview with the app's own journey code: the /demo copies, and both days as now and split at stops of 15 minutes or more. The real points and the preview stay on Adeel's PC, outside git. Nothing changed on the live site or in the database.
+- **Why:** On 22 December the map showed nearby streets instead of the real road, and long stops made the day's map hard to read.
