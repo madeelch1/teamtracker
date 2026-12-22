@@ -59,3 +59,20 @@ test('breaks are accepted, and older apps that send no kind mean work', () => {
   assert.deepEqual(r?.shifts.map((s) => s.kind), ['break', 'work'])
   assert.deepEqual(r?.rejectedIds, [uuid(902)])
 })
+
+test('a phone whose clock is 7 minutes slow has its times corrected', () => {
+  const slow = 7 * 60_000
+  const b = parseSync({ sentAt: NOW - slow, shifts: [{ ...shift, startedAt: shift.startedAt - slow }], points: [point(1, { recordedAt: NOW - 60_000 - slow })] }, NOW)!
+  assert.equal(b.points[0].recordedAt, NOW - 60_000)
+  assert.equal(b.shifts[0].startedAt, shift.startedAt)
+})
+
+test('a clock within 30 seconds is left alone', () => {
+  const b = parseSync({ sentAt: NOW - 20_000, shifts: [], points: [point(1, { recordedAt: NOW - 60_000 })] }, NOW)!
+  assert.equal(b.points[0].recordedAt, NOW - 60_000)
+})
+
+test('older apps that send no clock time are left alone', () => {
+  const b = parseSync({ shifts: [], points: [point(1, { recordedAt: NOW - 60_000 })] }, NOW)!
+  assert.equal(b.points[0].recordedAt, NOW - 60_000)
+})
