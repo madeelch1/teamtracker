@@ -28,6 +28,10 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 | 17 | Animate the live marker along the snapped road | Looks smooth like ride-hailing apps | Cosmetic, last |
 | 18 | Correct a wrong phone clock | Cheap phones' clocks drift, and wrong times break the speed check. Uber's apps correct theirs. | **Done in app 1.1 and the website:** the phone sends its time with each upload. |
 | 19 | Motion sensors with GPS | Uber rejects GPS jumps the phone did not physically feel, using the accelerometer and gyroscope | Needs a native Android module, because Expo cannot read these sensors in the background while recording. High effort; do it only if the speed check and 5-second recording are not enough. |
+| 20 | Suggest the fastest route to a delivery, with OSRM on our own server | Riders and owners can see the best way to a drop and its time | Free: OSRM on a free server such as Oracle Cloud's free tier, Pakistan map updated weekly. One-way rules stay on for suggestions. OSRM's "trip" puts several drops in the best order. Tested on Adeel's PC on 23 December 2026. |
+| 21 | Routes for motorbikes | Most riders are on bikes, which use roads and shortcuts cars cannot | Valhalla, which has a motorbike profile, or GraphHopper or a custom OSRM profile, on our own server. Free, more setup. |
+| 22 | Paid routing with live traffic, after the pilot | OpenStreetMap-based routing has no live traffic | Compare Mapbox (traffic included), TomTom and Google on Karachi before choosing. Costs grow with requests: see the costing of 23 December 2026. |
+| 23 | Typical speeds from our own rides | Free, realistic travel times for each road and hour, without a traffic provider | Needs many recorded rides first. Fed into OSRM's speeds. |
 | 4 | Own signing key for the APK | The template key is shared by everyone who uses Expo | Needed before any real release. Riders must reinstall the app once. |
 
 ## Future scope, after the hackathon
