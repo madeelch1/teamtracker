@@ -194,8 +194,8 @@ test('a phone updated from version 1 keeps its duty and unsent points', async ()
   old.exec(`CREATE TABLE rider (name TEXT NOT NULL);
     CREATE TABLE shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT);
     CREATE TABLE points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL);
-    INSERT INTO shifts VALUES ('s', ${T0}, NULL, 1, '{"lat":24.86,"lng":67,"accuracy":8,"speed":null,"recordedAt":${T0}}');
-    INSERT INTO points VALUES ('p', 's', 24.86, 67, 8, NULL, ${T0});`)
+    INSERT INTO shifts VALUES ('s', ${T0}, NULL, 1, '{"lat":24.86,"lng":67.01,"accuracy":8,"speed":null,"recordedAt":${T0}}');
+    INSERT INTO points VALUES ('p', 's', 24.86, 67.01, 8, NULL, ${T0});`)
   db = old
   store = open()
   await store.setUp()

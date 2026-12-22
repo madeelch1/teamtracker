@@ -1,6 +1,7 @@
 // Decides which GPS fixes are worth saving, and keeps the day's distance and stops on the phone.
 
-export type Fix = { lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number }
+/** mocked is true when a fake-GPS app made the position. It is never saved. */
+export type Fix = { lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number; mocked?: boolean }
 type Place = { lat: number; lng: number }
 
 const MIN_MOVE_M = 10
@@ -10,12 +11,16 @@ const GAP_MS = 2 * 60_000
 const STEP_M = 25 // shorter moves are GPS drift
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
+const MAX_SPEED_MS = 120 / 3.6 // faster than this from the last saved position is a GPS error
+const TRUST_GAP_MS = 5 * 60_000 // after this long, a far position is trusted again
 
 export function shouldRecord(last: Fix | null, next: Fix): boolean {
+  if (next.mocked) return false
   if (next.accuracy !== null && next.accuracy > MAX_ACCURACY_M) return false
   if (!last) return true
   const waited = next.recordedAt - last.recordedAt
   if (waited <= 0) return false
+  if (waited < TRUST_GAP_MS && metresBetween(last, next) > MAX_SPEED_MS * (waited / 1000)) return false
   return waited >= STILL_HERE_MS || metresBetween(last, next) >= MIN_MOVE_M
 }
 

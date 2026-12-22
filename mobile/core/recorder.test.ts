@@ -17,3 +17,13 @@ test('repeated or older fixes are skipped', () => {
   assert.equal(shouldRecord(fix(60), fix(60, 100)), false)
   assert.equal(shouldRecord(fix(60), fix(30, 100)), false)
 })
+
+// Rules learned from a real 13-hour ride (22 December 2026)
+test('a position from a fake-GPS app is skipped', () =>
+  assert.equal(shouldRecord(fix(0), { ...fix(15, 100), mocked: true }), false))
+test('a jump that would need more than 120 km/h is skipped, whatever accuracy the phone claims', () =>
+  assert.equal(shouldRecord(fix(0), fix(37, 10_000, 17)), false))
+test('fast but possible riding, 100 km/h, is recorded', () =>
+  assert.equal(shouldRecord(fix(0), fix(5, 139)), true))
+test('after 5 minutes without a saved position, a far one is trusted again', () =>
+  assert.equal(shouldRecord(fix(0), fix(301, 10_000)), true))

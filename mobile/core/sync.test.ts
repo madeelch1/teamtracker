@@ -104,3 +104,10 @@ test('points recorded while sending are not lost', async () => {
   assert.equal(await sync(), 'synced')
   assert.equal(box.left(), 0)
 })
+
+test('each upload says what time the phone thinks it is, so the server can correct a wrong clock', async () => {
+  const sent: Batch[] = []
+  const sync = createSync(fakeOutbox(3).outbox, async (b) => (sent.push(b), allSaved(b)), 200, () => 1_234_567)
+  await sync()
+  assert.equal(sent[0].sentAt, 1_234_567)
+})

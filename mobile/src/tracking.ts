@@ -2,7 +2,7 @@
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import { PermissionsAndroid, Platform } from 'react-native'
-import { ready, store, syncIfDue, syncNow } from './phone.ts'
+import { noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
 export type StartProblem = 'permission' | 'precise' | 'gps'
@@ -14,10 +14,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, ({ data, 
   if (error || !data) return Promise.resolve()
   const work = queue.then(async () => {
     await ready
-    for (const { coords, timestamp } of data.locations)
-      await store.record({
-        lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, speed: coords.speed, recordedAt: Math.round(timestamp),
+    for (const { coords, timestamp, mocked } of data.locations) {
+      const saved = await store.record({
+        lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, speed: coords.speed, recordedAt: Math.round(timestamp), mocked,
       })
+      if (saved) noteSaved(Math.round(timestamp))
+    }
   })
   queue = work.catch(() => {})
   return work.then(syncIfDue)
@@ -26,7 +28,7 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, ({ data, 
 const beginUpdates = () =>
   Location.startLocationUpdatesAsync(TASK, {
     accuracy: Location.Accuracy.High,
-    timeInterval: 15_000,
+    timeInterval: 5_000, // dense points draw the real path; parked phones still save only once a minute
     distanceInterval: 0,
     foregroundService: {
       notificationTitle: 'Team Tracker',

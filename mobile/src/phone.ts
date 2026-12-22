@@ -5,11 +5,11 @@ import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
+import { syncEveryMs } from '../core/syncTiming.ts'
 
 const SERVER: string = Constants.expoConfig?.extra?.serverUrl
 export const VERSION = Constants.expoConfig?.version ?? ''
 const TIMEOUT_MS = 20_000
-const SYNC_EVERY_MS = 30_000
 
 export type Member = { token: string; riderName: string; teamName: string; teamCode: string }
 
@@ -83,6 +83,12 @@ export async function syncNow(): Promise<SyncResult> {
   return lastResult
 }
 
+let savedTimes: number[] = []
+/** Remembers when positions were saved, to send often while moving and rarely while parked. */
+export function noteSaved(at: number): void {
+  savedTimes = [...savedTimes.slice(-9), at]
+}
+
 export async function syncIfDue(): Promise<void> {
-  if (Date.now() - lastTry >= SYNC_EVERY_MS) await syncNow()
+  if (Date.now() - lastTry >= syncEveryMs(savedTimes, Date.now())) await syncNow()
 }
