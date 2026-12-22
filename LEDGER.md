@@ -330,3 +330,8 @@ Format:
 - **Request:** Add Vercel Web Analytics. Read the sign-ups and recent rides in TiDB.
 - **Action:** Switched on Web Analytics in the Vercel project (free plan). Added web/app/ui/VisitCounter.tsx and core/analytics.ts, which counts a share link without its secret and never sends the part after ? or #, with 3 tests first. Updated the privacy page, EXTERNAL_SERVICES, SETUP, TECHNOLOGY and README. Read owners and rides in the TiDB SQL editor, without changing anything; the emails stay out of the repo. Production deploy 13 started by this push.
 - **Why:** Adeel wants to see how many people visit the site, without cookies.
+
+## 2026-12-22 23:01 +0500 | Adeel
+- **Request:** No personal data of users may ever be part of the repo. Keep the team members' emails and LinkedIn links in the README.
+- **Action:** Added the rule to memory/project.md. Checked that Web Analytics counts visits on the live site. No build or deploy.
+- **Why:** The repo is public.

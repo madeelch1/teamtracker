@@ -26,6 +26,7 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - **In the code, not in an APK yet:** the new logo, and the fix for joining another team under the same code name.
 
 ## Decisions that still apply
+- No personal data of users ever goes into the repo, the ledger or the docs: no sign-up emails, owner or rider details, or real locations. The only exception is the four team members' names, emails and LinkedIn links in the README and team.md, which stay as they are. Decided by Adeel on 22 December 2026.
 
 - Riders join with a team code and a rider code. Owners can always see both.
 - Tracking runs only between Start duty and End duty, not on breaks. Sync is about every 30 seconds, or later when offline.
