@@ -13,6 +13,7 @@ Check, and show the result of each:
 3. The checks on GitHub for this commit have passed, the real database test included.
 4. The website still works with every released app, and an updated app keeps the rider joined and its unsent points.
 5. Documents: `docs/SETUP.md`, `README.md`, `docs/WORKFLOWS.md` and `docs/EXTERNAL_SERVICES.md` agree with the change.
+   For an APK: the version in `mobile/app.config.js` is new, and `web/core/appVersion.ts` names a version that is, or is about to be, in Releases.
 6. Build budget in `docs/SETUP.md`: one deploy or build, with a reason.
 7. Live data: does the release need old rows corrected or stored totals cleared, and is that written down with a way to check it?
 

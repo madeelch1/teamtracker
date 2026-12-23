@@ -207,7 +207,7 @@ export function Demo() {
                       <small>{grouping === 'rider' ? partOfDay(r.startedAt) : riders.get(r.riderId)?.name}</small><small>{hours(r.workedMs)} worked</small>
                       {picked && <small className="facts">{count(r.stops, 'stop')}, {hours(r.breakMs)} on breaks, {miles(r.distanceM)}</small>}
                     </button>
-                    {picked && route && <RideList rides={route.journey.rides ?? []} part={part} onPart={setPart} />}
+                    {picked && route && <RideList journey={route.journey} part={part} onPart={setPart} />}
                   </li>
                 )
               })}

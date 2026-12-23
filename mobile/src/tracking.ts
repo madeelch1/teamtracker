@@ -2,6 +2,8 @@
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import { PermissionsAndroid, Platform } from 'react-native'
+import { senseFor } from '../core/sense.ts'
+import * as native from './native.ts'
 import { noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
@@ -10,14 +12,23 @@ export type StartProblem = 'permission' | 'precise' | 'gps'
 // Fixes are handled one after another, so two cannot be saved as the same step.
 let queue: Promise<unknown> = Promise.resolve()
 
+const GOOD_M = 30 // as on the website: weaker positions are left out of the line
+let goodAt = Date.now()
+/** When the last good position came, or the app was opened. */
+export const lastGoodFix = () => goodAt
+
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, ({ data, error }) => {
   if (error || !data) return Promise.resolve()
   const work = queue.then(async () => {
     await ready
+    const reading = (await store.duty()).state === 'work' ? native.read() : null
+    const newest = Math.max(...data.locations.map((l) => l.timestamp))
     for (const { coords, timestamp, mocked } of data.locations) {
       const saved = await store.record({
         lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, speed: coords.speed, recordedAt: Math.round(timestamp), mocked,
+        sense: senseFor(reading, timestamp, newest),
       })
+      if ((coords.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
       if (saved) noteSaved(Math.round(timestamp))
     }
   })
@@ -38,6 +49,7 @@ const beginUpdates = () =>
   })
 
 async function stopUpdates() {
+  native.stop()
   if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK)
 }
 

@@ -1,0 +1,32 @@
+# Compiles and tests our own Android code when it changes. Builds no APK.
+name: Kotlin
+on:
+  push:
+    paths: ['mobile/modules/**', '.github/workflows/kotlin.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kotlin-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run: { working-directory: mobile }
+    env: { EXPO_NO_TELEMETRY: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile and test
+        working-directory: mobile/android
+        run: ./gradlew :ride-sense:testReleaseUnitTest --no-daemon -PreactNativeArchitectures=arm64-v8a
+      - name: What failed
+        if: failure()
+        run: cat modules/ride-sense/android/build/test-results/*/*.xml 2>/dev/null | grep -E "<testcase|<failure|AssertionError" | head -60

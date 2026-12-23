@@ -1,4 +1,5 @@
 // Store for tests and for previewing the website without a database.
+import type { LatLng } from './journey.ts'
 import type { RiderRow, Stats, Store, Team } from './store.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
@@ -6,7 +7,7 @@ type Rider = { id: string; teamId: number; name: string; codeHash: string; codeS
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
 export function memoryStore(demo: Team): Store {
-  const teams: (Team & { ownerId?: string; isPublic?: boolean })[] = [{ ...demo, isPublic: true }]
+  const teams: (Team & { ownerId?: string; isPublic?: boolean; base?: LatLng | null })[] = [{ ...demo, isPublic: true }]
   const stats = new Map<string, Stats>()
   const owners: { id: string; sub: string; email: string; teamId: number }[] = []
   let riders: Rider[] = []
@@ -45,7 +46,7 @@ export function memoryStore(demo: Team): Store {
     ownerTeam: async (ownerId, teamId) => {
       const o = owners.find((x) => x.id === ownerId)
       const t = o && teams.find((x) => x.id === (teamId ?? o.teamId) && x.ownerId === ownerId)
-      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, isPublic: t.isPublic ?? false } : null
+      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, isPublic: t.isPublic ?? false, base: t.base ?? null } : null
     },
     teams: async (ownerId) => teams.filter((t) => t.ownerId === ownerId).map(({ id, name, code }) => ({ id, name, code })),
     addTeam: async (ownerId, team) => void teams.push({ ...team, ownerId }),
@@ -58,6 +59,7 @@ export function memoryStore(demo: Team): Store {
     renameTeam: async (teamId, name) => void (teams.find((t) => t.id === teamId)!.name = name),
     demoTeams: async () => teams.filter((t) => t.isPublic).map(({ id, name, code }) => ({ id, name, code })),
     setPublic: async (teamId, isPublic) => void (teams.find((t) => t.id === teamId)!.isPublic = isPublic),
+    setBase: async (teamId, base) => void (teams.find((t) => t.id === teamId)!.base = base),
 
     riders: async (teamId) => riders.filter((r) => r.teamId === teamId).map(toRow),
     teamShifts: async (teamId, since, until) =>

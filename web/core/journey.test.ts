@@ -498,3 +498,98 @@ test('moving the vehicle up to 100 m between two waits is the same place', () =>
 })
 test('a false speed in the middle of a short visit does not lose the stop', () =>
   assert.equal(stopsIn(stay(480, () => [0, 0]).map((p) => ({ ...p, speed: [T0 + 240_000, T0 + 245_000].includes(p.recordedAt) ? 11 : 0 }))).length, 1))
+
+/** A drive to a place, 12 minutes there, and a drive on. The walk is metres north of the car at each second. */
+function visitEvery(seconds: number, walk: (s: number) => number, speed = 25 / 3.6, minutes = 12): Point[] {
+  const out: Point[] = []
+  const [arrive, leave] = [300, 300 + minutes * 60]
+  let last = -Infinity
+  for (let s = 0; s <= leave + 300; s += seconds) {
+    const north = s < arrive ? s * speed : s <= leave ? arrive * speed + walk(s - arrive) : arrive * speed + (s - leave) * speed
+    // As the app does: a point for every 10 m, or one a minute
+    const before = out[out.length - 1]
+    if (before && s - last < 60 && Math.abs(north - (before.lat - LAT) / M) < 10) continue
+    out.push({ id: `w${id++}`, lat: LAT + north * M, lng: LNG, accuracy: 8, recordedAt: T0 + s * 1000 })
+    last = s
+  }
+  return out
+}
+const stroll = (s: number) => (s < 60 ? s : s < 120 ? 120 - s : 0) // 60 m and back at 3.6 km/h
+const theStop = (points: Point[]) => {
+  const stops = buildJourney(points, []).segments.filter((s) => s.type === 'stop')
+  assert.equal(stops.length, 1)
+  return stops[0]
+}
+
+test('walking around during a stop is marked, standing still is not', () => {
+  assert.equal(theStop(visitEvery(5, stroll)).onFoot, true)
+  assert.equal(theStop(visitEvery(5, () => 0)).onFoot, undefined)
+})
+
+test('points from older apps, about 18 seconds apart, are too rough to say anything about walking', () => {
+  assert.equal(theStop(visitEvery(18, stroll)).onFoot, undefined)
+})
+
+test('a walk must be 60 m, at walking pace, and leave the spot', () => {
+  const to = (m: number) => (s: number) => (s < m ? s : s < 2 * m ? 2 * m - s : 0)
+  assert.equal(theStop(visitEvery(5, to(50))).onFoot, true)
+  assert.equal(theStop(visitEvery(5, to(20))).onFoot, undefined, 'only 40 m')
+  // Back and forth over 15 m for a long time never leaves the spot
+  assert.equal(theStop(visitEvery(5, (s) => Math.abs((s % 30) - 15))).onFoot, undefined)
+  // The vehicle creeping forward at 9 km/h is not walking
+  assert.equal(theStop(visitEvery(5, (s) => (s < 16 ? s * 2.5 : s < 32 ? 80 - s * 2.5 : 0))).onFoot, undefined)
+})
+
+test('a stop at the start of duty is judged by the drive after it', () => {
+  const leaving = (every: number) => visitEvery(every, stroll).filter((p) => p.recordedAt >= T0 + 300_000)
+  assert.equal(theStop(leaving(5)).onFoot, true)
+  assert.equal(theStop(leaving(18)).onFoot, undefined)
+})
+
+test('a stop before the app was updated is not judged by the drive after the update', () => {
+  const update = T0 + (300 + 12 * 60) * 1000
+  const old = visitEvery(18, stroll).filter((p) => p.recordedAt >= T0 + 300_000 && p.recordedAt < update)
+  const fresh = visitEvery(5, stroll).filter((p) => p.recordedAt >= update)
+  assert.equal(theStop([...old, ...fresh]).onFoot, undefined)
+})
+
+/** Metres along the road after each second, for a drive with slow traffic in the middle. */
+const traffic = (slowKmh: number, seconds: number) => (s: number) =>
+  s < 300 ? s * 10 : s < 300 + seconds ? 3000 + (s - 300) * (slowKmh / 3.6) : 3000 + seconds * (slowKmh / 3.6) + (s - 300 - seconds) * 10
+const drive = (at: (s: number) => number, until = 1200, every = 5): Point[] =>
+  Array.from({ length: until / every + 1 }, (_, i) => ({ id: `d${id++}`, lat: LAT + at(i * every) * M, lng: LNG, accuracy: 8, recordedAt: T0 + i * every * 1000 }))
+
+test('a slow stretch of a drive is marked with its time and line, and stays part of the ride', () => {
+  const j = buildJourney(drive(traffic(5, 360)), [])
+  assert.deepEqual(types(j), ['trip'])
+  assert.equal(j.slow.length, 1)
+  near((j.slow[0].start - T0) / 1000, 320, 25)
+  near((j.slow[0].end - T0) / 1000, 640, 25)
+  const [first, last] = [j.slow[0].path[0], j.slow[0].path.at(-1)!]
+  near(first[1], LAT + 3030 * M, 60 * M)
+  near(last[1], LAT + 3480 * M, 60 * M)
+  assert.deepEqual(j.rides[0].slow, j.slow)
+  assert.deepEqual(onlyRide(j, 0).slow, j.slow)
+})
+
+test('normal driving, a short crawl and a pause are not slow traffic', () => {
+  assert.deepEqual(buildJourney(drive((s) => s * 10), []).slow, [])
+  assert.deepEqual(buildJourney(drive(traffic(12, 360)), []).slow, [], 'faster than 10 km/h')
+  assert.deepEqual(buildJourney(drive(traffic(5, 100)), []).slow, [], 'under 2 minutes')
+  assert.deepEqual(buildJourney(drive(traffic(0, 200)), []).slow, [], 'standing at a shop')
+})
+
+test('a ride has only its own slow stretches', () => {
+  const later = drive(traffic(5, 360)).map((p) => ({ ...p, recordedAt: p.recordedAt + 60 * MIN }))
+  const j = buildJourney([...drive((s) => s * 10), ...later], [{ startedAt: T0, endedAt: T0 + 20 * MIN }, { kind: 'break', startedAt: T0 + 20 * MIN, endedAt: T0 + 60 * MIN }, { startedAt: T0 + 60 * MIN, endedAt: T0 + 80 * MIN }])
+  assert.deepEqual(j.rides.map((r) => r.slow.length), [0, 1])
+})
+
+test('a stop within 100 m of the base is at the base', () => {
+  const points = visitEvery(5, () => 0)
+  const at = theStop(points)
+  const base = (metres: number) => buildJourney(points, [], { lat: at.lat! + metres * M, lng: LNG }).segments.filter((s) => s.type === 'stop').map((s) => s.atBase)
+  assert.deepEqual(base(95), [true])
+  assert.deepEqual(base(105), [undefined])
+  assert.equal(theStop(points).atBase, undefined, 'no base chosen')
+})

@@ -29,24 +29,36 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
+      - name: Read the version, and stop if it is already released
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          VERSION=$(sed -n "s/^  version: '\([0-9.]*\)'.*/\1/p" app.config.js)
+          test -n "$VERSION"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo "Version $VERSION is already released. Change it in mobile/app.config.js."; exit 1; fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - run: npm run typecheck
       - run: npx expo prebuild --platform android --no-install
       - uses: gradle/actions/setup-gradle@v4
+      - name: Test the Kotlin code
+        working-directory: mobile/android
+        run: ./gradlew :ride-sense:testReleaseUnitTest --no-daemon -PreactNativeArchitectures=arm64-v8a
       - name: Build
         working-directory: mobile/android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
       - name: Check what was built
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk teamtracker.apk
-          cp teamtracker.apk "teamtracker-1.1.$VERSION_CODE.apk"
+          cp teamtracker.apk "teamtracker-$VERSION.apk"
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$TOOLS/apksigner" verify --print-certs teamtracker.apk
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -E "^package|uses-permission|sdkVersion|native-code"
+          "$TOOLS/aapt2" dump badging teamtracker.apk | grep -q "versionName='$VERSION'"
+          unzip -p teamtracker.apk "classes*.dex" | grep -aq "pk/maloomat/ridesense/RideSenseModule"
           ls -lh teamtracker.apk
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           REASON: ${{ inputs.reason }}
-        run: gh release create "v1.1.$VERSION_CODE" "teamtracker-1.1.$VERSION_CODE.apk" teamtracker.apk --target "$GITHUB_SHA" --title "Team Tracker 1.1.$VERSION_CODE" --notes "$REASON" --latest
+        run: gh release create "v$VERSION" "teamtracker-$VERSION.apk" teamtracker.apk --target "$GITHUB_SHA" --title "Team Tracker $VERSION" --notes "$REASON" --latest

@@ -78,7 +78,7 @@ Then build the APK:
 2. Enter your website address and the reason for the build.
 3. The APK appears in **Releases**, and `/get-app` always links to the newest one. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Each build gets the next version number, shown in the app and in the file name, such as `teamtracker-1.1.3.apk`. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.1.apk`, and the workflow stops if that version is already released. Once the APK is published, set the same version in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 
@@ -94,6 +94,8 @@ Vercel and GitHub build minutes are limited, so:
 - All tests must pass on your computer before any build.
 - Every push that changes code runs [Checks](../.github/workflows/checks.yml) on GitHub: all tests, types, the website build, the SQL on a real TiDB, and a search for emails and keys. Merge to `main` only when they pass.
 - A deploy is finished when Vercel's status says "Deployment has completed". "Canceled by Ignored Build Step" is also reported as a success, but nothing was deployed.
+- A push that changes the Kotlin code in `mobile/modules` also runs [Kotlin](../.github/workflows/kotlin.yml), which compiles and tests it without building an APK. No Android tools are needed on your computer.
+- When the database changes, run the new script from [web/db/upgrades](../web/db/upgrades) before the deploy.
 - Before merging, use the review agents in [.claude/agents](../.claude/agents).
 - The APK workflow runs only when someone starts it by hand, never on a push.
 - Vercel deploys only from `main`, and only when files in `web/` change.

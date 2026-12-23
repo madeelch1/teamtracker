@@ -88,6 +88,8 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 **No internet.** Everything is saved on the phone and sent later.
 
+**Notices.** The duty screen tells the rider, one at a time: the GPS signal is weak, the phone may stop the app to save battery, or a new version is ready. None of them stops the work.
+
 **Location switched off.** No app can know where the phone is. Team Tracker warns the rider when the app is open, the owner sees **No signal**, and recording continues once location is back on.
 
 ## Summary
@@ -126,8 +128,8 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 |---|---|
 | On duty | On duty, last update under 2 minutes ago |
 | On a break | On duty, resting. Green ring at the last place. |
-| No signal | On duty, last update 2 minutes ago or more. Amber triangle at the last known place, with "Last seen 17:21, 31 min ago". |
-| Off duty | Not on duty. No marker. The list shows "Duty ended at 17:45". |
+| No signal | On duty, last update 2 minutes ago or more. Amber triangle at the last known place, with "Last seen 5:21 PM, 31 min ago". |
+| Off duty | Not on duty. No marker. The list shows "Duty ended at 5:45 PM". |
 
 The server cannot tell why a rider has no signal: no internet, phone off, GPS off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
 
@@ -140,12 +142,14 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 4. See the path on the map, the day's total distance (km and miles), time on duty, riding and stopped, and a timeline from Start duty to End duty with every stop, for example:
 
 ```
-09:05  Start duty
-09:05 - 09:43  Trip   12.4 km   38 min
-09:43 - 10:10  Stop 1           27 min
-10:10 - 10:31  Trip    6.1 km   21 min
-10:31 - 10:40  No data           9 min
+9:05 AM   Start duty
+          12.4 km                                   38 min
+9:43 AM   Stop 1, On foot (possible), until 10:10   27 min
+          6.1 km, Slow for 4 min (possible traffic) 21 min
+          No data                                    9 min
 ```
+
+5. Optional: open **Mark your base** in the rider's day, choose one of the day's stops and **Make this the base**. Stops there then say "At the base" for every rider in the team, with one purple marker and the number of visits. It can be moved or removed, and only the owner sees it. Everything else works the same without a base.
 
 ## 5. Owner changes or removes a rider
 
@@ -157,13 +161,17 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Rule | Value |
 |---|---|
 | Stop | At least 5 minutes at one place. The rider may walk up to 150 m from the vehicle, but comes back to within 50 m of it. The walk is not drawn and not counted. The map shows a circle and how long the rider was there. Slow traffic is not a stop, because it ends further along the road. Driving ends a stop, by the phone's own speed or, for older apps, by a move of 80 m or more, so deliveries around one block are drawn and counted. Moving the vehicle up to 100 m to another spot is the same place. |
+| On foot (possible) | A stop where the phone moved at least 60 m at 1.5 to 8 km/h, and at least 25 m from where the stop began. A guess, so it always says possible. Only for app 1.1.3 and later: positions from older apps are too far apart to tell. Any other stop says "Here". |
+| Slow (possible traffic) | At least 2 minutes of a trip under 10 km/h that still gets 100 m along the road. A guess from the speed, not live traffic. It changes no totals. |
+| At the base | A stop within 100 m of the place the owner chose |
 | Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with its start and end. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |
 | Distance | Sum of the gaps between accurate points. An estimate. |
 | Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
-| Time | Kept exactly as the phone recorded it, however late the upload arrives. When a phone's clock is over 10 minutes ahead, the phone keeps its points until that time has come. |
+| Time | Kept exactly as the phone recorded it, however late the upload arrives. When a phone's clock is over 10 minutes ahead, the phone keeps its points until that time has come. From app 1.2.1, the seconds the clock was ahead or behind are kept beside each point. |
+| What the phone feels | From app 1.2.1, with each position: steps a second, how strongly the phone moves, charging, and satellites. Only collected for now. No label uses it until test rides show that it is right. |
 | Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

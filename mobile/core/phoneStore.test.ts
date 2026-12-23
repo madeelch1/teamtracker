@@ -23,6 +23,29 @@ beforeEach(async () => {
   await store.setUp()
 })
 
+const sense = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7 }
+
+test('what the phone sensed is kept with the position until it is sent', async () => {
+  await store.startDuty(T0)
+  await store.record({ ...fix(0), sense })
+  await store.record(fix(15))
+  const reopened = open()
+  await reopened.setUp()
+  assert.deepEqual((await reopened.nextBatch(10)).points.map((p) => p.sense), [sense, null])
+})
+
+test('updating the app keeps unsent positions from the version before', async () => {
+  db = new DatabaseSync(':memory:')
+  db.exec(`CREATE TABLE shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT);
+    CREATE TABLE points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL);
+    INSERT INTO shifts VALUES ('s', ${T0}, NULL, 1, NULL);
+    INSERT INTO points VALUES ('old', 's', 24.86, 67.01, 10, 5, ${T0})`)
+  const updated = open()
+  for (let i = 0; i < 2; i++) await updated.setUp()
+  assert.equal(await updated.record({ ...fix(15), sense }), true)
+  assert.deepEqual((await updated.nextBatch(10)).points.map((p) => [p.recordedAt, p.sense]), [[T0, null], [T0 + 15_000, sense]])
+})
+
 test('off duty, nothing is recorded', async () => {
   assert.equal(await store.record(fix(0)), false)
   assert.equal(await store.waiting(), 0)

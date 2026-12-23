@@ -43,6 +43,7 @@ for (let i = 0; i < 2; i++) {
   await upgraded.db.query("INSERT IGNORE INTO teams (id, name, code) VALUES (9, 'Early team', 'EARLY9')")
   await upgraded.db.query("INSERT IGNORE INTO owners (id, google_sub, email, team_id) VALUES ('early', 'early-sub', 'early@example.com', 9)")
   await upgraded.db.query(read('./upgrades/2026-12-20-teams-and-summary.sql'))
+  await upgraded.db.query(read('./upgrades/2026-12-24-base-and-sense.sql'))
   await upgraded.db.query(read('./schema.sql'))
 }
 await upgraded.db.query("UPDATE teams SET is_public = 1, claim_email = 'owner@example.com' WHERE id = 1")

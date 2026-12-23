@@ -596,8 +596,51 @@ test('a phone whose clock is ahead keeps what the server cannot accept yet, and 
   }))
   const batch = { shifts: [{ id: shiftId, kind: 'work', startedAt: T0 + ahead, endedAt: T0 + ahead + 10_000 }], points }
   // Neither saved nor rejected: the phone deletes only what is in one of these lists.
-  assert.deepEqual((await api.sync(token, batch)).body, { savedIds: [], rejectedIds: [] })
+  const { savedIds, rejectedIds } = (await api.sync(token, batch)).body
+  assert.deepEqual([savedIds, rejectedIds], [[], []])
   now = T0 + 5 * MIN
   assert.equal((await api.sync(token, batch)).body.savedIds.length, 4)
   assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body.journey.path.flat().length, 3)
+})
+
+test('an owner can choose the base from the map, change it and take it off again', async () => {
+  const r = await joined('Falcon')
+  now = T0 + 60 * MIN
+  const stay = (first: number, start: number, lat: number) => Array.from({ length: 11 }, (_, i) => ({
+    id: uuid(first + i), shiftId: uuid(900), lat, lng: 67.01, accuracy: 10, speed: 0, recordedAt: start + i * MIN }))
+  await api.sync(r.token, { shifts: [shift(900, T0, T0 + 40 * MIN)], points: [...stay(1, T0, 24.86), ...ride(20, 21, uuid(900), T0 + 11 * MIN), ...stay(50, T0 + 20 * MIN, 24.88)] })
+  const day = async () => (await api.journey(owner, r.id, '2026-12-20', 'Asia/Karachi')).body
+  const marked = async () => (await day()).journey.segments.filter((s: any) => s.type === 'stop').map((s: any) => s.atBase === true)
+  assert.equal((await day()).base, null)
+  assert.deepEqual(await marked(), [false, false], 'nothing is needed before a base is chosen')
+  assert.equal((await api.setBase(owner, { lat: 24.86, lng: 67.01 })).status, 200)
+  assert.deepEqual((await day()).base, { lat: 24.86, lng: 67.01 })
+  assert.deepEqual(await marked(), [true, false])
+  await api.setBase(owner, { lat: 24.88, lng: 67.01 })
+  assert.deepEqual(await marked(), [false, true])
+  await api.setBase(owner, null)
+  assert.deepEqual([(await day()).base, await marked()], [null, [false, false]])
+})
+
+test('the base is checked, belongs to one team, and never shows on the public demo', async () => {
+  for (const bad of [undefined, {}, 'here', { lat: 91, lng: 0 }, { lat: 1, lng: 181 }, { lat: '1', lng: 1 }, { lat: NaN, lng: 1 }])
+    assert.equal((await api.setBase(owner, bad)).status, 400, JSON.stringify(bad))
+  assert.equal((await api.setBase(undefined, null)).status, 401)
+  await api.setBase(owner, { lat: 24.86, lng: 67.01 })
+  const other = await signIn('bilal')
+  const theirs = await joined('Tango', other)
+  assert.equal((await api.journey(other, theirs.id, '2026-12-20', 'UTC')).body.base, null)
+
+  const r = await joined('Falcon')
+  await api.setPublic(owner, true)
+  now = T0 + 20 * MIN
+  await api.sync(r.token, { shifts: [shift(901, T0, T0 + 10 * MIN)], points: Array.from({ length: 11 }, (_, i) => ({ id: uuid(100 + i), shiftId: uuid(901), lat: 24.86, lng: 67.01, accuracy: 10, speed: 0, recordedAt: T0 + i * MIN })) })
+  const shown = JSON.stringify([(await api.demoRides()).body, (await api.demoRide(uuid(901))).body])
+  assert.match(shown, /"type":"stop"/)
+  assert.doesNotMatch(shown, /base/i)
+})
+
+test('a sync tells the phone which app version is the newest', async () => {
+  const r = await joined('Falcon')
+  assert.match((await api.sync(r.token, { shifts: [], points: [] })).body.latestApp, /^\d+\.\d+\.\d+$/)
 })

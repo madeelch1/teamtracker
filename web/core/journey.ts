@@ -1,7 +1,21 @@
 // Turns raw GPS points into trips, stops and gaps. Rules: docs/WORKFLOWS.md
 
 /** speed: metres a second, as the phone measured it. */
-export type Point = { id: string; lat: number; lng: number; accuracy: number | null; speed?: number | null; recordedAt: number }
+export type Point = { id: string; lat: number; lng: number; accuracy: number | null; speed?: number | null; recordedAt: number; sense?: Sense | null }
+/**
+ * What app 1.2.1 and later measured with a position. Only collected for now: no rule uses it until real rides
+ * show that it is right. Null: the phone could not tell.
+ */
+export type Sense = {
+  /** Steps a second felt by the movement sensor. 0: no steps. */
+  cadence: number | null
+  /** How strongly the phone shook, in m/s². */
+  shake: number | null
+  charging: boolean | null
+  satellites: number | null
+  /** Seconds the phone's clock was ahead of the real time. Below 0: behind. */
+  clockAheadS: number | null
+}
 /** Time on duty is a row of shifts. A break is a shift of its own kind, between two of work. */
 export type Kind = 'work' | 'break'
 export type Shift = { startedAt: number; endedAt: number | null; kind?: Kind }
@@ -15,16 +29,23 @@ export type Segment = {
   lng?: number
   /** How far around the middle of a stop the rider was, for its circle on the map. */
   radiusM?: number
+  /** The rider seems to have walked around during the stop. A guess from the GPS, so shown as possible. */
+  onFoot?: true
+  /** The stop is at the base the owner chose. */
+  atBase?: true
 }
+/** Part of a drive that went very slowly, such as in traffic. A guess, so shown as possible. */
+export type Slow = { start: number; end: number; path: LngLat[] }
 type LngLat = [number, number]
 /** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
 export type Journey = {
   segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number
   /** The day cut into rides at every long stop or break, so each can be shown on its own. */
   rides: Ride[]
+  slow: Slow[]
 }
 /** One ride: from leaving a long stop to the next one. Its segments are those inside it, such as short stops. */
-export type Ride = { start: number; end: number; distanceM: number; segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][] }
+export type Ride = { start: number; end: number; distanceM: number; segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; slow: Slow[] }
 
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
@@ -43,8 +64,19 @@ const TRUST_GAP_MS = 5 * 60_000 // after this long without a good point, start a
 const GOOD_ACCURACY_M = 30 // weaker points are left out of the line when better ones are around
 const LONG_STOP_MS = 15 * 60_000 // a stop this long ends a ride
 const MIN_RIDE_M = 300 // less than this between two long stops is moving around, not a ride
+const BASE_RADIUS_M = 100
+const WALK_MS = [1.5 / 3.6, 8 / 3.6] // slower is GPS drift, faster is a vehicle
+const WALK_STEP_MS = 30_000
+const STEP_M = 9 // the phone records a move of 10 m, by a slightly different formula
+const WALK_M = 60 // walked in all
+const WALK_AWAY_M = 25 // and at least this far from where the stop began
+const OFTEN_MS = 10_000 // app 1.1.3 and later record a moving phone every 5 seconds, older ones every 16 or more
+const SLOW_MS = 10 / 3.6
+const SLOW_WINDOW_MS = 45_000 // speed is judged over this long before and after each point
+const SLOW_MIN_MS = 2 * 60_000
+const SLOW_MIN_M = 100 // it must get along the road, or it is a pause
 
-type LatLng = { lat: number; lng: number }
+export type LatLng = { lat: number; lng: number }
 
 export function distanceMetres(a: LatLng, b: LatLng): number {
   const rad = Math.PI / 180
@@ -54,12 +86,14 @@ export function distanceMetres(a: LatLng, b: LatLng): number {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h))
 }
 
-export function buildJourney(points: Point[], shifts: Shift[]): Journey {
+/** base: the place the owner chose, if any. */
+export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | null = null): Journey {
   const clean = cleanPoints(points)
   const segments: Segment[] = []
   const path: LngLat[][] = []
   const gaps: [LngLat, LngLat][] = []
   const drawn: Point[][] = []
+  const slow: Slow[] = []
   const windows: { startedAt: number | null; endedAt: number | null; kind?: Kind }[] = shifts.length
     ? [...shifts].sort((a, b) => a.startedAt - b.startedAt)
     : [{ startedAt: null, endedAt: null }]
@@ -78,6 +112,13 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
       const start = run[0].recordedAt
       if (lastEnd !== null && start - lastEnd > GAP_MS) segments.push(gap(lastEnd, start))
       const parts = splitRun(run)
+      for (const s of parts.segments) {
+        if (s.type === 'trip') slow.push(...slowParts(run.filter((p) => p.recordedAt >= s.start && p.recordedAt <= s.end)))
+        else {
+          if (base && distanceMetres(base, { lat: s.lat!, lng: s.lng! }) <= BASE_RADIUS_M) s.atBase = true
+          if (walkedAround(s, inShift)) s.onFoot = true
+        }
+      }
       segments.push(...parts.segments)
       const line = parts.line.map((p): LngLat => [p.lng, p.lat])
       if (lastPlace) gaps.push([lastPlace, line[0]])
@@ -100,7 +141,8 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
     distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
     tripMs: time('trip'),
     stopMs: time('stop'),
-    rides: splitRides(segments, drawn),
+    rides: splitRides(segments, drawn, slow),
+    slow,
   }
 }
 
@@ -109,11 +151,11 @@ export function onlyRide(journey: Journey, index: number): Journey {
   const ride = journey.rides[index]
   if (!ride) return journey
   const time = (type: Segment['type']) => ride.segments.filter((s) => s.type === type).reduce((sum, s) => sum + s.end - s.start, 0)
-  return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride] }
+  return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride], slow: ride.slow }
 }
 
 /** Cuts the day at every long stop and break. A stretch without any riding is not a ride. */
-function splitRides(segments: Segment[], drawn: Point[][]): Ride[] {
+function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[]): Ride[] {
   const cuts = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
   const bounds = [-Infinity, ...cuts.flatMap((c) => [c.start, c.end]), Infinity]
   const rides: Ride[] = []
@@ -131,6 +173,7 @@ function splitRides(segments: Segment[], drawn: Point[][]): Ride[] {
       segments: inside,
       path,
       gaps: path.slice(1).map((line, k): [LngLat, LngLat] => [path[k][path[k].length - 1], line[0]]),
+      slow: slow.filter((s) => s.start >= from && s.end <= to),
     })
   }
   return rides
@@ -220,6 +263,47 @@ function stop(points: Point[]): Segment {
     type: 'stop', start: points[0].recordedAt, end: points[points.length - 1].recordedAt, distanceM: 0, ...middle,
     radiusM: Math.max(MIN_CIRCLE_M, Math.round(away[Math.floor((away.length - 1) * 0.9)])),
   }
+}
+
+/**
+ * Whether the rider seems to have walked during a stop. Only when the phone recorded often enough on the way there,
+ * or on the way out: points far apart jump around a parked phone in the same way.
+ */
+function walkedAround(stop: Segment, points: Point[]): boolean {
+  const good = points.filter((p) => p.accuracy === null || p.accuracy <= GOOD_ACCURACY_M)
+  const steps = (from: number, to: number) => {
+    const part = good.filter((p) => p.recordedAt >= from && p.recordedAt <= to)
+    return part.slice(1).map((p, i) => ({ ms: p.recordedAt - part[i].recordedAt, metres: distanceMetres(part[i], p), away: distanceMetres(part[0], p) }))
+  }
+  const waits = [steps(stop.start - 2 * STOP_MIN_MS, stop.start), steps(stop.end, stop.end + 2 * STOP_MIN_MS)]
+    .map((way) => way.filter((s) => s.metres >= STEP_M && s.ms <= 2 * WALK_STEP_MS).map((s) => s.ms).sort((a, b) => a - b))
+    .find((way) => way.length >= 5)
+  if (!waits || waits[Math.floor(waits.length / 2)] > OFTEN_MS) return false
+  const inside = steps(stop.start, stop.end)
+  if (!inside.some((s) => s.metres >= STEP_M && s.ms > 2000 && s.ms <= OFTEN_MS)) return false // the stop itself was recorded often too
+  const pace = (s: { ms: number; metres: number }) => s.metres / Math.max(s.ms / 1000, 1)
+  const walked = inside.filter((s) => s.ms <= WALK_STEP_MS && pace(s) >= WALK_MS[0] && pace(s) <= WALK_MS[1])
+  return walked.reduce((sum, s) => sum + s.metres, 0) >= WALK_M && inside.some((s) => s.away >= WALK_AWAY_M)
+}
+
+/** Stretches of a drive under 10 km/h that still got along the road. */
+function slowParts(trip: Point[]): Slow[] {
+  const far = [0]
+  for (let i = 1; i < trip.length; i++) far.push(far[i - 1] + distanceMetres(trip[i - 1], trip[i]))
+  const parts: [number, number][] = []
+  let [a, b] = [0, 0]
+  trip.forEach((p, i) => {
+    while (p.recordedAt - trip[a].recordedAt > SLOW_WINDOW_MS) a++
+    while (b < trip.length - 1 && trip[b + 1].recordedAt - p.recordedAt <= SLOW_WINDOW_MS) b++
+    const seconds = (trip[b].recordedAt - trip[a].recordedAt) / 1000
+    if (seconds * 1000 <= SLOW_WINDOW_MS || (far[b] - far[a]) / seconds >= SLOW_MS) return
+    const last = parts[parts.length - 1]
+    if (last && i - last[1] <= 2) last[1] = i
+    else parts.push([i, i])
+  })
+  return parts
+    .filter(([from, to]) => trip[to].recordedAt - trip[from].recordedAt >= SLOW_MIN_MS && distanceMetres(trip[from], trip[to]) >= SLOW_MIN_M)
+    .map(([from, to]) => ({ start: trip[from].recordedAt, end: trip[to].recordedAt, path: trip.slice(from, to + 1).map((p): LngLat => [p.lng, p.lat]) }))
 }
 
 /**

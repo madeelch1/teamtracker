@@ -1,5 +1,5 @@
 // Store kept in TiDB. `run` sends one SQL statement, so tests can use another driver.
-import type { Kind, Point } from '../core/journey.ts'
+import type { Kind, Point, Sense } from '../core/journey.ts'
 import type { RiderRow, Store, Team } from '../core/store.ts'
 
 type Value = string | number | null
@@ -15,6 +15,16 @@ const toShift = (s: Record<string, unknown>) => ({
   kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
 })
 
+const SENSED = ['cadence', 'shake', 'charging', 'satellites', 'clock_ahead_s']
+function toSense(p: Record<string, unknown>): Sense | null {
+  if (SENSED.every((c) => num(p[c]) === null)) return null
+  const charging = num(p.charging)
+  return {
+    cadence: num(p.cadence), shake: num(p.shake), charging: charging === null ? null : charging === 1,
+    satellites: num(p.satellites), clockAheadS: num(p.clock_ahead_s),
+  }
+}
+
 function toRider(r: Record<string, unknown>): RiderRow {
   const onDuty = num(r.started_at) !== null && num(r.ended_at) === null
   return {
@@ -27,9 +37,10 @@ function toRider(r: Record<string, unknown>): RiderRow {
 export function sqlStore(run: Run): Store {
   async function pointsBetween(riderId: string, start: number, end: number): Promise<Point[]> {
     const { rows } = await run(
-      'SELECT id, lat, lng, accuracy, speed, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [riderId, start, end])
+      `SELECT id, lat, lng, accuracy, speed, recorded_at, ${SENSED} FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at`, [riderId, start, end])
     return rows.map((p) => ({
       id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),
+      sense: toSense(p),
     }))
   }
   const inTeam = async (teamId: number, riderId: string) =>
@@ -79,8 +90,10 @@ export function sqlStore(run: Run): Store {
     async ownerTeam(ownerId, teamId) {
       const [o] = (await run('SELECT email, team_id FROM owners WHERE id = ?', [ownerId])).rows
       if (!o) return null
-      const [t] = (await run('SELECT id, name, code, is_public FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
-      return t ? { ...toTeam(t), email: String(o.email), isPublic: Number(t.is_public) === 1 } : null
+      const [t] = (await run('SELECT id, name, code, is_public, base_lat, base_lng FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
+      if (!t) return null
+      const base = num(t.base_lat) === null || num(t.base_lng) === null ? null : { lat: Number(t.base_lat), lng: Number(t.base_lng) }
+      return { ...toTeam(t), email: String(o.email), isPublic: Number(t.is_public) === 1, base }
     },
 
     async teams(ownerId) {
@@ -107,6 +120,10 @@ export function sqlStore(run: Run): Store {
 
     async setPublic(teamId, isPublic) {
       await run('UPDATE teams SET is_public = ? WHERE id = ?', [Number(isPublic), teamId])
+    },
+
+    async setBase(teamId, base) {
+      await run('UPDATE teams SET base_lat = ?, base_lng = ? WHERE id = ?', [base?.lat ?? null, base?.lng ?? null, teamId])
     },
 
     async riders(teamId) {
@@ -187,8 +204,10 @@ export function sqlStore(run: Run): Store {
         )
       if (!points.length) return
       await run(
-        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at) VALUES ${marks(points.length, 8)}`,
-        points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt]),
+        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at, ${SENSED}) VALUES ${marks(points.length, 13)}`,
+        points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt,
+          p.sense?.cadence ?? null, p.sense?.shake ?? null, p.sense?.charging == null ? null : Number(p.sense.charging),
+          p.sense?.satellites ?? null, p.sense?.clockAheadS ?? null]),
       )
       // The totals of these shifts must be worked out again.
       const touched = [...new Set(points.map((p) => p.shiftId))]

@@ -1,7 +1,9 @@
 // Decides which GPS fixes are worth saving, and keeps the day's distance and stops on the phone.
 
+import type { Reading } from './sense.ts'
+
 /** mocked is true when a fake-GPS app made the position. It is never saved. */
-export type Fix = { lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number; mocked?: boolean }
+export type Fix = { lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number; mocked?: boolean; sense?: Reading | null }
 type Place = { lat: number; lng: number }
 
 const MIN_MOVE_M = 10

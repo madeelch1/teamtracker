@@ -1,9 +1,10 @@
 // What the API needs from a database. TiDB in production, memory in tests.
-import type { Point, Shift } from './journey.ts'
+import type { LatLng, Point, Shift } from './journey.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
 export type Team = { id: number; name: string; code: string }
-export type OwnedTeam = Team & { email: string; isPublic: boolean }
+/** base: the place riders work from, if the owner chose one. Only the owner sees it. */
+export type OwnedTeam = Team & { email: string; isPublic: boolean; base: LatLng | null }
 /** What one stretch of work came to. Worked out from its points, then kept. */
 export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
 export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
@@ -36,6 +37,7 @@ export interface Store {
   /** Teams whose owners chose to show them on the public demo. */
   demoTeams(): Promise<Team[]>
   setPublic(teamId: number, isPublic: boolean): Promise<void>
+  setBase(teamId: number, base: LatLng | null): Promise<void>
 
   riders(teamId: number): Promise<RiderRow[]>
   /** Shifts and breaks that were going on at some time between the two. */

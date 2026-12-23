@@ -93,6 +93,7 @@ Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a work
 | `.github/workflows/` | Jobs started by hand on GitHub |
 | `mobile/src/` | Rider app screens and tracking |
 | `mobile/core/` | Phone logic and its tests |
+| `mobile/modules/ride-sense/` | Our own Kotlin module: what the phone feels while on duty |
 | `scripts/` | Helpers for the Vercel secrets and the PRD as a PDF |
 | `docs/` | PRD, workflows, architecture, setup |
 | `memory/` | Decisions and team, for people and agents |

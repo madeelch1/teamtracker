@@ -1,5 +1,6 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomInt, randomUUID } from 'node:crypto'
+import { LATEST_APP } from './appVersion.ts'
 import { BETA_ENDS } from './beta.ts'
 import type { Person } from './google.ts'
 import { buildJourney } from './journey.ts'
@@ -169,7 +170,7 @@ export function createApi(deps: {
     })
   }
 
-  async function journeyOf(team: Team, riderId: string, date: string, zone: string): Promise<Reply> {
+  async function journeyOf(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
     const range = dayRange(date, zone)
     if (!range) return fail(400, 'Not a valid date or time zone.')
     const day = await store.day(team.id, riderId, range.start, range.end)
@@ -183,10 +184,10 @@ export function createApi(deps: {
     // A break still going on is drawn up to now.
     const drawn = shifts.map((s) => (s.kind === 'break' && s.endedAt === null ? { ...s, endedAt: Math.min(now(), range.end) } : s))
     return ok({
-      name: day.name, date, shifts,
+      name: day.name, date, shifts, base: team.base,
       workedMs: timeIn(shifts, 'work', range.start, range.end, lastPoint),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
-      journey: buildJourney(day.points, drawn),
+      journey: buildJourney(day.points, drawn, team.base),
     })
   }
 
@@ -218,7 +219,7 @@ export function createApi(deps: {
       const batch = parseSync(body, now())
       if (!batch) return fail(400, 'Not a valid batch.')
       await store.save(riderId, batch.shifts, batch.points)
-      return ok({ savedIds: [...batch.shifts, ...batch.points].map((x) => x.id), rejectedIds: batch.rejectedIds })
+      return ok({ savedIds: [...batch.shifts, ...batch.points].map((x) => x.id), rejectedIds: batch.rejectedIds, latestApp: LATEST_APP })
     },
 
     // For anyone
@@ -289,6 +290,17 @@ export function createApi(deps: {
         if (typeof isPublic !== 'boolean') return fail(400, 'Choose yes or no.')
         await store.setPublic(team.id, isPublic)
         return ok({ isPublic })
+      }),
+
+    /** The place riders work from. Optional: null takes it off. */
+    setBase: (session: Session, raw: unknown) =>
+      forOwner(session, async (team) => {
+        const { lat, lng } = (raw ?? {}) as Record<string, unknown>
+        const within = (v: unknown, max: number): v is number => typeof v === 'number' && Math.abs(v) <= max
+        const base = raw === null ? null : within(lat, 90) && within(lng, 180) ? { lat, lng } : undefined
+        if (base === undefined) return fail(400, 'Choose a place.')
+        await store.setBase(team.id, base)
+        return ok({ base })
       }),
 
     addRider: (session: Session, rawName: unknown) =>

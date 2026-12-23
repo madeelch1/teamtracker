@@ -16,7 +16,7 @@ export default function Page() {
       <p>When you sign in with Google, we keep your Google account number and email address, to recognise you and show you which account is signed in. We use your first name once, to name your new team. We ask Google for nothing else, and never see your password.</p>
 
       <h2>Riders</h2>
-      <p>The app records location, its accuracy, speed and time, only between Start duty and End duty, and never during a break. Riders use a code name. We also keep when duty and breaks start and end.</p>
+      <p>The app records location, its accuracy, speed and time, only between Start duty and End duty, and never during a break. From version 1.2.1 it also notes, with each position, whether the phone feels steps and how strongly it moves, whether it is charging, how many satellites it sees, and whether its clock is right. We use this to learn to tell walking from driving. Riders use a code name. We also keep when duty and breaks start and end.</p>
 
       <h2>Who can see it</h2>
       <ul className="bullets">

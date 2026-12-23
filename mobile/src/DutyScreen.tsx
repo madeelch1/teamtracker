@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, Pressable, StatusBar, Text, View } from 'react-native'
 import { hourMinute, timeOnDuty } from '../core/clock.ts'
+import { weakGps } from '../core/sense.ts'
 import type { Duty, Summary } from '../core/phoneStore.ts'
 import { Button } from './Button.tsx'
-import { store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
+import { isBatteryLimited } from './native.ts'
+import { GET_APP, hasNewVersion, store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
 import { Stats } from './Stats.tsx'
 import { color, looks, styles } from './theme.ts'
-import { endDuty, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
+import { endDuty, lastGoodFix, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
 
 const PROBLEMS: Record<StartProblem | 'failed', string> = {
   permission: 'Team Tracker needs your location while you are on duty.',
@@ -15,7 +17,7 @@ const PROBLEMS: Record<StartProblem | 'failed', string> = {
   failed: 'That did not work. Try again.',
 }
 
-type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean }
+type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean }
 type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void }
 
 export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
@@ -27,7 +29,7 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
   const refresh = useCallback(async () => {
     const time = Date.now()
     const [duty, summary, waiting, located] = await Promise.all([store.duty(), store.summary(time), store.waiting(), locationIsOn()])
-    setNow({ time, duty, summary, waiting, located })
+    setNow({ time, duty, summary, waiting, located, batteryLimited: isBatteryLimited() })
     if (syncResult() === 'join_again') onReplaced()
   }, [onReplaced])
 
@@ -71,6 +73,17 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
   const since = duty.since === null ? '' : hourMinute(duty.since)
   const start = duty.startedAt === null ? '' : hourMinute(duty.startedAt)
   const locationOff = state === 'work' && !now.located
+
+  // One notice at a time, the most useful first. None of them stops the work.
+  const openSettings = () => void Linking.openSettings()
+  const advice: { text: string; link?: string; onPress?: () => void } | null =
+    state === 'work' && !locationOff && weakGps({ since: duty.since, goodAt: lastGoodFix() }, now.time)
+      ? { text: 'The GPS signal is weak here, so your route may have a gap. It gets better outside.' }
+    : state !== 'break' && now.batteryLimited
+      ? { text: 'This phone may stop recording to save battery. In settings, tap Battery, then Unrestricted.', link: 'Open settings', onPress: openSettings }
+    : state === 'off' && hasNewVersion()
+      ? { text: 'A new version of Team Tracker is ready.', link: 'Get the new version', onPress: () => void Linking.openURL(GET_APP) }
+    : null
 
   const view = {
     off: justEnded
@@ -116,6 +129,17 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
           {(problem === 'permission' || problem === 'precise') && (
             <Pressable style={styles.link} accessibilityRole="button" onPress={() => void Linking.openSettings()}>
               <Text style={[styles.text, { color: color.green, fontWeight: '600' }]}>Open settings</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+
+      {!locationOff && !problem && advice && (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <Text style={styles.text}>{advice.text}</Text>
+          {advice.link && (
+            <Pressable style={styles.link} accessibilityRole="button" onPress={advice.onPress}>
+              <Text style={[styles.text, { color: color.green, fontWeight: '600' }]}>{advice.link}</Text>
             </Pressable>
           )}
         </View>

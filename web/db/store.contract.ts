@@ -7,7 +7,7 @@ import type { Store } from '../core/store.ts'
 const T0 = 1_766_200_000_000
 const hash = () => randomUUID().replaceAll('-', '').padEnd(64, '0')
 const point = (shiftId: string, recordedAt: number, lat = 24.86) =>
-  ({ id: randomUUID(), shiftId, lat, lng: 67.01, accuracy: 10, speed: null, recordedAt })
+  ({ id: randomUUID(), shiftId, lat, lng: 67.01, accuracy: 10, speed: null, recordedAt, sense: null })
 
 export function storeContract(label: string, store: Store) {
   const teamCode = () => randomUUID().slice(0, 8)
@@ -216,6 +216,27 @@ export function storeContract(label: string, store: Store) {
     await store.save(r.id, [s], [{ ...point(s.id, T0), speed: 5.5, accuracy: 2.5 }, { ...point(s.id, T0 + 1000), speed: null, accuracy: null }])
     for (const found of [await store.points(r.id, T0, T0 + 5000), (await store.day(r.team.id, r.id, T0, T0 + 5000))!.points])
       assert.deepEqual(found.map((p) => [p.speed, p.accuracy]), [[5.5, 2.5], [null, null]])
+  })
+
+  test(`${label}: what the phone sensed comes back as it was sent, or null`, async () => {
+    const r = await rider()
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
+    const full = { cadence: 1.75, shake: 2.5, charging: false, satellites: 14, clockAheadS: -7200 }
+    const part = { cadence: 0, shake: null, charging: true, satellites: null, clockAheadS: null }
+    await store.save(r.id, [s], [full, part, null].map((sense, i) => ({ ...point(s.id, T0 + i), sense })))
+    for (const found of [await store.points(r.id, T0, T0 + 5), (await store.day(r.team.id, r.id, T0, T0 + 5))!.points])
+      assert.deepEqual(found.map((p) => p.sense), [full, part, null])
+  })
+
+  test(`${label}: a team has no base until its owner chooses one, and can lose it again`, async () => {
+    const [a, b] = [await owner(), await owner()]
+    const base = async (o: typeof a) => (await store.ownerTeam(o.id, null))?.base
+    assert.equal(await base(a), null)
+    await store.setBase(a.team.id, { lat: 24.8612345, lng: -67.0112345 })
+    assert.deepEqual(await base(a), { lat: 24.8612345, lng: -67.0112345 })
+    assert.equal(await base(b), null)
+    await store.setBase(a.team.id, null)
+    assert.equal(await base(a), null)
   })
 
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {

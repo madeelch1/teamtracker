@@ -7,5 +7,5 @@ export function timeOnDuty(ms: number): string {
 
 export function hourMinute(time: number): string {
   const d = new Date(time)
-  return `${two(d.getHours())}:${two(d.getMinutes())}`
+  return `${d.getHours() % 12 || 12}:${two(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`
 }

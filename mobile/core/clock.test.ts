@@ -9,5 +9,6 @@ test('time on duty', () => {
 })
 
 test('time of day, in the phone\'s own zone', () => {
-  assert.equal(hourMinute(new Date(2026, 11, 20, 8, 5).getTime()), '08:05')
+  const at = (h: number, m: number) => hourMinute(new Date(2026, 11, 20, h, m).getTime())
+  assert.deepEqual([at(8, 5), at(0, 0), at(12, 30), at(23, 59)], ['8:05 AM', '12:00 AM', '12:30 PM', '11:59 PM'])
 })

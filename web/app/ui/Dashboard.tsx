@@ -40,9 +40,10 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   const date = chosenDate ?? maxDate
   const key = rider && date ? `${rider.id}/journey?date=${date}&${common}` : ''
 
-  useRefresh(useCallback(async (signal) => {
+  const loadDay = useCallback(async (signal?: AbortSignal) => {
     if (key) setLoaded({ key, day: await load(`/api/riders/${key}`, signal) })
-  }, [key]), onResult)
+  }, [key])
+  useRefresh(loadDay, onResult)
   const day = loaded?.key === key ? loaded.day : null
   const [part, setPart] = useState<number | null>(null)
   useEffect(() => setPart(null), [rider?.id, date])
@@ -69,7 +70,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} />
+            onDate={setChosenDate} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})} />
         )}
       </main>
     </div>

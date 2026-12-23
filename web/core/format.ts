@@ -23,7 +23,7 @@ export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 
 export const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`
 export const miles = (m: number) => `${(m / 1609.344).toFixed(1)} miles`
 export const clock = (t: number, timeZone?: string) =>
-  new Date(t).toLocaleTimeString('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' })
+  new Date(t).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).replace(/\s/, ' ')
 /** YYYY-MM-DD */
 export const today = (t: number, timeZone?: string) => new Date(t).toLocaleDateString('en-CA', { timeZone })
 
@@ -45,4 +45,11 @@ export function statusNote(
   const age = Math.max(0, now - r.lastSeenAt)
   if (r.status === 'on_duty') return `Updated ${count(Math.round(age / 1000), 'second')} ago`
   return today(r.lastSeenAt, timeZone) === today(now, timeZone) ? `Last seen ${when(r.lastSeenAt)}, ${duration(age)} ago` : `Last seen ${when(r.lastSeenAt)}`
+}
+
+/** What is known about a stop. Walking is a guess from the GPS, so it says possible. */
+export function stopWords(s: { start: number; end: number; onFoot?: boolean; atBase?: boolean }): string {
+  const long = duration(s.end - s.start)
+  if (s.atBase) return `At the base ${long}`
+  return s.onFoot ? `On foot ${long} (possible)` : `Here ${long}`
 }

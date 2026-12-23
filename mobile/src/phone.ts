@@ -3,9 +3,11 @@ import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
+import { isOlder } from '../core/sense.ts'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
 import { syncEveryMs } from '../core/syncTiming.ts'
+import { clock } from './native.ts'
 
 const SERVER: string = Constants.expoConfig?.extra?.serverUrl
 export const VERSION = Constants.expoConfig?.version ?? ''
@@ -68,9 +70,15 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
 const sync = createSync(store, async (batch): Promise<Reply> => {
   const me = await getMember()
   if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
-  const r = await post('/api/sync', batch, me.token)
+  const r = await post('/api/sync', { ...batch, clock: clock() }, me.token)
+  if (r.status === 200) newVersion = isOlder(VERSION, r.body.latestApp)
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
 })
+
+let newVersion = false
+/** True once the server says there is a newer app. */
+export const hasNewVersion = () => newVersion
+export const GET_APP = `${SERVER}/get-app`
 
 let lastResult: SyncResult = 'synced'
 let lastTry = 0

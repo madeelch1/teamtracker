@@ -1,6 +1,6 @@
 // Checks what a phone sends before it reaches the database.
 
-import type { Kind } from './journey.ts'
+import type { Kind, Sense } from './journey.ts'
 
 export const MAX_POINTS = 500
 const MAX_SHIFTS = 100
@@ -9,6 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export type SyncPoint = {
   id: string; shiftId: string; lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number
+  sense: Sense | null
 }
 export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
 /**
@@ -19,6 +20,23 @@ type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
+/** The phone's counter since it was switched on, which nobody can set. boot changes with every restart. */
+type Counter = { awakeMs?: unknown; boot?: unknown } | null | undefined
+
+/** clock: the counter at the time of sending. With it, the real time of each position is known. */
+function parseSense(raw: any, recordedAt: number, clock: Counter, now: number): Sense | null {
+  if (!raw || typeof raw !== 'object') return null
+  const upTo = (v: unknown, max: number) => (between(v, 0, max) ? v : null)
+  const waited = clock && between(clock.awakeMs, 0, 1e13) && between(raw.awakeMs, 0, 1e13) && Number.isInteger(raw.boot) && raw.boot === clock.boot
+    ? clock.awakeMs - raw.awakeMs : -1
+  const sense: Sense = {
+    cadence: upTo(raw.cadence, 10), shake: upTo(raw.shake, 200),
+    charging: typeof raw.charging === 'boolean' ? raw.charging : null,
+    satellites: Number.isInteger(raw.satellites) ? upTo(raw.satellites, 200) : null,
+    clockAheadS: waited < 0 ? null : Math.round((recordedAt - (now - waited)) / 1000),
+  }
+  return Object.values(sense).some((v) => v !== null) ? sense : null
+}
 const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
 
 /**
@@ -26,7 +44,7 @@ const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
  * must carry the same times, because the database keeps a point once per id and time.
  */
 export function parseSync(body: unknown, now: number): SyncBatch | null {
-  const { points, shifts } = (body ?? {}) as { points?: unknown; shifts?: unknown }
+  const { points, shifts, clock } = (body ?? {}) as { points?: unknown; shifts?: unknown; clock?: Counter }
   if (!Array.isArray(points) || !Array.isArray(shifts)) return null
   if (points.length > MAX_POINTS || shifts.length > MAX_SHIFTS) return null
 
@@ -50,6 +68,7 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
       batch.points.push({
         id: p.id, shiftId: p.shiftId, lat: p.lat, lng: p.lng,
         accuracy: positiveOrNull(p.accuracy), speed: positiveOrNull(p.speed), recordedAt: p.recordedAt,
+        sense: parseSense(p.sense, p.recordedAt, clock, now),
       })
     else batch.rejectedIds.push(p.id)
   }

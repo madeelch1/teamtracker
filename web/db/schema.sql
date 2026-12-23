@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS teams (
   code VARCHAR(12) NOT NULL COMMENT 'Team code riders type when joining',
   is_public TINYINT NOT NULL DEFAULT 0 COMMENT '1 when the owner shows the team on the public /demo',
   owner_id CHAR(36) NULL COMMENT 'Who owns the team. An owner can have several.',
+  base_lat DOUBLE NULL COMMENT 'Where riders work from, if the owner chose a place. Only the owner sees it.',
+  base_lng DOUBLE NULL COMMENT 'As above: longitude',
   claim_email VARCHAR(255) NULL COMMENT 'Google address that gets this team when it first signs in. Then emptied.',
   UNIQUE KEY teams_code (code),
   KEY teams_owner (owner_id)
@@ -61,6 +63,11 @@ CREATE TABLE IF NOT EXISTS points (
   lng DOUBLE NOT NULL COMMENT 'Longitude',
   accuracy FLOAT NULL COMMENT 'GPS accuracy in metres',
   speed FLOAT NULL COMMENT 'Speed in metres per second',
+  cadence FLOAT NULL COMMENT 'Steps a second felt by the movement sensor, 0 for none. From app 1.2.1.',
+  shake FLOAT NULL COMMENT 'How strongly the phone shook, in m/s2. From app 1.2.1.',
+  charging TINYINT NULL COMMENT '1 while the phone was charging. From app 1.2.1.',
+  satellites SMALLINT NULL COMMENT 'Satellites used for the position. From app 1.2.1.',
+  clock_ahead_s INT NULL COMMENT 'Seconds the phone clock was ahead of the real time, below 0 when behind. From app 1.2.1.',
   PRIMARY KEY (rider_id, recorded_at, id),
   CONSTRAINT points_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
 ) COMMENT='GPS points, about four a minute while moving';

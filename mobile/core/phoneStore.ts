@@ -62,8 +62,11 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       await sql.run('CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT)')
       await sql.run('CREATE TABLE IF NOT EXISTS points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL)')
       await sql.run('CREATE INDEX IF NOT EXISTS points_time ON points (recorded_at)')
+      const columnsOf = async (table: string) => new Set((await sql.all(`PRAGMA table_info(${table})`)).map((c) => c.name))
+      // Added in 1.2.1
+      if (!(await columnsOf('points')).has('sense')) await sql.run('ALTER TABLE points ADD COLUMN sense TEXT')
       // Added in version 2
-      const columns = new Set((await sql.all('PRAGMA table_info(shifts)')).map((c) => c.name))
+      const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
     },
@@ -114,8 +117,8 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       const trail: Trail | null = saved?.fix ? saved : null // version 1 kept only the fix
       if (!shouldRecord(trail?.fix ?? saved, fix)) return false
       await sql.run(
-        'INSERT INTO points (id, shift_id, lat, lng, accuracy, speed, recorded_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [newId(), String(shift.id), fix.lat, fix.lng, fix.accuracy, fix.speed, fix.recordedAt],
+        'INSERT INTO points (id, shift_id, lat, lng, accuracy, speed, recorded_at, sense) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [newId(), String(shift.id), fix.lat, fix.lng, fix.accuracy, fix.speed, fix.recordedAt, fix.sense ? JSON.stringify(fix.sense) : null],
       )
       const next = follow(trail, fix)
       await sql.run('UPDATE shifts SET last_fix = ?, distance_m = distance_m + ?, stops = stops + ? WHERE id = ?', [
@@ -155,6 +158,7 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
         points: points.map((p) => ({
           id: String(p.id), shiftId: String(p.shift_id), lat: Number(p.lat), lng: Number(p.lng),
           accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),
+          sense: p.sense ? JSON.parse(String(p.sense)) : null,
         })),
       }
     },

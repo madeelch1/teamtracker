@@ -1,7 +1,9 @@
 'use client'
 import { useState } from 'react'
 import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
+import type { Slow } from '../../core/journey.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
+import { Base } from './Base.tsx'
 import { call, copy } from './client.ts'
 import { RideList } from './RideList.tsx'
 import { StatusTag } from './StatusTag.tsx'
@@ -9,15 +11,21 @@ import type { Day, Rider } from './types.ts'
 
 const WORDS = { start: 'Start duty', resume: 'Resumed', end: 'End duty', latest: 'Latest update' }
 
-function Row({ entry }: { entry: Entry }) {
+function Row({ entry, slow }: { entry: Entry; slow: Slow[] }) {
   if (!('segment' in entry))
     return <li className={entry.kind}><time>{clock(entry.at)}</time><b>{WORDS[entry.kind]}</b></li>
-  const { type, start, end, distanceM, stopNumber } = entry.segment
+  const { type, start, end, distanceM, stopNumber, atBase, onFoot } = entry.segment
   const long = duration(end - start)
   if (type === 'stop')
-    return <li className="stop"><time>{clock(start)}</time><b>Stop {stopNumber}</b><span>{long}</span><em>Until {clock(end)}</em></li>
+    return <li className="stop"><time>{clock(start)}</time><b>Stop {stopNumber}</b><span>{long}</span><em>{atBase ? 'At the base, until' : onFoot ? 'On foot (possible), until' : 'Until'} {clock(end)}</em></li>
   if (type === 'break') return <li className="break"><time>{clock(start)}</time><b>Break</b><span>{long}</span></li>
-  return <li className={type}><time /><em>{type === 'trip' ? kilometres(distanceM) : 'No data'}</em><span>{long}</span></li>
+  const crawl = slow.filter((s) => s.start >= start && s.end <= end).reduce((ms, s) => ms + s.end - s.start, 0)
+  return (
+    <li className={type}>
+      <time /><em>{type === 'trip' ? kilometres(distanceM) : 'No data'}</em><span>{long}</span>
+      {crawl > 0 && <small>Slow for {duration(crawl)} (possible traffic)</small>}
+    </li>
+  )
 }
 
 /** A link anyone can open for 4 hours, without signing in. */
@@ -67,9 +75,10 @@ type Props = {
   onPart: (index: number | null) => void
   teamId: number
   onShared: () => void
+  onBase: () => void
 }
 
-export function JourneyPanel({ rider, day, date, maxDate, now, onDate, part, onPart, teamId, onShared }: Props) {
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, part, onPart, teamId, onShared, onBase }: Props) {
   const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
@@ -92,9 +101,10 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, part, onP
             <div><dt>{count(stops, 'stop')}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
-          <RideList rides={day.journey.rides} part={part} onPart={onPart} />
+          <Base day={day} teamId={teamId} onChange={onBase} />
+          <RideList journey={day.journey} part={part} onPart={onPart} />
           <ol className="timeline">
-            {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} />)}
+            {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} slow={day.journey.slow} />)}
           </ol>
           <p className="note">Times are in your time zone.</p>
         </>
