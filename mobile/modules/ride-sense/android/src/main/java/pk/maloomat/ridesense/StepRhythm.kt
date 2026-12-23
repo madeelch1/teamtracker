@@ -55,7 +55,8 @@ class StepRhythm {
     val longest = kotlin.math.ceil(1000 / (MIN_CADENCE * readingMs)).toInt().coerceAtMost(wave.size / 2)
     val peaks = (2..longest).filter { alike(it) >= alike(it - 1) && alike(it) >= alike(it + 1) }
     val (faster, inRange) = peaks.partition { it < shortest }
-    val top = inRange.maxOfOrNull { alike(it) } ?: return Rhythm(0.0, shake)
+    val top = inRange.maxOfOrNull { alike(it) } ?: 0.0
+    if (top < ALIKE) return Rhythm(0.0, shake) // nothing repeats, as on a rough road
     val best = inRange.first { alike(it) >= SAME_PEAK * top } // one step, not two
     // The rhythm must go on: two steps later it still looks alike.
     if (alike(best) < ALIKE || alike(minOf(2 * best, wave.size / 2)) < ALIKE_LATER) return Rhythm(0.0, shake)
