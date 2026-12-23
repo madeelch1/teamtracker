@@ -93,6 +93,7 @@ Vercel and GitHub build minutes are limited, so:
 
 - All tests must pass on your computer before any build.
 - Every push that changes code runs [Checks](../.github/workflows/checks.yml) on GitHub: all tests, types, the website build, the SQL on a real TiDB, and a search for emails and keys. Merge to `main` only when they pass.
+- A deploy is finished when Vercel's status says "Deployment has completed". "Canceled by Ignored Build Step" is also reported as a success, but nothing was deployed.
 - Before merging, use the review agents in [.claude/agents](../.claude/agents).
 - The APK workflow runs only when someone starts it by hand, never on a push.
 - Vercel deploys only from `main`, and only when files in `web/` change.

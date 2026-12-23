@@ -16,4 +16,6 @@ Check, and show the result of each:
 6. Build budget in `docs/SETUP.md`: one deploy or build, with a reason.
 7. Live data: does the release need old rows corrected or stored totals cleared, and is that written down with a way to check it?
 
+8. The plan for after the merge: wait until Vercel's status for the commit says "Deployment has completed". A branch push of the same commit first reports success as "Canceled by Ignored Build Step", which is not a deploy. Then check on the live site that the new behaviour is there, and only then touch live data.
+
 End with READY or NOT READY and the reasons. After the release, name the live check that would show this change works on real data.
