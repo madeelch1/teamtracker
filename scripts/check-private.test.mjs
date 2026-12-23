@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { problems } from './check-private.mjs'
 
-const team = new Set(['lead@team.pk'])
 // Built from parts, so this file does not trip the check itself.
 const at = (name, host) => `${name}@${host}`
+const team = new Set([at('lead', 'team.pk')])
 
 test('team and example addresses are fine', () =>
   assert.deepEqual(problems(`${at('lead', 'team.pk')} ${at('Lead', 'Team.pk')} ${at('you', 'example.com')}`, team), []))
