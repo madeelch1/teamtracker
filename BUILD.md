@@ -130,8 +130,9 @@ Commit and push your changes. Then:
 1. In your fork on GitHub, open **Actions** and allow workflows if it asks.
 2. Choose **Build APK**, then **Run workflow**.
 3. Enter **your own website address**. The app sends its data there, so the default address is wrong for your copy.
-4. Enter a reason and start it. A build takes about 7 minutes.
-5. The APK appears under **Releases**, and on the `/get-app` page of your site within about 5 minutes.
+4. Tick **Make it the main download**. Without it, the build is a test build with its own link, and `/get-app` does not show it.
+5. Enter a reason and start it. A build takes about 7 minutes.
+6. The APK appears under **Releases**, and on the `/get-app` page of your site within about 5 minutes.
 
 The APK is signed with a template key that everyone using Expo shares. That is fine for a test or hackathon. Use your own key before a real release.
 

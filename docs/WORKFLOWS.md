@@ -27,7 +27,7 @@ Team name and code are always at the top, and the version number at the bottom.
 | `/summary` | Signed-in owner | Hours, distance, stops, breaks and estimated fuel cost of the team and each rider: today, this week or this month. **Download CSV** |
 | `/demo` | Anyone | **All rides** of every team that chose to be public, and their riders live. View only. |
 | `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
-| `/get-app` | Anyone | Newest APK and install steps. Linked from the sign-in page and the top bar. |
+| `/get-app` | Anyone | The main APK, not test builds, and install steps. Linked from the sign-in page and the top bar. |
 | `/privacy` | Anyone | What is kept and who sees it |
 
 The team picker at the top left changes team or makes a new one, up to 10. Each team has its own code, riders and summary. The last one opened is remembered.

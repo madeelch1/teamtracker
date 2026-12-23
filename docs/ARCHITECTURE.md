@@ -77,7 +77,7 @@ Built by GitHub Actions only. Nothing is installed on anyone's computer, and no 
 
 1. Someone starts the **Build APK** workflow by hand.
 2. GitHub's Linux machine runs `npx expo prebuild --platform android`, then `gradlew assembleRelease`.
-3. The workflow uploads the APK to GitHub Releases, which `/get-app` links to.
+3. The workflow uploads the APK to GitHub Releases. `/get-app` links to the main download, not to test builds.
 
 - Expo SDK 58 defaults to Android 7 or newer.
 - Expo's template signs with a shared debug key. That is fine for a hackathon, not for production.
