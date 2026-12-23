@@ -1,0 +1,25 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { problems } from './check-private.mjs'
+
+const team = new Set(['lead@team.pk'])
+// Built from parts, so this file does not trip the check itself.
+const at = (name, host) => `${name}@${host}`
+
+test('team and example addresses are fine', () =>
+  assert.deepEqual(problems(`${at('lead', 'team.pk')} ${at('Lead', 'Team.pk')} ${at('you', 'example.com')}`, team), []))
+test('any other address is reported, without repeating it', () => {
+  const found = problems(`${at('rider', 'gmail.com')} and ${at('owner', 'mail.co.uk')}`, team)
+  assert.deepEqual(found, ['2 email addresses outside the team'])
+})
+test('keys and database passwords are reported', () => {
+  assert.equal(problems(['-----BEGIN', 'PRIVATE KEY-----'].join(' '), team).length, 1)
+  assert.equal(problems('ghp' + '_' + 'a'.repeat(36), team).length, 1)
+  assert.ok(problems('mysql' + '://user:secret123' + '@db.host.com/x', team).includes('a database address with a password'))
+})
+test('a local test database is fine', () => assert.deepEqual(problems('mysql://root@127.0.0.1:4000/', team), []))
+test('code with an @ in it is not an address', () => assert.deepEqual(problems('@types/node @vercel/analytics actions/checkout@v4', team), []))
+test('a placeholder in a guide is not a password', () => {
+  for (const p of ['PASSWORD', '<password>', '$password', '${password}'])
+    assert.deepEqual(problems('mysql' + `://USER:${p}@HOST:4000/x`, team), [], p)
+})

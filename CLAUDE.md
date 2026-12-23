@@ -26,6 +26,10 @@ These rules apply to every agent and person working in this repo.
 
 ## Building
 - Test-driven development: write a failing test, run it and see it fail, then write the code to pass it.
+- A store or service used in a test must behave like the real one. Rules both must follow go in `web/db/store.contract.ts`.
+- Never change a time or place the phone recorded when saving it. Clean the data when showing it, so the original stays.
+- Work on a branch. Before merging to `main`, wait for the Checks workflow on GitHub, and use the agents in `.claude/agents`:
+  `data-reviewer` for changes to recording, sending or storing, `test-reviewer` for the tests, `release-checker` last.
 - Never start an APK build or a Vercel deploy to look for errors. Follow the build budget in `docs/SETUP.md`.
 - The APK is built by GitHub Actions only. On Adeel's PC, install no programs and keep libraries and caches inside the project folder.
 - When you add or remove an outside service, API or URL, update `docs/EXTERNAL_SERVICES.md` in the same commit.

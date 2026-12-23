@@ -1,0 +1,46 @@
+# Runs on every push that changes code. Builds no APK and deploys nothing.
+name: Checks
+on:
+  push:
+    paths: ['web/**', 'mobile/**', 'scripts/**', '.github/workflows/checks.yml', '**.md']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: No emails or keys in the repo
+        run: node --test scripts/check-private.test.mjs && node scripts/check-private.mjs
+      - name: Website tests, types and build
+        working-directory: web
+        run: npm ci && npm test && npm run typecheck && npm run build
+      - name: Phone tests and types
+        working-directory: mobile
+        run: npm ci && npm test && npm run typecheck
+  database:
+    # The same rules as the in-memory store, on a real TiDB, so a test cannot pass on a stand-in alone.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web
+      - name: Start TiDB
+        run: |
+          docker run -d --name tidb -p 4000:4000 pingcap/tidb:v8.5.3
+          for i in $(seq 60); do mysql -h127.0.0.1 -P4000 -uroot -e 'SELECT 1' >/dev/null 2>&1 && exit 0; sleep 1; done
+          docker logs tidb | tail -50; exit 1
+      - name: Test the SQL on TiDB
+        working-directory: web
+        env: { TEST_DATABASE_URL: 'mysql://root@127.0.0.1:4000/' }
+        run: node --test db/sqlStore.dbtest.ts
