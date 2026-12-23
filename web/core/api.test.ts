@@ -568,3 +568,21 @@ test('the spreadsheet says the same as the summary', async () => {
   assert.ok(km[2] > 15 && Math.abs(km[0] + km[1] - km[2]) < 0.11, `${km}`)
   assert.ok(Math.abs(fuel[2] - (s.totals.distanceM / 1000 / 30) * 300) < 0.01, `${fuel}`)
 })
+
+// 23 December 2026: uploads that took 48 to 72 seconds were saved again under later times
+test('an upload that arrives late, and its retry, save each point once with its own time', async () => {
+  const { id, token } = await joined('Falcon')
+  const shiftId = uuid(1)
+  const points = [0, 5, 10].map((s, i) => ({
+    id: uuid(10 + i), shiftId, lat: 24.86 + i * 0.0005, lng: 67.01, accuracy: 5, speed: 10, recordedAt: T0 + s * 1000,
+  }))
+  const batch = { shifts: [{ id: shiftId, kind: 'work', startedAt: T0, endedAt: T0 + 10_000 }], points, sentAt: T0 + 11_000 }
+  for (const delay of [1, 53, 72, 600]) {
+    now = T0 + 11_000 + delay * 1000
+    assert.equal((await api.sync(token, batch)).status, 200)
+  }
+  const day = (await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body
+  assert.deepEqual(day.shifts.map((s: { startedAt: number; endedAt: number }) => [s.startedAt, s.endedAt]), [[T0, T0 + 10_000]])
+  assert.equal(day.journey.path.flat().length, 3)
+  assert.equal((await api.riders(owner)).body.riders.find((r: { id: string }) => r.id === id).lastSeenAt, T0 + 10_000)
+})

@@ -184,6 +184,17 @@ export function storeContract(label: string, store: Store) {
     assert.equal(now.joined, true)
   })
 
+  // The id alone does not stop a second copy, so nothing before the store may change a point's time.
+  test(`${label}: the same point under another time counts as another point`, async () => {
+    const r = await rider()
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
+    const p = point(s.id, T0)
+    await store.save(r.id, [s], [p])
+    await store.save(r.id, [s], [{ ...p, recordedAt: T0 + 53_000 }])
+    const day = await store.day(r.team.id, r.id, T0 - 1, T0 + 100_000)
+    assert.deepEqual(day?.points.map((x) => x.recordedAt), [T0, T0 + 53_000])
+  })
+
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {
     const a = await rider()
     const b = await rider()

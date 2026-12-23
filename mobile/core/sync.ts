@@ -5,8 +5,7 @@ import type { Fix } from './recorder.ts'
 type SavedPoint = Fix & { id: string; shiftId: string }
 export type Kind = 'work' | 'break'
 export type SavedShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
-/** sentAt: the phone's own time when sending, so the server can correct a wrong clock. */
-export type Batch = { points: SavedPoint[]; shifts: SavedShift[]; sentAt?: number }
+export type Batch = { points: SavedPoint[]; shifts: SavedShift[] }
 export type Reply = { status: number; savedIds: string[]; rejectedIds: string[] }
 export type SyncResult = 'synced' | 'waiting' | 'join_again'
 
@@ -16,7 +15,7 @@ export interface Outbox {
   markDone(ids: string[]): Promise<void>
 }
 
-export function createSync(outbox: Outbox, send: (batch: Batch) => Promise<Reply>, batchSize = 200, clock = Date.now) {
+export function createSync(outbox: Outbox, send: (batch: Batch) => Promise<Reply>, batchSize = 200) {
   let running: Promise<SyncResult> | null = null
 
   async function run(): Promise<SyncResult> {
@@ -25,7 +24,7 @@ export function createSync(outbox: Outbox, send: (batch: Batch) => Promise<Reply
       if (batch.points.length + batch.shifts.length === 0) return 'synced'
       let reply: Reply
       try {
-        reply = await send({ ...batch, sentAt: clock() })
+        reply = await send(batch)
       } catch {
         return 'waiting' // no internet
       }

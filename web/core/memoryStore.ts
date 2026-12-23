@@ -12,7 +12,9 @@ export function memoryStore(demo: Team): Store {
   let riders: Rider[] = []
   let shares: Share[] = []
   const shifts = new Map<string, SyncShift & { riderId: string }>()
+  // Keyed like the real table: the same id under another time is another point.
   const points = new Map<string, SyncPoint & { riderId: string }>()
+  const pointKey = (riderId: string, p: SyncPoint) => `${riderId} ${p.recordedAt} ${p.id}`
   const failed: { who: string; at: number }[] = []
 
   const find = (teamId: number, id: string) => riders.find((r) => r.id === id && r.teamId === teamId)
@@ -78,7 +80,7 @@ export function memoryStore(demo: Team): Store {
       riders = riders.filter((r) => r.id !== id)
       shares = shares.filter((s) => s.riderId !== id)
       for (const s of shiftsOf(id)) shifts.delete(s.id)
-      for (const p of pointsOf(id)) points.delete(p.id)
+      for (const p of pointsOf(id)) points.delete(pointKey(id, p))
     },
     day: async (teamId, id, start, end) => {
       const r = find(teamId, id)
@@ -108,7 +110,8 @@ export function memoryStore(demo: Team): Store {
         else if (old.riderId === riderId) old.endedAt = s.endedAt ?? old.endedAt
       }
       for (const p of newPoints) {
-        if (!points.has(p.id)) points.set(p.id, { ...p, riderId })
+        const k = pointKey(riderId, p)
+        if (!points.has(k)) points.set(k, { ...p, riderId })
         stats.delete(p.shiftId)
       }
     },
