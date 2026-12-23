@@ -124,3 +124,25 @@ test('no estimate without a counter that fits', () => {
   const odd = parseSync({ shifts: [], points: [point(1, { sense: { ...sense, awakeMs: 1e14, boot: 3e9 } })] }, NOW)?.points[0].sense
   assert.deepEqual([odd?.awakeMs, odd?.boot, odd?.cadence], [null, null, 1.8])
 })
+
+test('sensor values are kept up to their limits, zero and false included', () => {
+  const kept = (extra: object) => parseSync({ shifts: [], points: [point(1, { sense: extra })] }, NOW)!.points[0].sense
+  for (const [key, max] of [['cadence', 10], ['shake', 200], ['satellites', 200]] as const) {
+    assert.equal(kept({ [key]: max })?.[key], max)
+    assert.equal(kept({ [key]: 0 })?.[key], 0)
+    assert.equal(kept({ [key]: max + 1 }), null)
+  }
+  assert.equal(kept({ charging: false })?.charging, false)
+})
+
+test('a phone that cannot count its restarts gets no estimate', () => {
+  const r = parseSync({ shifts: [], points: [point(1, { sense: { ...sense, boot: null } })], clock: { awakeMs: 600_000, boot: null } }, NOW)
+  assert.equal(r?.points[0].sense?.bootedBy, null)
+})
+
+test('the counter is kept for 5 years, whole, and boots up to a thousand million', () => {
+  const kept = (extra: object) => parseSync({ shifts: [], points: [point(1, { sense: { ...sense, ...extra } })] }, NOW)!.points[0].sense!
+  const years = 5 * 365 * 24 * 3_600_000
+  assert.deepEqual([kept({ awakeMs: years }).awakeMs, kept({ awakeMs: years + 1 }).awakeMs, kept({ awakeMs: 1000.4 }).awakeMs], [years, null, 1000])
+  assert.deepEqual([kept({ boot: 1e9 }).boot, kept({ boot: 1e9 + 1 }).boot], [1e9, null])
+})

@@ -61,6 +61,20 @@ class StepRhythmTest {
     assertEquals(1.8, feel(push = steps(1.8, strength = 2.0))!!.cadence, 0.15)
   }
 
+  @Test fun `steps are 1,3 to 3 a second, slower swaying and faster shaking are not`() {
+    for (pace in listOf(1.35, 2.9)) assertEquals("at $pace", pace, feel(push = steps(pace))!!.cadence, 0.15)
+    for (hz in listOf(1.0, 3.3)) assertEquals("at $hz", 0.0, feel { t -> 3 * sin(2 * PI * hz * t) }!!.cadence, 0.0)
+  }
+
+  @Test fun `a tiny rhythm, such as in a parked car, is not steps`() {
+    assertEquals(0.0, feel(rough = 0.05) { t -> 0.2 * sin(2 * PI * 1.8 * t) }!!.cadence, 0.0)
+  }
+
+  @Test fun `two seconds, or seven readings a second, are too few to tell`() {
+    assertNull(feel(seconds = 2, push = steps(1.8)))
+    assertNull(feel(everyMs = 150, push = steps(1.8)))
+  }
+
   @Test fun `one bump is not walking`() {
     assertEquals(0.0, feel { t -> if (t in 6.0..6.3) 12.0 else 0.0 }!!.cadence, 0.0)
   }

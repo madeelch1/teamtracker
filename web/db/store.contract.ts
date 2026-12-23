@@ -221,7 +221,7 @@ export function storeContract(label: string, store: Store) {
   test(`${label}: what the phone sensed comes back as it was sent, or null`, async () => {
     const r = await rider()
     const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
-    const full = { cadence: 1.75, shake: 2.5, charging: false, satellites: 14, awakeMs: 5_000_000_123, boot: 7, bootedBy: T0 - 5_000_000_123 }
+    const full = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 5_000_000_123, boot: 7, bootedBy: T0 - 5_000_000_123 }
     const part = { cadence: 0, shake: null, charging: true, satellites: null, awakeMs: null, boot: null, bootedBy: null }
     await store.save(r.id, [s], [full, part, null].map((sense, i) => ({ ...point(s.id, T0 + i), sense })))
     for (const found of [await store.points(r.id, T0, T0 + 5), (await store.day(r.team.id, r.id, T0, T0 + 5))!.points])
@@ -237,6 +237,15 @@ export function storeContract(label: string, store: Store) {
     assert.equal(await base(b), null)
     await store.setBase(a.team.id, null)
     assert.equal(await base(a), null)
+  })
+
+  test(`${label}: each team of one owner has its own base, also at zero`, async () => {
+    const o = await owner()
+    const second = { id: randomInt(2, 2 ** 31 - 1), name: 'Second', code: teamCode() }
+    await store.addTeam(o.id, second)
+    await store.setBase(second.id, { lat: 0, lng: 0 })
+    assert.equal((await store.ownerTeam(o.id, o.team.id))?.base, null)
+    assert.deepEqual((await store.ownerTeam(o.id, second.id))?.base, { lat: 0, lng: 0 })
   })
 
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {

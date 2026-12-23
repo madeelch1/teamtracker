@@ -1,6 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createApi, type Api } from './api.ts'
+import { LATEST_APP } from './appVersion.ts'
 import { BETA_ENDS } from './beta.ts'
 import { memoryStore } from './memoryStore.ts'
 import { summaryToCsv } from './summaryExport.ts'
@@ -642,5 +643,11 @@ test('the base is checked, belongs to one team, and never shows on the public de
 
 test('a sync tells the phone which app version is the newest', async () => {
   const r = await joined('Falcon')
-  assert.match((await api.sync(r.token, { shifts: [], points: [] })).body.latestApp, /^\d+\.\d+\.\d+$/)
+  assert.match(LATEST_APP, /^\d+\.\d+\.\d+$/)
+  assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.latestApp, LATEST_APP)
+})
+
+test('a base can be anywhere on earth, and nowhere else', async () => {
+  for (const good of [{ lat: 90, lng: 180 }, { lat: -90, lng: -180 }, { lat: 0, lng: 0 }]) assert.deepEqual((await api.setBase(owner, good)).body, { base: good })
+  for (const bad of [{ lat: -90.1, lng: 0 }, { lat: 0, lng: -180.1 }]) assert.equal((await api.setBase(owner, bad)).status, 400)
 })

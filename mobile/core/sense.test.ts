@@ -33,10 +33,17 @@ test('a newer version is noticed, an equal, older or odd one is not', () => {
 
 test('weak GPS is said after 2 minutes on duty without a good position, not at once', () => {
   const MIN = 60_000
-  assert.equal(weakGps({ since: T, goodAt: null }, T + 1.9 * MIN), false)
+  assert.equal(weakGps({ since: T, goodAt: null }, T + 2 * MIN - 1), false)
   assert.equal(weakGps({ since: T, goodAt: null }, T + 2 * MIN), true)
   assert.equal(weakGps({ since: T, goodAt: T + 5 * MIN }, T + 6 * MIN), false)
   assert.equal(weakGps({ since: T, goodAt: T + 5 * MIN }, T + 7 * MIN), true)
   assert.equal(weakGps({ since: T + 10 * MIN, goodAt: T }, T + 11 * MIN), false, 'just back from a break')
   assert.equal(weakGps({ since: null, goodAt: null }, T), false)
 })
+
+test('what the phone feels belongs to the last 5 seconds', () => {
+  assert.equal(senseFor(reading, T - 4999, T, T)?.cadence, 1.8)
+  assert.equal(senseFor(reading, T - 5000, T, T)?.cadence, null)
+})
+
+test('half a version number is not a version', () => assert.equal(isOlder('1.2.1', '2.0'), false))

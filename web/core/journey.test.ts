@@ -589,7 +589,81 @@ test('a stop within 100 m of the base is at the base', () => {
   const points = visitEvery(5, () => 0)
   const at = theStop(points)
   const base = (metres: number) => buildJourney(points, [], { lat: at.lat! + metres * M, lng: LNG }).segments.filter((s) => s.type === 'stop').map((s) => s.atBase)
-  assert.deepEqual(base(95), [true])
-  assert.deepEqual(base(105), [undefined])
+  assert.deepEqual(base(99), [true])
+  assert.deepEqual(base(101), [undefined])
   assert.equal(theStop(points).atBase, undefined, 'no base chosen')
+})
+
+const inStop = (p: Point) => p.recordedAt >= T0 + 300_000 && p.recordedAt <= T0 + 1_020_000
+const CAR = 300 * 25 / 3.6 // metres north of the start
+/** Drives recorded every 5 s around a stop with points at [seconds into it, metres from the car], then one a minute. */
+const placed = (moves: [number, number][]) => {
+  const [end, still] = moves.at(-1)!
+  const rest = Array.from({ length: 11 }, (_, i): [number, number] => [(i + 1) * 60, still]).filter(([s]) => s > end)
+  return [...visitEvery(5, () => 0).filter((p) => p.recordedAt <= T0 + 300_000 || p.recordedAt >= T0 + 1_020_000),
+    ...[...moves, ...rest].map(([s, m]) => ({ id: `m${id++}`, lat: LAT + (CAR + m) * M, lng: LNG, accuracy: 8, recordedAt: T0 + (300 + s) * 1000 }))]
+}
+
+test('weak points that jump around inside a building are not walking', () => {
+  const points = visitEvery(5, stroll).map((p) => (inStop(p) && Math.abs((p.lat - LAT) / M - CAR) > 5 ? { ...p, accuracy: 40 } : p))
+  assert.equal(theStop(points).onFoot, undefined)
+})
+
+test('walking needs five moves of a drive to judge by', () => {
+  const all = visitEvery(5, stroll)
+  const first = all.findIndex((p) => p.recordedAt >= T0 + 300_000)
+  const lead = (n: number) => theStop(all.filter((p, i) => i >= first - n && p.recordedAt <= T0 + 1_020_000)).onFoot
+  assert.deepEqual([lead(0), lead(4), lead(5)], [undefined, undefined, true])
+})
+
+test('a phone that records every 10 s says enough about walking, every 15 s does not', () => {
+  assert.equal(theStop(visitEvery(10, stroll)).onFoot, true)
+  assert.equal(theStop(visitEvery(15, stroll)).onFoot, undefined)
+})
+
+test('walking is 1.5 to 8 km/h, for 60 m, in moves of up to 30 s', () => {
+  const pace = (kmh: number) => (s: number) => { const d = s * kmh / 3.6; return d < 80 ? d : d < 160 ? 160 - d : 0 }
+  assert.equal(theStop(visitEvery(5, pace(7))).onFoot, true)
+  assert.equal(theStop(visitEvery(5, pace(8.5))).onFoot, undefined)
+  const drift = (m: number): [number, number][] => [[10, 10], ...[1, 2, 3, 4, 3, 2, 1, 0].map((k, i): [number, number] => [40 + i * 30, 10 + k * m])]
+  assert.equal(theStop(placed(drift(11))).onFoot, undefined, '1.3 km/h')
+  assert.equal(theStop(placed(drift(14))).onFoot, true, '1.7 km/h')
+  const out = (m: number): [number, number][] => [[10, 10], [20, 20], [30, m], [40, 20], [50, 10], [60, 0]]
+  assert.equal(theStop(placed(out(29))).onFoot, undefined, '58 m')
+  assert.equal(theStop(placed(out(31))).onFoot, true, '62 m')
+  assert.equal(theStop(placed([[10, 10], [70, 40], [130, 10], [190, 40], [250, 0]])).onFoot, undefined, 'a minute between points')
+})
+
+test('two positions handed over 1 s apart do not make an old recording frequent', () => {
+  const update = T0 + 1_020_000
+  const old = visitEvery(18, stroll).filter((p) => p.recordedAt >= T0 + 300_000 && p.recordedAt < update)
+  const twin = { ...old[1], id: 'twin', recordedAt: old[1].recordedAt + 1000, lat: old[1].lat + 10 * M }
+  assert.equal(theStop([...old, twin, ...visitEvery(5, stroll).filter((p) => p.recordedAt >= update)]).onFoot, undefined)
+})
+
+test('the usual time between points decides about walking, not one odd one', () => {
+  const rough = visitEvery(18, stroll).filter((p) => !inStop(p) || p.recordedAt === T0 + 300_000)
+  const odd = { ...rough[3], id: 'odd', recordedAt: rough[3].recordedAt + 5000, lat: rough[3].lat + 35 * M }
+  assert.equal(theStop([...rough, odd, ...visitEvery(5, stroll).filter(inStop)]).onFoot, undefined)
+  assert.equal(theStop(visitEvery(5, stroll).filter((p) => p.recordedAt < T0 + 250_000 || p.recordedAt > T0 + 270_000)).onFoot, true)
+})
+
+test('slow is under 10 km/h, for 2 minutes and 100 m', () => {
+  const found = (kmh: number, seconds: number) => buildJourney(drive(traffic(kmh, seconds)), []).slow.length
+  assert.deepEqual([found(9, 360), found(11, 360)], [1, 0])
+  assert.deepEqual([found(5, 170), found(5, 200)], [0, 1]) // the 45 s windows shorten the marked part by about a minute
+  assert.deepEqual([found(1.5, 230), found(3, 230)], [0, 1])
+})
+
+test('two jams with normal driving between them are two slow stretches', () => {
+  const one = traffic(5, 360)
+  assert.equal(buildJourney(drive((s) => (s < 960 ? one(s) : one(960) + one(s - 960)), 2000), []).slow.length, 2)
+})
+
+test('a slow stretch of the first ride is not in the second', () => {
+  const later = drive((s) => s * 10).map((p) => ({ ...p, recordedAt: p.recordedAt + 60 * MIN }))
+  const j = buildJourney([...drive(traffic(5, 360)), ...later], [
+    { startedAt: T0, endedAt: T0 + 20 * MIN }, { kind: 'break', startedAt: T0 + 20 * MIN, endedAt: T0 + 60 * MIN }, { startedAt: T0 + 60 * MIN, endedAt: T0 + 80 * MIN },
+  ])
+  assert.deepEqual(j.rides.map((r) => r.slow.length), [1, 0])
 })
