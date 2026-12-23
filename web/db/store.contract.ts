@@ -195,6 +195,21 @@ export function storeContract(label: string, store: Store) {
     assert.deepEqual(day?.points.map((x) => x.recordedAt), [T0, T0 + 53_000])
   })
 
+  test(`${label}: points are told apart by rider, time and id, and the first copy stays`, async () => {
+    const [a, b] = [await rider(), await rider()]
+    const p = point(randomUUID(), T0, 24.86)
+    const sameTime = point(p.shiftId, T0, 24.87)
+    await store.save(a.id, [], [p, sameTime])
+    await store.save(a.id, [], [{ ...p, lat: 25 }])
+    await store.save(b.id, [], [{ ...p, lat: 24.9 }])
+    const lats = async (id: string) => (await store.points(id, T0, T0 + 1)).map((x) => x.lat).sort()
+    assert.deepEqual(await lats(a.id), [24.86, 24.87])
+    assert.deepEqual(await lats(b.id), [24.9])
+    await store.removeRider(a.team.id, a.id)
+    assert.deepEqual(await lats(a.id), [])
+    assert.deepEqual(await lats(b.id), [24.9])
+  })
+
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {
     const a = await rider()
     const b = await rider()

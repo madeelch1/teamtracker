@@ -23,3 +23,8 @@ test('a placeholder in a guide is not a password', () => {
   for (const p of ['PASSWORD', '<password>', '$password', '${password}'])
     assert.deepEqual(problems('mysql' + `://USER:${p}@HOST:4000/x`, team), [], p)
 })
+test('every kind of GitHub token and a Google key are reported', () => {
+  for (const kind of ['ghp', 'gho', 'ghs']) assert.equal(problems(kind + '_' + 'a'.repeat(36), team).length, 1, kind)
+  assert.equal(problems('AI' + 'za' + 'b'.repeat(35), team).length, 1)
+})
+test('a password for a database on this computer is fine', () => assert.deepEqual(problems('mysql' + '://root:secret123' + '@127.0.0.1:4000/', team), []))

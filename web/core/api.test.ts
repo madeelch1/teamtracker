@@ -586,3 +586,18 @@ test('an upload that arrives late, and its retry, save each point once with its 
   assert.equal(day.journey.path.flat().length, 3)
   assert.equal((await api.riders(owner)).body.riders.find((r: { id: string }) => r.id === id).lastSeenAt, T0 + 10_000)
 })
+
+test('a phone whose clock is ahead keeps what the server cannot accept yet, and nothing is lost', async () => {
+  const { id, token } = await joined('Falcon')
+  const ahead = 11 * MIN // more than the server allows
+  const shiftId = uuid(1)
+  const points = [0, 5, 10].map((s, i) => ({
+    id: uuid(10 + i), shiftId, lat: 24.86 + i * 0.0005, lng: 67.01, accuracy: 5, speed: 10, recordedAt: T0 + ahead + s * 1000,
+  }))
+  const batch = { shifts: [{ id: shiftId, kind: 'work', startedAt: T0 + ahead, endedAt: T0 + ahead + 10_000 }], points }
+  // Neither saved nor rejected: the phone deletes only what is in one of these lists.
+  assert.deepEqual((await api.sync(token, batch)).body, { savedIds: [], rejectedIds: [] })
+  now = T0 + 5 * MIN
+  assert.equal((await api.sync(token, batch)).body.savedIds.length, 4)
+  assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).body.journey.path.flat().length, 3)
+})

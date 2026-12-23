@@ -11,7 +11,10 @@ export type SyncPoint = {
   id: string; shiftId: string; lat: number; lng: number; accuracy: number | null; speed: number | null; recordedAt: number
 }
 export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
-/** The phone may delete rejected items, because they can never be saved. */
+/**
+ * The phone may delete rejected items, because they can never be saved. Items with a time still to come are in
+ * neither list: the phone's clock is ahead, so it keeps them and sends them again until the time has come.
+ */
 type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
@@ -28,11 +31,13 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
   if (points.length > MAX_POINTS || shifts.length > MAX_SHIFTS) return null
 
   const isTime = (v: unknown): v is number => between(v, 1, now + CLOCK_TOLERANCE_MS)
+  const isAhead = (v: unknown) => typeof v === 'number' && v > now + CLOCK_TOLERANCE_MS
   const batch: SyncBatch = { points: [], shifts: [], rejectedIds: [] }
 
   for (const s of shifts) {
     if (!isId(s?.id)) continue
     const endedAt = s.endedAt ?? null
+    if (isAhead(s.startedAt) || isAhead(endedAt)) continue
     const kind = s.kind ?? 'work' // the first app version sends no kind
     if ((kind === 'work' || kind === 'break') && isTime(s.startedAt) && (endedAt === null || (isTime(endedAt) && endedAt >= s.startedAt)))
       batch.shifts.push({ id: s.id, kind, startedAt: s.startedAt, endedAt })
@@ -40,6 +45,7 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
   }
   for (const p of points) {
     if (!isId(p?.id)) continue
+    if (isAhead(p.recordedAt)) continue
     if (isId(p.shiftId) && between(p.lat, -90, 90) && between(p.lng, -180, 180) && isTime(p.recordedAt))
       batch.points.push({
         id: p.id, shiftId: p.shiftId, lat: p.lat, lng: p.lng,

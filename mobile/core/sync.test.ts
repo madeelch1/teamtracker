@@ -104,3 +104,12 @@ test('points recorded while sending are not lost', async () => {
   assert.equal(await sync(), 'synced')
   assert.equal(box.left(), 0)
 })
+
+test('what the server neither saved nor rejected stays on the phone, and the sync stops asking for now', async () => {
+  const box = fakeOutbox(3)
+  let calls = 0
+  const sync = createSync(box.outbox, async (b) => (calls++, { status: 200, savedIds: b.points.map((p) => p.id).filter((id) => id === 'p0'), rejectedIds: [] }))
+  assert.equal(await sync(), 'waiting')
+  assert.equal(box.left(), 2)
+  assert.ok(calls <= 3, `asked ${calls} times`)
+})

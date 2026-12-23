@@ -216,3 +216,61 @@ test('one ride on its own has only its own line, stops and distance', () => {
   assert.deepEqual(second.rides, [j.rides[1]])
   assert.ok(second.segments.every((s) => s.start >= j.rides[1].start))
 })
+
+// Each limit, one step either side
+const steady = (kmh: number) => track(0, 10, (m) => (m * kmh * 1000) / 60)
+test('the speed limit is 120 km/h', () => {
+  near(buildJourney(steady(117), []).distanceM, 19_500, 50)
+  const over = track(0, 10, (m) => m * 500)
+  over[20] = { ...over[20], lng: LNG + east(512) } // 125 km/h from the last point
+  assert.ok(buildJourney(over, []).path.flat().every(([lng]) => lng < LNG + east(100)))
+})
+test('after 5 minutes without a good point, a far one is trusted again', () => {
+  const far = (gapS: number) => [...track(0, 2, (m) => m * 500), ...track(2, 6, (m) => 20_000 + m * 500).map((p) => ({ ...p, recordedAt: p.recordedAt + gapS * 1000 }))]
+  assert.deepEqual(buildJourney(far(300), []).path.map((line) => line.length), [9, 17])
+  // Sooner than that, the far points are refused until 5 minutes have passed.
+  near(buildJourney(far(60), []).path.flat().length, 9, 0)
+})
+test('a single point 150 m away and back is dropped, however slow that would be', () => {
+  const parked = track(0, 4, () => 0)
+  parked[8] = { ...parked[8], lng: LNG + east(150) }
+  assert.ok(buildJourney(parked, []).path.flat().every(([lng]) => lng < LNG + east(100)))
+})
+test('weak means worse than 30 m, and unknown accuracy is trusted', () => {
+  const drawn = (accuracy: number | null) => {
+    const ride = track(0, 4, (m) => m * 500)
+    ride[8] = { ...ride[8], accuracy }
+    return buildJourney(ride, []).path.flat().length
+  }
+  assert.deepEqual([drawn(30), drawn(31), drawn(null)], [17, 16, 17])
+})
+test('one good point is too few to draw, so the weak ones are used, up to 50 m', () => {
+  const ride = (accuracy: number) => track(0, 4, (m) => m * 500).map((p, i) => ({ ...p, accuracy: i === 8 ? 10 : accuracy }))
+  assert.equal(buildJourney(ride(50), []).path.flat().length, 17)
+  assert.equal(buildJourney(ride(51), []).path.flat().length, 0)
+})
+test('a ride ends at a stop of 15 minutes, not at one a little shorter', () => {
+  // The stop runs from the last point within 50 m of it to the first one beyond.
+  const day = (stopMin: number) => buildJourney([...track(0, 10, (m) => m * 500), ...track(10.25, 10 + stopMin, () => 5000), ...track(10.25 + stopMin, 20 + stopMin, (m) => 5000 + (m - 10 - stopMin) * 500)], [])
+  const stopOf = (j: ReturnType<typeof day>) => { const s = j.segments.find((x) => x.type === 'stop')!; return (s.end - s.start) / MIN }
+  assert.deepEqual([stopOf(day(15)), day(15).rides.length], [15, 2])
+  assert.deepEqual([stopOf(day(14.75)), day(14.75).rides.length], [14.75, 1])
+})
+test('a ride is at least 300 m', () => {
+  // The stops on both sides take in the first and last 50 m or so of the move.
+  const day = (metres: number) => buildJourney([...track(0, 10, (m) => m * 500), ...still(10.25, 30, 5000),
+    ...track(30.25, 35, (m) => 5000 + ((m - 30) / 5) * metres), ...still(35.25, 58, 5000 + metres), ...track(58.25, 68, (m) => 5000 + metres + (m - 58) * 500)], [])
+  const middle = (metres: number) => day(metres).segments.filter((s) => s.type === 'trip')[1].distanceM
+  near(middle(370), 296, 2)
+  near(middle(384), 307, 2)
+  assert.deepEqual([day(370).rides.length, day(384).rides.length], [2, 3])
+})
+test('a ride keeps its gap, and its riding and stopping time', () => {
+  const day = [...track(0, 5, (m) => m * 500), ...still(5.25, 12, 2500), ...track(16, 20, (m) => 2500 + (m - 12) * 500)]
+  const j = buildJourney(day, [])
+  assert.equal(j.rides[0].gaps.length, 1)
+  const only = onlyRide(j, 0)
+  assert.deepEqual([only.tripMs, only.stopMs], [j.tripMs, j.stopMs])
+  assert.ok(only.tripMs > 0 && only.stopMs > 0)
+  assert.equal(onlyRide(j, 9), j)
+})

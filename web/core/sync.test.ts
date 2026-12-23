@@ -28,7 +28,8 @@ test('bad points are rejected by id, and good ones still get through', () => {
     point(5, { recordedAt: NOW + 3_600_000 }), point(6, { shiftId: 'nope' }),
   ] }, NOW)
   assert.deepEqual(r?.points.map((p) => p.id), [uuid(1)])
-  assert.deepEqual(r?.rejectedIds, [2, 3, 4, 5, 6].map(uuid))
+  // Not 5: a time still to come is kept by the phone and sent again later.
+  assert.deepEqual(r?.rejectedIds, [2, 3, 4, 6].map(uuid))
 })
 
 test('missing accuracy and speed become null', () => {
@@ -62,9 +63,25 @@ test('breaks are accepted, and older apps that send no kind mean work', () => {
 
 test('times are kept exactly as the phone recorded them, however late the upload arrives', () => {
   const recordedAt = NOW - 3_600_000
-  for (const sentAt of [undefined, NOW, NOW - 53_000, NOW - 3_000_000, NOW + 300_000]) {
+  for (const sentAt of [undefined, NOW, NOW - 53_000, NOW - 3_000_000, NOW - 25_000_000, NOW + 300_000]) {
     const b = parseSync({ sentAt, shifts: [{ ...shift, endedAt: recordedAt }], points: [point(1, { recordedAt })] }, NOW)!
     assert.equal(b.points[0].recordedAt, recordedAt)
     assert.deepEqual([b.shifts[0].startedAt, b.shifts[0].endedAt], [shift.startedAt, recordedAt])
   }
+})
+
+test('the phone may be up to 10 minutes ahead', () => {
+  const at = (ms: number) => parseSync({ shifts: [], points: [point(1, { recordedAt: NOW + ms })] }, NOW)!
+  assert.equal(at(600_000).points.length, 1)
+  assert.deepEqual(at(600_001), { points: [], shifts: [], rejectedIds: [] })
+})
+test('a duty ending too far ahead waits on the phone, and one ending before it starts is rejected', () => {
+  const ends = (endedAt: number) => parseSync({ shifts: [{ ...shift, endedAt }], points: [] }, NOW)!
+  assert.deepEqual(ends(NOW + 600_001), { points: [], shifts: [], rejectedIds: [] })
+  assert.deepEqual(ends(shift.startedAt - 1).rejectedIds, [shift.id])
+})
+test('a batch of more than 100 duties is refused', () => {
+  const many = (n: number) => parseSync({ shifts: Array.from({ length: n }, (_, i) => ({ ...shift, id: uuid(i) })), points: [] }, NOW)
+  assert.equal(many(100)?.shifts.length, 100)
+  assert.equal(many(101), null)
 })

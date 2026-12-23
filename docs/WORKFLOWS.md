@@ -163,7 +163,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Distance | Sum of the gaps between accurate points. An estimate. |
 | Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
-| Time | Kept exactly as the phone recorded it, however late the upload arrives |
+| Time | Kept exactly as the phone recorded it, however late the upload arrives. When a phone's clock is over 10 minutes ahead, the phone keeps its points until that time has come. |
 | Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

@@ -350,3 +350,8 @@ Format:
 - **Request:** How often does the phone save a position, would saving more often help, and show in the preview what each fix does.
 - **Action:** Measured 17 to 20 seconds between saved points while moving. Added three fixes to the local preview, each to switch on in turn, and noted the results in BACKLOG.md items 6 and 7. No build or deploy.
 - **Why:** To choose the fixes before changing the app.
+
+## 2026-12-23 23:03 +0500 | Adeel
+- **Request:** Fix points that were saved twice with wrong times.
+- **Action:** On 23 December four uploads took 48 to 72 seconds to arrive. The server took the delay for a wrong phone clock and moved their times. When the phone sent the same points again, they were saved as second copies, 14 in all. The server now keeps times exactly as the phone recorded them. When a phone's clock is more than 10 minutes ahead, the phone keeps its points and sends them later, where before they were refused and lost. The in-memory store used in tests now works like the real table, which is why no test had caught this. The 14 copies are removed after the deploy. One production deploy, no APK build.
+- **Why:** A slow connection must not change a rider's recorded times. The server cannot tell a slow upload from a wrong clock.

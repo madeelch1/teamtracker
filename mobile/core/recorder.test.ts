@@ -25,5 +25,25 @@ test('a jump that would need more than 120 km/h is skipped, whatever accuracy th
   assert.equal(shouldRecord(fix(0), fix(37, 10_000, 17)), false))
 test('fast but possible riding, 100 km/h, is recorded', () =>
   assert.equal(shouldRecord(fix(0), fix(5, 139)), true))
-test('after 5 minutes without a saved position, a far one is trusted again', () =>
-  assert.equal(shouldRecord(fix(0), fix(301, 10_000)), true))
+test('after 5 minutes without a saved position, a far one is trusted again', () => {
+  assert.equal(shouldRecord(fix(0), fix(299, 20_000)), false)
+  assert.equal(shouldRecord(fix(0), fix(300, 20_000)), true)
+})
+
+// Each limit, one step either side
+test('the speed limit is 120 km/h', () => {
+  assert.equal(shouldRecord(fix(0), fix(10, 325)), true) // 117 km/h
+  assert.equal(shouldRecord(fix(0), fix(10, 342)), false) // 123 km/h
+})
+test('a fake position is skipped even as the first one', () =>
+  assert.equal(shouldRecord(null, { ...fix(0), mocked: true }), false))
+test('positions up to 100 m off are kept, and an unknown accuracy too', () => {
+  assert.equal(shouldRecord(null, fix(0, 0, 100)), true)
+  assert.equal(shouldRecord(null, fix(0, 0, 101)), false)
+  assert.equal(shouldRecord(null, fix(0, 0, null)), true)
+})
+test('a move counts from 10 m, and standing still from 60 seconds', () => {
+  assert.equal(shouldRecord(fix(0), fix(5, 9)), false)
+  assert.equal(shouldRecord(fix(0), fix(5, 11)), true)
+  assert.equal(shouldRecord(fix(0), fix(59, 3)), false)
+})
