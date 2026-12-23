@@ -156,10 +156,10 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 
 | Rule | Value |
 |---|---|
-| Stop | Within about 50 m for at least 5 minutes |
+| Stop | At least 5 minutes at one place. The rider may walk up to 150 m from the vehicle, but comes back to within 50 m of it. The walk is not drawn and not counted. The map shows a circle and how long the rider was there. Slow traffic is not a stop, because it ends further along the road. |
 | Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with its start and end. |
 | Trip | Movement between two stops |
-| No data | More than 2 minutes between points while on duty, unless the rider was standing still and the phone reported it |
+| No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |
 | Distance | Sum of the gaps between accurate points. An estimate. |
 | Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |

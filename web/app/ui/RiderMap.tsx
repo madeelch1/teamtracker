@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { duration } from '../../core/format.ts'
 import type { Day, Rider } from './types.ts'
 
 const WORLD: [number, number] = [20, 25] // until we know where the riders are
@@ -9,12 +10,20 @@ const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.or
 const lines = (coordinates: [number, number][][]) =>
   ({ type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates } })
 
+/** A circle on the ground around the middle of a stop. */
+const circle = (lng: number, lat: number, metres: number) => {
+  const north = metres / 111_195
+  const east = north / Math.cos((lat * Math.PI) / 180)
+  const ring = Array.from({ length: 49 }, (_, i) => [lng + east * Math.cos((i * Math.PI) / 24), lat + north * Math.sin((i * Math.PI) / 24)])
+  return { type: 'Feature' as const, properties: {}, geometry: { type: 'Polygon' as const, coordinates: [ring] } }
+}
+
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Hides name tags that would cover another one. The dots stay. */
-function tidy(tags: HTMLElement[]) {
-  const taken: DOMRect[] = []
+/** Hides name tags that would cover another one, or one of the pins. The dots stay. */
+function tidy(tags: HTMLElement[], pins: HTMLElement[] = []) {
   for (const tag of tags) tag.classList.remove('quiet')
+  const taken = pins.map((p) => p.getBoundingClientRect())
   for (const tag of tags) {
     const a = tag.getBoundingClientRect()
     if (taken.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) tag.classList.add('quiet')
@@ -51,6 +60,9 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
     m.on('load', () => {
       m.addSource('path', { type: 'geojson', data: lines([]) })
       m.addSource('gaps', { type: 'geojson', data: lines([]) })
+      m.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      m.addLayer({ id: 'stops', type: 'fill', source: 'stops', paint: { 'fill-color': '#0B7A43', 'fill-opacity': 0.16 } })
+      m.addLayer({ id: 'stops-edge', type: 'line', source: 'stops', paint: { 'line-color': '#0B7A43', 'line-width': 1.5 } })
       const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
       m.addLayer({ id: 'path-edge', type: 'line', source: 'path', layout, paint: { 'line-color': '#fff', 'line-width': 9 } })
       m.addLayer({ id: 'path', type: 'line', source: 'path', layout, paint: { 'line-color': '#1D4ED8', 'line-width': 4 } })
@@ -103,14 +115,30 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       el.textContent = text
       return new Marker({ element: el }).setLngLat(at).addTo(map)
     }
-    const pins = (day?.journey.segments ?? []).flatMap((s) =>
-      s.type === 'stop' ? [pin('stop', String(s.stopNumber), [s.lng!, s.lat!])] : [])
+    const stops = (day?.journey.segments ?? []).filter((s) => s.type === 'stop')
+    map.getSource<GeoJSONSource>('stops')?.setData({ type: 'FeatureCollection', features: stops.map((s) => circle(s.lng!, s.lat!, s.radiusM ?? 25)) })
+    // How long the rider was there, next to the number, where there is room for it
+    const notes: HTMLElement[] = []
+    const pins = stops.map((s) => {
+      const marker = pin('stop', String(s.stopNumber), [s.lng!, s.lat!])
+      const note = document.createElement('span')
+      note.textContent = `Here ${duration(s.end - s.start)}`
+      marker.getElement().append(note)
+      notes.push(note)
+      return marker
+    })
+    const place = () => tidy(notes, pins.map((p) => p.getElement()))
+    place()
+    map.on('moveend', place)
     const all = path.flat()
     if (day && all.length) {
       pins.push(pin('start', '', all[0]))
       if (day.shifts.at(-1)?.endedAt != null) pins.push(pin('end', '', all[all.length - 1]))
     }
-    return () => pins.forEach((p) => p.remove())
+    return () => {
+      map.off('moveend', place)
+      pins.forEach((p) => p.remove())
+    }
   }, [map, day])
 
   // With nobody chosen, show every rider. Those far from the first, such as in another country, are left out of the frame.

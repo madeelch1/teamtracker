@@ -102,6 +102,8 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .marker.selected span { background: var(--ink); color: #fff; }
 .pin { display: grid; place-items: center; background: var(--ink); color: #fff; border: 2px solid #fff; font: 600 13px/1 var(--font), sans-serif; }
 .pin.stop { width: 28px; height: 28px; border-radius: 50%; }
+.pin.stop span { position: absolute; left: 32px; padding: 4px 9px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font-size: 12px; white-space: nowrap; }
+.pin.stop span.quiet { visibility: hidden; }
 .pin.start { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); }
 .pin.end { width: 16px; height: 16px; border-radius: 3px; }
 
