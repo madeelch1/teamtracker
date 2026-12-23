@@ -23,7 +23,7 @@ The same tables as drawn by SchemaSpy:
 | `teams` | One team | Karachi Riders, its owner, its team code, whether it is shown on the demo, and its base if the owner chose one |
 | `riders` | One rider and their phone | Falcon, last seen 17:21 at 24.8607, 67.0011 |
 | `shifts` | One stretch of work or break | Falcon, work, 08:55 to 10:40, 24.4 km, 3 stops |
-| `points` | One GPS reading | Falcon, 09:14:30, 24.8607, 67.0011, accurate to 8 m, 9.2 m/s. From app 1.2.1 also steps a second, shaking, charging, satellites and how far the phone's clock was off |
+| `points` | One GPS reading | Falcon, 09:14:30, 24.8607, 67.0011, accurate to 8 m, 9.2 m/s. From app 1.2.1 also steps a second, shaking, charging, satellites, and a counter since the phone was switched on, to recognise a wrong clock |
 | `shares` | One live location link | Falcon, ends at 18:20 |
 | `failed_attempts` | One wrong code | Kept for one day, to stop guessing |
 

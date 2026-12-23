@@ -67,7 +67,9 @@ CREATE TABLE IF NOT EXISTS points (
   shake FLOAT NULL COMMENT 'How strongly the phone shook, in m/s2. From app 1.2.1.',
   charging TINYINT NULL COMMENT '1 while the phone was charging. From app 1.2.1.',
   satellites SMALLINT NULL COMMENT 'Satellites used for the position. From app 1.2.1.',
-  clock_ahead_s INT NULL COMMENT 'Seconds the phone clock was ahead of the real time, below 0 when behind. From app 1.2.1.',
+  awake_ms BIGINT NULL COMMENT 'Milliseconds since the phone was switched on, a counter nobody can set. From app 1.2.1.',
+  boot INT NULL COMMENT 'Counts how often the phone was switched on, so counters of one boot belong together. From app 1.2.1.',
+  booted_by BIGINT NULL COMMENT 'When the phone was switched on, at the latest, by the server clock. The earliest of a boot is the best. From app 1.2.1.',
   PRIMARY KEY (rider_id, recorded_at, id),
   CONSTRAINT points_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
 ) COMMENT='GPS points, about four a minute while moving';

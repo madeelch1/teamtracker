@@ -19,18 +19,20 @@ export const lastGoodFix = () => goodAt
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, ({ data, error }) => {
   if (error || !data) return Promise.resolve()
+  // At once, before waiting for anything: it must fit the positions
+  const [reading, now] = [native.read(), Date.now()]
   const work = queue.then(async () => {
     await ready
-    const reading = (await store.duty()).state === 'work' ? native.read() : null
     const newest = Math.max(...data.locations.map((l) => l.timestamp))
     for (const { coords, timestamp, mocked } of data.locations) {
       const saved = await store.record({
         lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, speed: coords.speed, recordedAt: Math.round(timestamp), mocked,
-        sense: senseFor(reading, timestamp, newest),
+        sense: senseFor(reading, timestamp, newest, now),
       })
       if ((coords.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
       if (saved) noteSaved(Math.round(timestamp))
     }
+    if (!(await store.isWorking())) native.stop() // a position may still arrive just after Break or End duty
   })
   queue = work.catch(() => {})
   return work.then(syncIfDue)

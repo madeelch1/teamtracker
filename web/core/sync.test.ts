@@ -90,7 +90,7 @@ const sense = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awake
 
 test('what the phone sensed is kept, and older apps that send nothing give null', () => {
   const r = parseSync({ shifts: [], points: [point(1, { sense }), point(2)] }, NOW)
-  assert.deepEqual(r?.points.map((p) => p.sense), [{ cadence: 1.8, shake: 2.4, charging: false, satellites: 14, clockAheadS: null }, null])
+  assert.deepEqual(r?.points.map((p) => p.sense), [{ cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7, bootedBy: null }, null])
 })
 
 test('a wrong sensor value becomes null and never costs the position', () => {
@@ -98,20 +98,29 @@ test('a wrong sensor value becomes null and never costs the position', () => {
     point(1, { sense: { cadence: 'x', shake: -1, charging: 1, satellites: 5000 } }), point(2, { sense: 'walk' }), point(3, { sense: { ...sense, shake: 1e9, satellites: 3.5 } }),
   ] }, NOW)
   assert.equal(r?.points.length, 3)
-  assert.deepEqual(r?.points.map((p) => p.sense), [null, null, { cadence: 1.8, shake: null, charging: false, satellites: null, clockAheadS: null }])
+  assert.deepEqual(r?.points.map((p) => p.sense), [null, null, { cadence: 1.8, shake: null, charging: false, satellites: null, awakeMs: 500_000, boot: 7, bootedBy: null }])
 })
 
-test('the counter since the phone was switched on shows how far its clock is ahead or behind', () => {
-  // Recorded 10 minutes before the upload by the counter, whatever the clock says.
+test('the counter since the phone was switched on gives the real time, whatever its clock says', () => {
+  const send = (late: number, c: unknown, recordedAt = NOW - 600_000) =>
+    parseSync({ shifts: [], points: [point(1, { recordedAt, sense })], clock: c }, NOW + late)?.points[0].sense
   const clock = { awakeMs: sense.awakeMs + 600_000, boot: 7 }
-  const send = (recordedAt: number, body: object) => parseSync({ shifts: [], points: [point(1, { recordedAt, sense })], ...body }, NOW)?.points[0]
-  const ahead = (recordedAt: number, c: unknown = clock) => send(recordedAt, { clock: c })
-  assert.equal(ahead(NOW - 600_000)?.sense?.clockAheadS, 0)
-  assert.equal(ahead(NOW - 600_000 - 7_200_000)?.sense?.clockAheadS, -7200)
-  assert.equal(ahead(NOW - 300_000)?.sense?.clockAheadS, 300)
-  assert.equal(ahead(NOW - 300_000)?.recordedAt, NOW - 300_000, 'the time itself is never changed')
-  assert.equal(ahead(NOW - 600_000, { ...clock, boot: 8 })?.sense?.clockAheadS, null, 'the phone was restarted in between')
-  assert.equal(ahead(NOW - 600_000, { ...clock, awakeMs: 1 })?.sense?.clockAheadS, null, 'the counter cannot run backwards')
-  assert.equal(send(NOW - 600_000, {})?.sense?.clockAheadS, null)
-  for (const c of [null, 'x', {}]) assert.equal(ahead(NOW - 600_000, c)?.sense?.clockAheadS, null)
+  // Switched on 1,100 seconds before NOW, and recorded 500 seconds after that.
+  assert.equal(send(0, clock)!.bootedBy! + sense.awakeMs, NOW - 600_000)
+  assert.equal(send(0, clock, NOW - 7_800_000)!.bootedBy! + sense.awakeMs, NOW - 600_000, 'the clock is 2 hours behind')
+})
+
+test('a slow or repeated upload changes only the estimate, and only to a later time', () => {
+  const send = (late: number) => parseSync({ shifts: [], points: [point(1, { sense })], clock: { awakeMs: 600_000, boot: 7 } }, NOW + late)?.points[0].sense
+  const [first, slow] = [send(0)!, send(60_000)!]
+  assert.deepEqual([slow.awakeMs, slow.boot], [first.awakeMs, first.boot])
+  assert.equal(slow.bootedBy! - first.bootedBy!, 60_000)
+})
+
+test('no estimate without a counter that fits', () => {
+  const by = (c: unknown) => parseSync({ shifts: [], points: [point(1, { sense })], clock: c }, NOW)?.points[0].sense?.bootedBy
+  for (const c of [undefined, null, 'x', {}, { awakeMs: 600_000, boot: 8 }, { awakeMs: 499_999, boot: 7 }, { awakeMs: 1e13, boot: 7 }, { awakeMs: '600000', boot: 7 }]) assert.equal(by(c), null, JSON.stringify(c))
+  assert.equal(by({ awakeMs: 500_000, boot: 7 }), NOW - 500_000)
+  const odd = parseSync({ shifts: [], points: [point(1, { sense: { ...sense, awakeMs: 1e14, boot: 3e9 } })] }, NOW)?.points[0].sense
+  assert.deepEqual([odd?.awakeMs, odd?.boot, odd?.cadence], [null, null, 1.8])
 })

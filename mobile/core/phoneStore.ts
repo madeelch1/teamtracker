@@ -26,6 +26,8 @@ export type PhoneStore = Outbox & {
   /** Keeps the data when the same rider joins again. History is what the server remembers. */
   joinAs(teamCode: string, name: string, history?: SavedShift[]): Promise<void>
   duty(): Promise<Duty>
+  /** Cheap enough to ask with every position. */
+  isWorking(): Promise<boolean>
   startDuty(now: number): Promise<void>
   takeBreak(now: number): Promise<void>
   resume(now: number): Promise<void>
@@ -90,6 +92,10 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       let first = all.length - 1
       while (first > 0 && all[first - 1].endedAt === all[first].startedAt) first--
       return { state: last.endedAt === null ? last.kind : 'off', startedAt: all[first].startedAt, since: last.startedAt, endedAt: last.endedAt }
+    },
+
+    async isWorking() {
+      return (await openShift())?.kind === 'work'
     },
 
     async startDuty(now) {

@@ -17,7 +17,7 @@ function attempt<T>(work: (n: RideSense) => T): T | null {
     return null
   }
 }
-/** What the phone feels now. Starts the sensors when needed, so call it only on duty. */
+/** What the phone feels now. Starts the sensors when needed, so call stop() after duty. */
 export const read = () => attempt((n) => n.read())
 export const stop = () => void attempt((n) => n.stop())
 export const clock = () => attempt((n) => n.clock())

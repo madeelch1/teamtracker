@@ -15,13 +15,13 @@ const toShift = (s: Record<string, unknown>) => ({
   kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
 })
 
-const SENSED = ['cadence', 'shake', 'charging', 'satellites', 'clock_ahead_s']
+const SENSED = ['cadence', 'shake', 'charging', 'satellites', 'awake_ms', 'boot', 'booted_by']
 function toSense(p: Record<string, unknown>): Sense | null {
   if (SENSED.every((c) => num(p[c]) === null)) return null
   const charging = num(p.charging)
   return {
     cadence: num(p.cadence), shake: num(p.shake), charging: charging === null ? null : charging === 1,
-    satellites: num(p.satellites), clockAheadS: num(p.clock_ahead_s),
+    satellites: num(p.satellites), awakeMs: num(p.awake_ms), boot: num(p.boot), bootedBy: num(p.booted_by),
   }
 }
 
@@ -204,10 +204,10 @@ export function sqlStore(run: Run): Store {
         )
       if (!points.length) return
       await run(
-        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at, ${SENSED}) VALUES ${marks(points.length, 13)}`,
+        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at, ${SENSED}) VALUES ${marks(points.length, 8 + SENSED.length)}`,
         points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt,
           p.sense?.cadence ?? null, p.sense?.shake ?? null, p.sense?.charging == null ? null : Number(p.sense.charging),
-          p.sense?.satellites ?? null, p.sense?.clockAheadS ?? null]),
+          p.sense?.satellites ?? null, p.sense?.awakeMs ?? null, p.sense?.boot ?? null, p.sense?.bootedBy ?? null]),
       )
       // The totals of these shifts must be worked out again.
       const touched = [...new Set(points.map((p) => p.shiftId))]

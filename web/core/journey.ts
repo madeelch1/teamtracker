@@ -13,8 +13,14 @@ export type Sense = {
   shake: number | null
   charging: boolean | null
   satellites: number | null
-  /** Seconds the phone's clock was ahead of the real time. Below 0: behind. */
-  clockAheadS: number | null
+  /** The phone's counter since it was switched on, which nobody can set, and which switch-on this was. */
+  awakeMs: number | null
+  boot: number | null
+  /**
+   * When the phone was switched on, at the latest, by the server's clock. A slow upload makes it later, so the earliest
+   * one of the same boot is nearest the truth. That plus awakeMs is the real time of a position.
+   */
+  bootedBy: number | null
 }
 /** Time on duty is a row of shifts. A break is a shift of its own kind, between two of work. */
 export type Kind = 'work' | 'break'

@@ -23,17 +23,19 @@ const between = (v: unknown, min: number, max: number): v is number => typeof v 
 /** The phone's counter since it was switched on, which nobody can set. boot changes with every restart. */
 type Counter = { awakeMs?: unknown; boot?: unknown } | null | undefined
 
-/** clock: the counter at the time of sending. With it, the real time of each position is known. */
-function parseSense(raw: any, recordedAt: number, clock: Counter, now: number): Sense | null {
+const MAX_AWAKE_MS = 5 * 365 * 24 * 3_600_000
+/** clock: the counter at the time of sending. The phone's own values are the same on every retry, only bootedBy is not. */
+function parseSense(raw: any, clock: Counter, now: number): Sense | null {
   if (!raw || typeof raw !== 'object') return null
   const upTo = (v: unknown, max: number) => (between(v, 0, max) ? v : null)
-  const waited = clock && between(clock.awakeMs, 0, 1e13) && between(raw.awakeMs, 0, 1e13) && Number.isInteger(raw.boot) && raw.boot === clock.boot
-    ? clock.awakeMs - raw.awakeMs : -1
+  const whole = (v: unknown, max: number) => (Number.isInteger(v) ? upTo(v, max) : null)
+  const awake = (v: unknown) => (between(v, 0, MAX_AWAKE_MS) ? Math.round(v) : null)
+  const [awakeMs, boot, sentAt] = [awake(raw.awakeMs), whole(raw.boot, 1e9), awake(clock?.awakeMs)]
   const sense: Sense = {
     cadence: upTo(raw.cadence, 10), shake: upTo(raw.shake, 200),
     charging: typeof raw.charging === 'boolean' ? raw.charging : null,
-    satellites: Number.isInteger(raw.satellites) ? upTo(raw.satellites, 200) : null,
-    clockAheadS: waited < 0 ? null : Math.round((recordedAt - (now - waited)) / 1000),
+    satellites: whole(raw.satellites, 200), awakeMs, boot,
+    bootedBy: awakeMs !== null && boot !== null && sentAt !== null && boot === clock?.boot && sentAt >= awakeMs ? now - sentAt : null,
   }
   return Object.values(sense).some((v) => v !== null) ? sense : null
 }
@@ -68,7 +70,7 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
       batch.points.push({
         id: p.id, shiftId: p.shiftId, lat: p.lat, lng: p.lng,
         accuracy: positiveOrNull(p.accuracy), speed: positiveOrNull(p.speed), recordedAt: p.recordedAt,
-        sense: parseSense(p.sense, p.recordedAt, clock, now),
+        sense: parseSense(p.sense, clock, now),
       })
     else batch.rejectedIds.push(p.id)
   }

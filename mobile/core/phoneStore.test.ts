@@ -25,6 +25,15 @@ beforeEach(async () => {
 
 const sense = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7 }
 
+test('whether the rider is working is known without reading the whole history', async () => {
+  const seen = [await store.isWorking()]
+  await store.startDuty(T0); seen.push(await store.isWorking())
+  await store.takeBreak(T0 + 1000); seen.push(await store.isWorking())
+  await store.resume(T0 + 2000); seen.push(await store.isWorking())
+  await store.endDuty(T0 + 3000); seen.push(await store.isWorking())
+  assert.deepEqual(seen, [false, true, false, true, false])
+})
+
 test('what the phone sensed is kept with the position until it is sent', async () => {
   await store.startDuty(T0)
   await store.record({ ...fix(0), sense })

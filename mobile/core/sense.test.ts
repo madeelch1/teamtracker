@@ -6,16 +6,23 @@ const T = 1_766_200_000_000
 const reading = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7 }
 
 test('positions that arrive together each get the counter of their own moment', () => {
-  assert.deepEqual([T, T + 5000, T + 10_000].map((at) => senseFor(reading, at, T + 10_000)?.awakeMs), [490_000, 495_000, 500_000])
+  assert.deepEqual([T, T + 5000, T + 10_000].map((at) => senseFor(reading, at, T + 10_000, T + 10_800)?.awakeMs), [490_000, 495_000, 500_000])
 })
 
 test('only the newest positions get what the phone feels now', () => {
-  assert.deepEqual(senseFor(reading, T, T), reading)
-  assert.deepEqual(senseFor(reading, T - 30_000, T), { cadence: null, shake: null, charging: null, satellites: null, awakeMs: 470_000, boot: 7 })
+  assert.deepEqual(senseFor(reading, T, T, T + 900), reading)
+  assert.deepEqual(senseFor(reading, T - 30_000, T, T), { cadence: null, shake: null, charging: null, satellites: null, awakeMs: 470_000, boot: 7 })
+})
+
+test('a position handled late, after Android froze the app, says nothing about now', () => {
+  assert.equal(senseFor(reading, T, T, T + 600_000), null)
+  assert.equal(senseFor(reading, T, T, T + 10_001), null)
+  assert.notEqual(senseFor(reading, T, T, T + 10_000), null)
+  assert.equal(senseFor(reading, T, T, T - 10_001), null, 'the two clocks disagree')
 })
 
 test('a phone without the sensors still records', () => {
-  assert.equal(senseFor(null, T, T), null)
+  assert.equal(senseFor(null, T, T, T), null)
 })
 
 test('a newer version is noticed, an equal, older or odd one is not', () => {
