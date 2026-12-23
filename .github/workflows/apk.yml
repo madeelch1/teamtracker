@@ -59,7 +59,8 @@ jobs:
           "$TOOLS/apksigner" verify --print-certs teamtracker.apk
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -E "^package|uses-permission|sdkVersion|native-code"
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -q "versionName='$VERSION'"
-          unzip -p teamtracker.apk "classes*.dex" | grep -aq "pk/maloomat/ridesense/RideSenseModule"
+          # Class names are shortened in a release. The names of functions the app calls are not.
+          unzip -p teamtracker.apk "classes*.dex" | grep -aq "isBatteryLimited" || { echo "Our Kotlin module is missing"; exit 1; }
           ls -lh teamtracker.apk
       - name: Publish
         env:
