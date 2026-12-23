@@ -341,3 +341,130 @@ test('a short silence at the same place is part of the stop, a longer one or a m
   assert.ok(types(buildJourney(quiet(11, 5), [])).includes('no_data'))
   assert.ok(types(buildJourney(quiet(9, 60), [])).includes('no_data'))
 })
+
+// Driving close to one place is still driving. Found in review, 24 December 2026.
+const around = (laps: number, haltMin: number) => moves([2, 1000, 0], ...Array.from({ length: laps }, () =>
+  [[0.3, 1100, 0], [haltMin, 1100, 0], [0.3, 1100, 100], [haltMin, 1100, 100], [0.3, 1000, 100], [haltMin, 1000, 100], [0.3, 1000, 0], [haltMin, 1000, 0]] as [number, number, number][]).flat(), [2, 2000, 0])
+
+test('deliveries around one block are driven and counted, with or without halts', () => {
+  for (const [laps, halt] of [[10, 0], [5, 0.7], [3, 1.5]] as const) {
+    const j = buildJourney(around(laps, halt), [])
+    near(j.distanceM, 2000 + laps * 400, 100)
+    assert.ok(!types(j).includes('stop'), `${laps} laps with ${halt} min halts`)
+  }
+})
+
+test('short runs out from the base and back are counted', () => {
+  const runs = Array.from({ length: 12 }, () => [[0.4, 1000, 140], [0.4, 1000, 0], [1, 1000, 0]] as [number, number, number][]).flat()
+  const j = buildJourney(moves([2, 1000, 0], ...runs, [2, 2000, 0]), [])
+  near(j.distanceM, 2000 + 12 * 280, 150)
+})
+
+test('driving between two stops at the same place keeps them apart, and is drawn', () => {
+  const j = buildJourney(moves([2, 1000, 0], [6, 1000, 0], [0.9, 1000, 600], [0.9, 1000, 0], [6, 1000, 0], [2, 2000, 0]), [])
+  assert.deepEqual(types(j), ['trip', 'stop', 'trip', 'stop', 'trip'])
+  near(j.distanceM, 3200, 120)
+  assert.ok(Math.max(...eastOf(j.path)) > 590)
+})
+
+test('a silence while parked does not cost the weak points after it', () => {
+  const weak = moves([10, 5000, 0]).map((p) => ({ ...p, accuracy: 40, lat: p.lat + 1000 * M, recordedAt: p.recordedAt + 13 * MIN }))
+  const j = buildJourney([...moves([4, 1000, 0], [6, 1000, 0]), ...weak], [])
+  near(j.distanceM, 6000, 80)
+})
+
+test('a silence that is not part of a stop is no data', () => {
+  const later = moves([2, 1000, 0]).map((p) => ({ ...p, lat: p.lat + 1000 * M, recordedAt: p.recordedAt + 6 * MIN }))
+  assert.deepEqual(types(buildJourney([...moves([2, 1000, 0]), ...later], [])), ['trip', 'no_data', 'trip'])
+})
+
+test('a long day of driving around one yard is worked out quickly', () => {
+  const day = moves(...Array.from({ length: 900 }, (_, i) => [1, i % 2 ? 0 : 140, 0] as [number, number, number]))
+  const from = performance.now()
+  buildJourney(day, [])
+  assert.ok(day.length > 10_000 && performance.now() - from < 500, `${Math.round(performance.now() - from)} ms`)
+})
+
+// Each limit of a stop, one step either side. The vehicle comes and goes so fast that only the stay itself counts.
+type Spot = readonly [north: number, east: number]
+function stay(seconds: number, where: (s: number) => Spot, skip: (s: number) => boolean = () => false): Point[] {
+  const fast = 130 // metres in 5 seconds, 94 km/h
+  const [first, last] = [where(0), where(seconds)]
+  const spots: [number, number, number][] = [4, 3, 2, 1].map((k) => [-5 * k, first[0] - fast * k, first[1]])
+  for (let s = 0; s <= seconds; s += 5) if (!skip(s)) spots.push([s, ...where(s)])
+  for (const k of [1, 2, 3, 4]) spots.push([seconds + 5 * k, last[0] + fast * k, last[1]])
+  return spots.map(([s, n, e]) => ({ id: `s${id++}`, lat: LAT + n * M, lng: LNG + east(e), accuracy: 5, recordedAt: T0 + s * 1000 }))
+}
+const stopsIn = (p: Point[]) => buildJourney(p, []).segments.filter((s) => s.type === 'stop')
+const outAndBack = (seconds: number, out: number, back: number) => (s: number): Spot =>
+  [0, s < seconds / 2 ? (out * s) / (seconds / 2) : out - ((out - back) * (s - seconds / 2)) / (seconds / 2)]
+/** Straight lines between [second, east] marks. */
+const along = (...marks: [number, number][]) => (s: number): Spot => {
+  const i = Math.max(1, marks.findIndex(([t]) => t >= s))
+  const [[a, x], [b, y]] = [marks[i - 1], marks[i]]
+  return [0, x + ((y - x) * (s - a)) / (b - a)]
+}
+
+test('a stop is 5 minutes, not less', () => {
+  assert.equal(stopsIn(stay(300, () => [0, 0])).length, 1)
+  assert.equal(stopsIn(stay(295, () => [0, 0])).length, 0)
+})
+test('coming back means within 50 m, and staying near means within 150 m', () => {
+  const found = (out: number, back: number) => stopsIn(stay(300, outAndBack(300, out, back))).length
+  assert.deepEqual([found(100, 49), found(100, 52)], [1, 0])
+  assert.deepEqual([found(149, 0), found(152, 0)], [1, 0])
+})
+test('the circle holds nine in ten of the points', () => {
+  near(stopsIn(stay(300, outAndBack(300, 100, 45)))[0].radiusM!, 41, 1)
+})
+test('a stop begins when the vehicle has arrived, unless it came at walking pace', () => {
+  const arriving = (kmh: number) => { const s = 90 / (kmh / 3.6); return stopsIn(stay(400, (t) => [Math.min(0, -90 + (t * kmh) / 3.6), 0]))[0].start - T0 - s * 1000 }
+  near(arriving(12), 0, 5000)
+  assert.ok(arriving(8) < -15_000, 'walking up to the place is part of the visit')
+})
+test('two spots reached on foot are one place up to about 150 m apart, measured from the first', () => {
+  const two = (apart: number) => stopsIn(stay(1330, along([0, 0], [600, 0], [730, apart], [1330, apart]))).length
+  assert.deepEqual([two(138), two(160)], [1, 2])
+  assert.equal(stopsIn(stay(1980, along([0, 0], [600, 0], [690, 80], [1290, 80], [1380, 160], [1980, 160]))).length, 2)
+})
+test('being away for more than 2 minutes makes two stops', () => {
+  const away = (out: number) => stopsIn(stay(1300, along([0, 0], [600, 0], [600 + out / 2, out], [600 + out / 2 + (out - 20) / 2, 20], [1300, 20]))).length
+  assert.deepEqual([away(165), away(290)], [1, 2]) // 2 m a second: about 105 and 230 seconds away
+})
+test('a stop leaves no point in the line twice', () => {
+  const line = buildJourney(stay(300, outAndBack(300, 100, 45)), []).path.flat().map(String)
+  assert.equal(new Set(line).size, line.length)
+  assert.equal(line.length, 10) // four before, arriving, leaving, four after
+})
+test('a silence at one place belongs to the stop up to 10 minutes and 50 m', () => {
+  const kinds = (silent: number, moved: number) => types(buildJourney(stay(800 + silent, (s) => [0, s < 500 ? 0 : moved], (s) => s > 400 && s < 400 + silent), []))
+  assert.ok(!kinds(600, 0).includes('no_data'))
+  assert.ok(kinds(605, 0).includes('no_data'))
+  assert.ok(!kinds(540, 48).includes('no_data'))
+  assert.ok(kinds(540, 52).includes('no_data'))
+})
+test('2 minutes between points is not yet a gap', () => {
+  const ride = (silent: number) => types(buildJourney([...track(0, 5, (m) => m * 500), ...track(5, 10, (m) => m * 500 + 1000).map((p) => ({ ...p, recordedAt: p.recordedAt + silent * 1000 }))], []))
+  assert.deepEqual(ride(120), ['trip'])
+  assert.deepEqual(ride(121), ['trip', 'no_data', 'trip'])
+})
+test('leaving faster than walking for 80 m is a drive, a walk or a shorter move is not', () => {
+  const trip = (metres: number, seconds: number) => stopsIn(stay(600, along([0, 0], [100, 0], [100 + seconds, metres], [100 + 2 * seconds, 0], [600, 0])))
+  assert.equal(trip(100, 25)[0].start, T0 + (100 + 50) * 1000) // 14 km/h: the stop begins after coming back
+  assert.equal(trip(100, 45)[0].start, T0) // 8 km/h: still a visit
+  assert.equal(trip(70, 20)[0].start, T0) // too short to be a drive
+})
+
+test('a jump of the GPS while parked does not split the stop, for one point or for a while', () => {
+  for (const seconds of [0, 60]) {
+    const stops = stopsIn(stay(900, (s) => (s >= 400 && s <= 400 + seconds ? [0, 90] : [0, 0])))
+    assert.deepEqual(stops.map((s) => (s.end - s.start) / 1000), [900], `${seconds} s`)
+  }
+})
+test('no point is drawn twice when one line has several stops', () => {
+  const p = moves([2, 1000, 0], [6, 1000, 0, 3], [2, 2000, 0], [6, 2000, 0, 3], [2, 3000, 0])
+  const j = buildJourney(p, [])
+  assert.deepEqual(types(j), ['trip', 'stop', 'trip', 'stop', 'trip'])
+  const line = j.path.flat().map(String)
+  assert.equal(new Set(line).size, line.length)
+})

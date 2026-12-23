@@ -28,7 +28,9 @@ export type Ride = { start: number; end: number; distanceM: number; segments: Se
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
 const VISIT_RADIUS_M = 150 // the rider may walk this far from the vehicle during a stop
-const DRIVING_MS = 10 / 3.6 // faster than this is still driving, not on foot
+const DRIVING_MS = 10 / 3.6 // faster than this is driving, not walking
+const DRIVE_M = 80 // a move of at least this far, faster than walking, is a drive and ends a stop
+const DRIVE_MS = [15_000, 45_000] // measured over this long
 const MIN_CIRCLE_M = 25
 const GAP_MS = 2 * 60_000
 const PARKED_GAP_MS = 10 * 60_000 // silence up to this long at one place, such as inside a building, is still the stop
@@ -70,9 +72,7 @@ export function buildJourney(points: Point[], shifts: Shift[]): Journey {
     )
     let lastEnd = startedAt
     let lastPlace: LngLat | null = null
-    for (const all of splitAtGaps(inShift)) {
-      const good = all.filter((p) => p.accuracy === null || p.accuracy <= GOOD_ACCURACY_M)
-      const run = good.length > 1 ? good : all
+    for (const run of joinParked(splitAtGaps(inShift).map(goodPoints))) {
       const start = run[0].recordedAt
       if (lastEnd !== null && start - lastEnd > GAP_MS) segments.push(gap(lastEnd, start))
       const parts = splitRun(run)
@@ -163,13 +163,33 @@ function cleanPoints(points: Point[]): Point[] {
 function splitAtGaps(points: Point[]): Point[][] {
   const runs: Point[][] = []
   points.forEach((p, i) => {
-    const before = points[i - 1]
-    const silent = before ? p.recordedAt - before.recordedAt : Infinity
-    const parked = silent <= PARKED_GAP_MS && distanceMetres(before, p) <= STOP_RADIUS_M
-    if (silent > GAP_MS && !parked) runs.push([])
+    if (i === 0 || p.recordedAt - points[i - 1].recordedAt > GAP_MS) runs.push([])
     runs[runs.length - 1].push(p)
   })
   return runs.filter((r) => r.length > 1)
+}
+
+function goodPoints(run: Point[]): Point[] {
+  const good = run.filter((p) => p.accuracy === null || p.accuracy <= GOOD_ACCURACY_M)
+  return good.length > 1 ? good : run
+}
+
+/** Joins two runs when the silence between them falls inside a stop, such as when a parked phone goes quiet. */
+function joinParked(runs: Point[][]): Point[][] {
+  const out: Point[][] = []
+  for (const run of runs) {
+    const before = out[out.length - 1]
+    const last = before?.[before.length - 1]
+    if (last && run[0].recordedAt - last.recordedAt <= PARKED_GAP_MS && distanceMetres(last, run[0]) <= STOP_RADIUS_M) {
+      const both = [...before, ...run]
+      if (findStops(both).some(([from, to]) => from < before.length && to >= before.length)) {
+        out[out.length - 1] = both
+        continue
+      }
+    }
+    out.push(run)
+  }
+  return out
 }
 
 /** The parts of a run, and its line. What happens during a stop, such as walking inside a building, is not drawn. */
@@ -199,18 +219,34 @@ function stop(points: Point[]): Segment {
   }
 }
 
+/** For each point, whether the way to it was driven rather than walked. A jump of the GPS has no points along the way. */
+function drivenTo(run: Point[]): boolean[] {
+  const onTheWay = (a: Point, b: Point, between: Point[], metres: number) =>
+    !between.length || between.some((q) => distanceMetres(a, q) < metres * 0.85 && distanceMetres(q, b) < metres * 0.85)
+  return run.map((p, i) => {
+    for (let k = i - 1; k >= 0; k--) {
+      const ms = p.recordedAt - run[k].recordedAt
+      if (ms > DRIVE_MS[1]) return false
+      const metres = distanceMetres(run[k], p)
+      if (ms >= DRIVE_MS[0] && metres >= DRIVE_M && metres > (DRIVING_MS * ms) / 1000 && onTheWay(run[k], p, run.slice(k + 1, i), metres)) return true
+    }
+    return false
+  })
+}
+
 /**
  * Index ranges where the vehicle stood still for long enough. The rider may walk around the place, but comes back to
- * where the stop began. Slow traffic does not: it ends further along the road.
+ * where the stop began. Slow traffic does not: it ends further along the road. Driving around the place ends the stop.
  */
 function findStops(run: Point[]): [number, number][] {
   const stops: [number, number][] = []
+  const driven = drivenTo(run)
   /** The last point near the start of the stop, before the rider went too far to be at one place. */
   const back = (i: number) => {
     let last = i
     for (let j = i + 1; j < run.length; j++) {
       const away = distanceMetres(run[i], run[j])
-      if (away > VISIT_RADIUS_M) break
+      if (away > VISIT_RADIUS_M || (away > STOP_RADIUS_M && driven[j])) break
       if (away <= STOP_RADIUS_M) last = j
     }
     return last
@@ -229,7 +265,8 @@ function findStops(run: Point[]): [number, number][] {
     const samePlace =
       last &&
       run[i].recordedAt - run[last[1]].recordedAt <= GAP_MS &&
-      distanceMetres(run[last[0]], run[i]) <= STOP_RADIUS_M * 2
+      distanceMetres(run[last[0]], run[i]) <= STOP_RADIUS_M * 2 &&
+      !driven.slice(last[1] + 1, i + 1).includes(true)
     if (samePlace) last[1] = j
     else stops.push([i, j])
     i = j + 1
