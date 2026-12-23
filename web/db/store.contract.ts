@@ -210,6 +210,14 @@ export function storeContract(label: string, store: Store) {
     assert.deepEqual(await lats(b.id), [24.9])
   })
 
+  test(`${label}: points come back with the phone's speed and accuracy, or null`, async () => {
+    const r = await rider()
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
+    await store.save(r.id, [s], [{ ...point(s.id, T0), speed: 5.5, accuracy: 2.5 }, { ...point(s.id, T0 + 1000), speed: null, accuracy: null }])
+    for (const found of [await store.points(r.id, T0, T0 + 5000), (await store.day(r.team.id, r.id, T0, T0 + 5000))!.points])
+      assert.deepEqual(found.map((p) => [p.speed, p.accuracy]), [[5.5, 2.5], [null, null]])
+  })
+
   test(`${label}: a finished shift stays finished, and only its owner can end it`, async () => {
     const a = await rider()
     const b = await rider()

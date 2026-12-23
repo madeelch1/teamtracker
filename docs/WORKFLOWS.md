@@ -156,7 +156,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 
 | Rule | Value |
 |---|---|
-| Stop | At least 5 minutes at one place. The rider may walk up to 150 m from the vehicle, but comes back to within 50 m of it. The walk is not drawn and not counted. The map shows a circle and how long the rider was there. Slow traffic is not a stop, because it ends further along the road. Driving 80 m or more ends a stop, so deliveries around one block are drawn and counted. |
+| Stop | At least 5 minutes at one place. The rider may walk up to 150 m from the vehicle, but comes back to within 50 m of it. The walk is not drawn and not counted. The map shows a circle and how long the rider was there. Slow traffic is not a stop, because it ends further along the road. Driving ends a stop, by the phone's own speed or, for older apps, by a move of 80 m or more, so deliveries around one block are drawn and counted. Moving the vehicle up to 100 m to another spot is the same place. |
 | Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with its start and end. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |

@@ -468,3 +468,33 @@ test('no point is drawn twice when one line has several stops', () => {
   const line = j.path.flat().map(String)
   assert.equal(new Set(line).size, line.length)
 })
+
+// The phone reports its own speed. Walking stays under 10 km/h, so two faster points in a row are a drive.
+const withSpeed = (p: Point[]): Point[] => p.map((x, i) => ({ ...x, speed: i ? distanceMetres(p[i - 1], x) / ((x.recordedAt - p[i - 1].recordedAt) / 1000) : 0 }))
+const shuttle = (metres: number, seconds: number, waitMin: number, times: number) => withSpeed(moves([2, 1000, 0],
+  ...Array.from({ length: times }, () => [[seconds / 60, 1000, metres], [waitMin, 1000, metres], [seconds / 60, 1000, 0], [waitMin, 1000, 0]] as [number, number, number][]).flat(), [2, 2000, 0]))
+
+test('short hops between nearby shops are drives when the phone says so', () => {
+  near(buildJourney(shuttle(100, 15, 0.25, 15), []).distanceM, 2000 + 15 * 200, 250)
+  near(buildJourney(shuttle(65, 15, 1, 10), []).distanceM, 2000 + 10 * 130, 200)
+})
+test('a visit on foot stays one stop when the phone reports walking speed', () => {
+  const j = buildJourney(withSpeed(moves([5, 2500, 0], [1.5, 2500, 90], [10, 2500, 90], [1.5, 2500, 0], [5, 5000, 0])), [])
+  assert.deepEqual(types(j), ['trip', 'stop', 'trip'])
+  near(j.distanceM, 5000, 60)
+})
+test('one fast reading, or a speed without moving, is not a drive', () => {
+  const stopped = (at: number[], metres = 0) => stopsIn(stay(900, (s) => [0, at.includes(s) ? metres * (1 + at.indexOf(s)) : 0]).map((p) => ({ ...p, speed: at.includes((p.recordedAt - T0) / 1000) ? 11 : 0 }))).length
+  assert.deepEqual([stopped([]), stopped([400]), stopped([400, 405]), stopped([400, 405], 60)], [1, 1, 1, 2])
+})
+test('walking is up to 10 km/h', () => {
+  // Out 45 m and back twice, at one speed throughout
+  const pace = (kmh: number) => stopsIn(withSpeed(stay(900, (s) => { const m = Math.max(0, s - 400) * (kmh / 3.6); return [0, m > 180 ? 0 : 45 - Math.abs(45 - (m % 90))] }))).length
+  assert.deepEqual([pace(9), pace(11)], [1, 2])
+})
+test('moving the vehicle up to 100 m between two waits is the same place', () => {
+  const moved = (metres: number) => stopsIn(withSpeed(stay(1200, along([0, 0], [600, 0], [600 + metres / 5, metres], [1200, metres])))).length
+  assert.deepEqual([moved(50), moved(95), moved(125)], [1, 1, 2])
+})
+test('a false speed in the middle of a short visit does not lose the stop', () =>
+  assert.equal(stopsIn(stay(480, () => [0, 0]).map((p) => ({ ...p, speed: [T0 + 240_000, T0 + 245_000].includes(p.recordedAt) ? 11 : 0 }))).length, 1))

@@ -27,9 +27,9 @@ function toRider(r: Record<string, unknown>): RiderRow {
 export function sqlStore(run: Run): Store {
   async function pointsBetween(riderId: string, start: number, end: number): Promise<Point[]> {
     const { rows } = await run(
-      'SELECT id, lat, lng, accuracy, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [riderId, start, end])
+      'SELECT id, lat, lng, accuracy, speed, recorded_at FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at', [riderId, start, end])
     return rows.map((p) => ({
-      id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), recordedAt: Number(p.recorded_at),
+      id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),
     }))
   }
   const inTeam = async (teamId: number, riderId: string) =>

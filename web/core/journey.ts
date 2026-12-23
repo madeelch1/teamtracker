@@ -1,6 +1,7 @@
 // Turns raw GPS points into trips, stops and gaps. Rules: docs/WORKFLOWS.md
 
-export type Point = { id: string; lat: number; lng: number; accuracy: number | null; recordedAt: number }
+/** speed: metres a second, as the phone measured it. */
+export type Point = { id: string; lat: number; lng: number; accuracy: number | null; speed?: number | null; recordedAt: number }
 /** Time on duty is a row of shifts. A break is a shift of its own kind, between two of work. */
 export type Kind = 'work' | 'break'
 export type Shift = { startedAt: number; endedAt: number | null; kind?: Kind }
@@ -31,6 +32,7 @@ const VISIT_RADIUS_M = 150 // the rider may walk this far from the vehicle durin
 const DRIVING_MS = 10 / 3.6 // faster than this is driving, not walking
 const DRIVE_M = 80 // a move of at least this far, faster than walking, is a drive and ends a stop
 const DRIVE_MS = [15_000, 45_000] // measured over this long
+const MOVED_SHARE = 0.7 // of the way that speed would cover
 const MIN_CIRCLE_M = 25
 const GAP_MS = 2 * 60_000
 const PARKED_GAP_MS = 10 * 60_000 // silence up to this long at one place, such as inside a building, is still the stop
@@ -181,9 +183,10 @@ function joinParked(runs: Point[][]): Point[][] {
     const before = out[out.length - 1]
     const last = before?.[before.length - 1]
     if (last && run[0].recordedAt - last.recordedAt <= PARKED_GAP_MS && distanceMetres(last, run[0]) <= STOP_RADIUS_M) {
-      const both = [...before, ...run]
-      if (findStops(both).some(([from, to]) => from < before.length && to >= before.length)) {
-        out[out.length - 1] = both
+      const near = before.filter((p) => last.recordedAt - p.recordedAt <= STOP_MIN_MS)
+      const next = run.filter((p) => p.recordedAt - run[0].recordedAt <= STOP_MIN_MS)
+      if (findStops([...near, ...next]).some(([from, to]) => from < near.length && to >= near.length)) {
+        out[out.length - 1] = [...before, ...run]
         continue
       }
     }
@@ -219,19 +222,31 @@ function stop(points: Point[]): Segment {
   }
 }
 
-/** For each point, whether the way to it was driven rather than walked. A jump of the GPS has no points along the way. */
-function drivenTo(run: Point[]): boolean[] {
+/**
+ * For each point, where the latest drive to it began: by the phone's own speed, and by how far apart the points are.
+ * Older apps often report no speed. A jump of the GPS has no points along the way, so it is not a drive. -1 for none.
+ */
+function drivesTo(run: Point[]): { bySpeed: number[]; byDistance: number[] } {
   const onTheWay = (a: Point, b: Point, between: Point[], metres: number) =>
     !between.length || between.some((q) => distanceMetres(a, q) < metres * 0.85 && distanceMetres(q, b) < metres * 0.85)
-  return run.map((p, i) => {
+  const fast = (p: Point) => (p.speed ?? 0) > DRIVING_MS
+  const bySpeed = run.map((p, i) => {
+    const before = run[i - 1]
+    if (!before || !fast(before) || !fast(p)) return -1
+    const ms = p.recordedAt - before.recordedAt
+    // The phone must also have moved: a parked phone sometimes reports a speed.
+    return ms <= DRIVE_MS[1] && distanceMetres(before, p) > (DRIVING_MS * MOVED_SHARE * ms) / 1000 ? i - 1 : -1
+  })
+  const byDistance = run.map((p, i) => {
     for (let k = i - 1; k >= 0; k--) {
       const ms = p.recordedAt - run[k].recordedAt
-      if (ms > DRIVE_MS[1]) return false
+      if (ms > DRIVE_MS[1]) return -1
       const metres = distanceMetres(run[k], p)
-      if (ms >= DRIVE_MS[0] && metres >= DRIVE_M && metres > (DRIVING_MS * ms) / 1000 && onTheWay(run[k], p, run.slice(k + 1, i), metres)) return true
+      if (ms >= DRIVE_MS[0] && metres >= DRIVE_M && metres > (DRIVING_MS * ms) / 1000 && onTheWay(run[k], p, run.slice(k + 1, i), metres)) return k
     }
-    return false
+    return -1
   })
+  return { bySpeed, byDistance }
 }
 
 /**
@@ -240,13 +255,14 @@ function drivenTo(run: Point[]): boolean[] {
  */
 function findStops(run: Point[]): [number, number][] {
   const stops: [number, number][] = []
-  const driven = drivenTo(run)
+  const { bySpeed, byDistance } = drivesTo(run)
   /** The last point near the start of the stop, before the rider went too far to be at one place. */
   const back = (i: number) => {
     let last = i
     for (let j = i + 1; j < run.length; j++) {
       const away = distanceMetres(run[i], run[j])
-      if (away > VISIT_RADIUS_M || (away > STOP_RADIUS_M && driven[j])) break
+      // A drive that began before the stop is the arrival. Without the phone's speed, small moves may be GPS drift.
+      if (away > VISIT_RADIUS_M || bySpeed[j] >= i || (away > STOP_RADIUS_M && byDistance[j] >= 0)) break
       if (away <= STOP_RADIUS_M) last = j
     }
     return last
@@ -266,7 +282,8 @@ function findStops(run: Point[]): [number, number][] {
       last &&
       run[i].recordedAt - run[last[1]].recordedAt <= GAP_MS &&
       distanceMetres(run[last[0]], run[i]) <= STOP_RADIUS_M * 2 &&
-      !driven.slice(last[1] + 1, i + 1).includes(true)
+      // Moving the vehicle to a better spot nearby is not a drive.
+      (trip(run, last[1], i).distanceM < DRIVE_M || !run.some((_, k) => k > last[1] && k <= i && (bySpeed[k] >= last[1] || byDistance[k] >= last[1])))
     if (samePlace) last[1] = j
     else stops.push([i, j])
     i = j + 1
