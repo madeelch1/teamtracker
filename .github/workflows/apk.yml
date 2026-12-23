@@ -10,6 +10,10 @@ on:
       reason:
         description: Why this build is needed (also goes in the ledger)
         required: true
+      main_download:
+        description: Make it the main download for everyone. Leave off for a test build, which gets its own link.
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: apk
@@ -61,4 +65,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REASON: ${{ inputs.reason }}
-        run: gh release create "v$VERSION" "teamtracker-$VERSION.apk" teamtracker.apk --target "$GITHUB_SHA" --title "Team Tracker $VERSION" --notes "$REASON" --latest
+          # GitHub never counts a pre-release as the newest, so /get-app keeps giving the tested app.
+          KIND: ${{ inputs.main_download && '--latest' || '--prerelease' }}
+        run: gh release create "v$VERSION" "teamtracker-$VERSION.apk" teamtracker.apk --target "$GITHUB_SHA" --title "Team Tracker $VERSION" --notes "$REASON" "$KIND"

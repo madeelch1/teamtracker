@@ -76,9 +76,10 @@ Then build the APK:
 
 1. In GitHub, open **Actions**, choose **Build APK** and click **Run workflow**.
 2. Enter your website address and the reason for the build.
-3. The APK appears in **Releases**, and `/get-app` always links to the newest one. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
+3. The APK appears in **Releases** as a pre-release with its own link, for testing. `/get-app` keeps giving everyone the last tested app.
+4. After the test, make it the main download: `gh release edit v1.2.1 --prerelease=false --latest`. `/get-app` then links to it. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.1.apk`, and the workflow stops if that version is already released. Once the APK is published, set the same version in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.1.apk`, and the workflow stops if that version is already released. Once a version is the main download, set it in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 
