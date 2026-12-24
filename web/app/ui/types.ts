@@ -30,7 +30,8 @@ export type Day = { name: string; date: string; shifts: Shift[]; workedMs: numbe
 export function rideOfDay(day: Day | null, part: number | null): Day | null {
   const ride = day && part !== null ? day.journey.rides[part] : undefined
   if (!day || !ride) return day
-  const goesOn = day.shifts.at(-1)?.endedAt === null && day.journey.segments.at(-1)?.start === ride.segments.at(-1)?.start
+  const duty = day.shifts.at(-1)
+  const goesOn = duty?.endedAt === null && ride.end >= duty.startedAt && day.journey.segments.at(-1)?.start === ride.segments.at(-1)?.start
   return { ...day, date: `${day.date} ride ${part}`, shifts: [{ startedAt: ride.start, endedAt: goesOn ? null : ride.end }], journey: onlyRide(day.journey, part!) }
 }
 export const NO_DAY: Day = {
