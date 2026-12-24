@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { count, duration, stopWords } from '../../core/format.ts'
+import { clock, count, duration, stopWords } from '../../core/format.ts'
+import { rideEnds } from '../../core/journey.ts'
 import type { Day, Rider } from './types.ts'
 
 const WORLD: [number, number] = [20, 25] // until we know where the riders are
@@ -21,14 +22,37 @@ const circle = (lng: number, lat: number, metres: number, color: string) => {
 const [FOOT, BASE, HERE, SLOW] = ['#0B7A43', '#6D28D9', '#5A6861', '#B45309']
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Hides name tags that would cover another one, or one of the pins. The dots stay. */
+/** The arrow that shows which way the rider went. Drawn at twice its size, so it is sharp on phones. */
+function arrow(): ImageData {
+  const c = document.createElement('canvas').getContext('2d')!
+  c.canvas.width = c.canvas.height = 40
+  c.lineWidth = 5
+  c.lineJoin = 'round'
+  c.strokeStyle = '#fff'
+  c.fillStyle = '#12307F'
+  c.beginPath()
+  c.moveTo(36, 20)
+  c.lineTo(8, 5)
+  c.lineTo(8, 35)
+  c.closePath()
+  c.stroke()
+  c.fill()
+  return c.getImageData(0, 0, 40, 40)
+}
+
+const SIDES = ['', 'left', 'above', 'below'] // to the right of its pin first
+
+/** Moves a tag to another side of its pin if it would cover a tag, a pin or a panel, and hides it if there is no room. The dots stay. */
 function tidy(tags: HTMLElement[], pins: HTMLElement[] = []) {
-  for (const tag of tags) tag.classList.remove('quiet')
-  const taken = pins.map((p) => p.getBoundingClientRect())
+  const taken = [...pins, ...document.querySelectorAll('.float')].map((p) => p.getBoundingClientRect())
   for (const tag of tags) {
-    const a = tag.getBoundingClientRect()
-    if (taken.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) tag.classList.add('quiet')
-    else taken.push(a)
+    const free = SIDES.some((side) => {
+      tag.className = side
+      const a = tag.getBoundingClientRect()
+      return !taken.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+    })
+    if (free) taken.push(tag.getBoundingClientRect())
+    else tag.className = 'quiet'
   }
 }
 
@@ -70,6 +94,11 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       m.addLayer({ id: 'path', type: 'line', source: 'path', layout, paint: { 'line-color': '#1D4ED8', 'line-width': 4 } })
       m.addLayer({ id: 'slow', type: 'line', source: 'slow', layout, paint: { 'line-color': SLOW, 'line-width': 5 } })
       m.addLayer({ id: 'gaps', type: 'line', source: 'gaps', layout, paint: { 'line-color': '#55635B', 'line-width': 3, 'line-dasharray': [0.1, 2.5] } })
+      m.addImage('ride-arrow', arrow(), { pixelRatio: 2 })
+      m.addLayer({
+        id: 'arrows', type: 'symbol', source: 'path',
+        layout: { 'symbol-placement': 'line', 'symbol-spacing': 100, 'icon-image': 'ride-arrow', 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+      })
       setMap(m)
     })
     return () => {
@@ -94,9 +123,9 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       return [new Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat(r.position).addTo(map)]
     })
     // The chosen rider's tag comes first, then those on duty, and those off duty last.
-    const tags = ['.selected', '.on_duty', '.on_break, .no_signal', '*']
+    const inOrder = ['.selected', '.on_duty', '.on_break, .no_signal', '*']
       .flatMap((kind) => markers.map((m) => m.getElement()).filter((el) => el.matches(kind)))
-      .map((el) => el.querySelector('span')!)
+    const tags = [...new Set(inOrder)].map((el) => el.querySelector('span')!) // each once, or a tag would cover itself
     const place = () => tidy(tags)
     place()
     map.on('moveend', place)
@@ -140,14 +169,17 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       : `At the base ${count(visits.length, 'time')}, ${duration(visits.reduce((ms, s) => ms + s.end - s.start, 0))}`, BASE)] : []
     for (const s of stops) if (!s.atBase) pins.push(noted('stop', String(s.stopNumber), [s.lng!, s.lat!], stopWords(s), colorOf(s)))
     for (const s of slow) pins.push(noted('slow', '', s.path[Math.floor(s.path.length / 2)], `Slow ${duration(s.end - s.start)} (possible traffic)`, SLOW))
+    const all = path.flat()
+    const ends = day && all.length ? rideEnds(day.journey, day.shifts) : null
+    if (ends) {
+      const stopNotes = notes.splice(0) // start and end come first where there is little room
+      pins.push(noted('start', '', all[0], `Start ${clock(ends.start)}`, ''))
+      if (ends.end !== null) pins.push(noted('end', '', all[all.length - 1], `End ${clock(ends.end)}`, ''))
+      notes.push(...stopNotes)
+    }
     const place = () => tidy(notes, pins.map((p) => p.getElement()))
     place()
     map.on('moveend', place)
-    const all = path.flat()
-    if (day && all.length) {
-      pins.push(pin('start', '', all[0]))
-      if (day.shifts.at(-1)?.endedAt != null) pins.push(pin('end', '', all[all.length - 1]))
-    }
     return () => {
       map.off('moveend', place)
       pins.forEach((p) => p.remove())
