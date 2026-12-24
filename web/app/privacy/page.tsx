@@ -17,6 +17,8 @@ export default function Page() {
 
       <h2>Riders</h2>
       <p>The app records location, its accuracy, speed and time, only between Start duty and End duty, and never during a break. From version 1.2.1 it also notes, with each position, whether the phone feels steps and how strongly it moves, whether it is charging, how many satellites it sees, and whether its clock is right. We use this to learn to tell walking from driving. Riders use a code name. We also keep when duty and breaks start and end.</p>
+      <p>From version 1.2.2, duty can also start by itself when the phone notices that the rider drives. This happens only if the owner turns it on and the rider agrees in the app, only within the rider&apos;s duty hours, and not again in the same duty hours after the rider ends duty. The phone then shows a notice with an End duty button. For this, Android asks the rider to allow location all the time, but nothing is recorded off duty.</p>
+      <p>This version also sends short logs that help us find faults: how long the app took to start, the battery level, why Android stopped the app, and on duty when the phone noticed driving, walking or standing. They never hold a place. Logs older than 30 days are deleted when newer ones arrive.</p>
 
       <h2>Who can see it</h2>
       <ul className="bullets">
@@ -33,7 +35,7 @@ export default function Page() {
       <p>In a TiDB Cloud database in Singapore, behind our website on Vercel. Until it is sent, a journey is kept on the rider&apos;s phone. Maps come from OpenFreeMap, which sees which area a viewer looks at, but not the riders.</p>
 
       <h2>Deleting it</h2>
-      <p>An owner can remove a rider, which deletes the rider&apos;s journeys at once. To delete an owner account, write to the support address shown when you sign in with Google, or open an issue on the <a href="https://github.com/madeelch1/teamtracker/issues">project page</a>.</p>
+      <p>An owner can remove a rider, which deletes the rider&apos;s journeys and logs at once. To delete an owner account, write to the support address shown when you sign in with Google, or open an issue on the <a href="https://github.com/madeelch1/teamtracker/issues">project page</a>.</p>
     </main>
   )
 }

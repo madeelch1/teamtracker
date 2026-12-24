@@ -652,8 +652,9 @@ test('a sync tells the phone which app version is the newest', async () => {
 test('a phone with a test version is told about the newest test version, others only about the main one', async () => {
   const r = await joined('Falcon')
   const latest = async (app: unknown) => (await api.sync(r.token, { shifts: [], points: [], app })).body.latestApp
-  for (const app of ['1.2.1', '1.2.2', '1.2.10', '1.3.0']) assert.equal(await latest(app), LATEST_TEST_APP, app)
-  for (const app of ['1.1.4', '1.0.0', undefined, 7, 'x']) assert.equal(await latest(app), LATEST_APP, String(app))
+  for (const app of ['1.2.2', '1.2.10', '1.3.0']) assert.equal(await latest(app), LATEST_TEST_APP, app)
+  // 1.2.1 can only open the main download, which would be an older kind of app for it
+  for (const app of ['1.2.1', '1.2.0', '1.1.4', '1.0.0', undefined, 7, 'x']) assert.equal(await latest(app), LATEST_APP, String(app))
 })
 
 test('the owner sets duty hours and automatic start, and the phone gets them with its next sync', async () => {
