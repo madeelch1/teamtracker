@@ -686,7 +686,7 @@ test('a day and a ride say when they start and end, and one that goes on has no 
   const later = (type: 'no_data' | 'stop' | 'break') => ({ type, start: T + 50 * min, end: T + 80 * min, distanceM: 0 })
   assert.equal(rideEnds({ segments: [...segments, later('no_data')] }, [{ startedAt: T, endedAt: T + 80 * min }])!.end, T + 50 * min, 'silence is not part of the ride')
   for (const type of ['stop', 'break'] as const)
-    assert.equal(ends({ ...day(null), journey: { ...journey, segments: [...segments, later(type)] } }, 1)!.end, T + 50 * min, `over at a long ${type}`)
+    assert.equal(ends({ ...day(null), journey: { ...journey, segments: [...segments, later(type)] } } as never, 1)!.end, T + 50 * min, `over at a long ${type}`)
   const again = { ...day(null), shifts: [{ startedAt: T, endedAt: T + 50 * min }, { startedAt: T + 70 * min, endedAt: null }] }
   assert.equal(ends(again as never, 1)!.end, T + 50 * min, 'the ride of an earlier duty is over')
 })
