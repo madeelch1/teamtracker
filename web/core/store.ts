@@ -4,11 +4,17 @@ import type { SyncPoint, SyncShift } from './sync.ts'
 
 export type Team = { id: number; name: string; code: string }
 /** base: the place riders work from, if the owner chose one. Only the owner sees it. */
-export type OwnedTeam = Team & { email: string; isPublic: boolean; base: LatLng | null }
+export type OwnedTeam = Team & { email: string; isPublic: boolean; base: LatLng | null; autoStart: boolean }
+/** What it takes for duty to start by itself: minutes of the day, by the clock of the phone. */
+export type DutyHours = { dutyFrom: number; dutyTo: number }
+export const DAY_SHIFT: DutyHours = { dutyFrom: 7 * 60, dutyTo: 22 * 60 }
+/** What a phone must know. watchedAt: when the owner last had this rider open. */
+export type Phone = DutyHours & { id: string; autoStart: boolean; watchedAt: number | null }
+export type Log = { id: string; at: number; kind: string; detail: string }
 /** What one stretch of work came to. Worked out from its points, then kept. */
 export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
 export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
-export type RiderRow = {
+export type RiderRow = DutyHours & {
   id: string
   name: string
   joined: boolean
@@ -38,6 +44,7 @@ export interface Store {
   demoTeams(): Promise<Team[]>
   setPublic(teamId: number, isPublic: boolean): Promise<void>
   setBase(teamId: number, base: LatLng | null): Promise<void>
+  setAutoStart(teamId: number, on: boolean): Promise<void>
 
   riders(teamId: number): Promise<RiderRow[]>
   /** Shifts and breaks that were going on at some time between the two. */
@@ -49,13 +56,20 @@ export interface Store {
   addRider(teamId: number, id: string, name: string, codeHash: string, codeSealed: string): Promise<boolean>
   /** False when the team has no such rider. */
   setCode(teamId: number, id: string, codeHash: string, codeSealed: string): Promise<boolean>
+  /** False when the team has no such rider. */
+  setHours(teamId: number, id: string, from: number, to: number): Promise<boolean>
+  /** The owner has this rider open. */
+  watch(teamId: number, id: string, now: number): Promise<void>
   removeRider(teamId: number, id: string): Promise<void>
   /** Null when the team has no such rider. */
   day(teamId: number, riderId: string, start: number, end: number): Promise<{ name: string; shifts: Shift[]; points: Point[] } | null>
 
   /** Links a phone, unlinks the rider's old one and ends any open shift. Null when the codes are not valid. */
   claimCode(teamCode: string, codeHash: string, codeSealed: string, tokenHash: string): Promise<{ id: string; name: string; team: Team } | null>
-  riderByToken(tokenHash: string): Promise<string | null>
+  phone(tokenHash: string): Promise<Phone | null>
+  /** Logs older than 30 days are deleted. Saving the same one twice changes nothing. */
+  saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
+  logs(riderId: string): Promise<Log[]>
   /** Saving the same item twice must change nothing. */
   save(riderId: string, shifts: SyncShift[], points: SyncPoint[]): Promise<void>
   /** The rider's shifts, oldest first. */

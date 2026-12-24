@@ -1,9 +1,12 @@
 // Checks what a phone sends before it reaches the database.
 
 import type { Kind, Sense } from './journey.ts'
+import type { Log } from './store.ts'
 
 export const MAX_POINTS = 500
 const MAX_SHIFTS = 100
+const MAX_LOGS = 100
+const MAX_DETAIL = 500
 const CLOCK_TOLERANCE_MS = 10 * 60_000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -16,7 +19,7 @@ export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: nu
  * The phone may delete rejected items, because they can never be saved. Items with a time still to come are in
  * neither list: the phone's clock is ahead, so it keeps them and sends them again until the time has come.
  */
-type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; rejectedIds: string[] }
+type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; logs: Log[]; rejectedIds: string[] }
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
@@ -46,13 +49,13 @@ const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
  * must carry the same times, because the database keeps a point once per id and time.
  */
 export function parseSync(body: unknown, now: number): SyncBatch | null {
-  const { points, shifts, clock } = (body ?? {}) as { points?: unknown; shifts?: unknown; clock?: Counter }
+  const { points, shifts, logs, clock } = (body ?? {}) as { points?: unknown; shifts?: unknown; logs?: unknown; clock?: Counter }
   if (!Array.isArray(points) || !Array.isArray(shifts)) return null
   if (points.length > MAX_POINTS || shifts.length > MAX_SHIFTS) return null
 
   const isTime = (v: unknown): v is number => between(v, 1, now + CLOCK_TOLERANCE_MS)
   const isAhead = (v: unknown) => typeof v === 'number' && v > now + CLOCK_TOLERANCE_MS
-  const batch: SyncBatch = { points: [], shifts: [], rejectedIds: [] }
+  const batch: SyncBatch = { points: [], shifts: [], logs: [], rejectedIds: [] }
 
   for (const s of shifts) {
     if (!isId(s?.id)) continue
@@ -73,6 +76,13 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
         sense: parseSense(p.sense, clock, now),
       })
     else batch.rejectedIds.push(p.id)
+  }
+  for (const l of Array.isArray(logs) ? logs.slice(0, MAX_LOGS) : []) {
+    if (!isId(l?.id)) continue
+    const detail = JSON.stringify(l.detail ?? null)
+    if (isTime(l.at) && typeof l.kind === 'string' && /^[a-z-]{1,30}$/.test(l.kind) && detail.length <= MAX_DETAIL)
+      batch.logs.push({ id: l.id, at: Math.round(l.at), kind: l.kind, detail })
+    else batch.rejectedIds.push(l.id)
   }
   return batch
 }

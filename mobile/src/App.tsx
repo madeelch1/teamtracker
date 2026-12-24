@@ -6,7 +6,7 @@ import { DutyScreen } from './DutyScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { HoursScreen } from './HoursScreen.tsx'
 import { JoinScreen } from './JoinScreen.tsx'
-import { getMember, ready, store, type Member } from './phone.ts'
+import { firstScreen, getMember, ready, store, type Member } from './phone.ts'
 import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
@@ -41,6 +41,8 @@ function Pages() {
     const back = BackHandler.addEventListener('hardwareBackPress', () => { setPage('duty'); return true })
     return () => back.remove()
   }, [page])
+
+  useEffect(() => { if (member !== undefined) firstScreen() }, [member])
 
   const onReplaced = useCallback(() => {
     setReplaced(true)

@@ -27,7 +27,6 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
     if (problem instanceof HttpError && problem.status === 401) onSignedOut()
   }, [onSignedOut])
   const loadTeam = useCallback(async (signal?: AbortSignal) => setTeam(await load(`/api/riders?${common}`, signal)), [common])
-  useRefresh(loadTeam, onResult)
 
   const choose = useCallback((id: string) => {
     setChosenId(id)
@@ -36,6 +35,8 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
 
   const riders = team?.riders ?? []
   const rider = riders.find((r) => r.id === chosenId) ?? riders.find((r) => r.status === 'on_duty') ?? riders[0]
+  // The phone of an open rider on duty sends every few seconds, so the list keeps up with it.
+  useRefresh(loadTeam, onResult, rider?.status === 'on_duty' ? 5_000 : 15_000)
   const maxDate = now ? today(now) : ''
   const date = chosenDate ?? maxDate
   const key = rider && date ? `${rider.id}/journey?date=${date}&${common}` : ''

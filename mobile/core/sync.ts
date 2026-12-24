@@ -5,7 +5,8 @@ import type { Fix } from './recorder.ts'
 type SavedPoint = Fix & { id: string; shiftId: string }
 export type Kind = 'work' | 'break'
 export type SavedShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
-export type Batch = { points: SavedPoint[]; shifts: SavedShift[] }
+export type SavedLog = { id: string; at: number; kind: string; detail: Record<string, unknown> }
+export type Batch = { points: SavedPoint[]; shifts: SavedShift[]; logs: SavedLog[] }
 export type Reply = { status: number; savedIds: string[]; rejectedIds: string[] }
 export type SyncResult = 'synced' | 'waiting' | 'join_again'
 
@@ -17,11 +18,13 @@ export interface Outbox {
 
 export function createSync(outbox: Outbox, send: (batch: Batch) => Promise<Reply>, batchSize = 200) {
   let running: Promise<SyncResult> | null = null
+  let asking = false
 
   async function run(): Promise<SyncResult> {
     for (;;) {
       const batch = await outbox.nextBatch(batchSize)
-      if (batch.points.length + batch.shifts.length === 0) return 'synced'
+      const empty = batch.points.length + batch.shifts.length + batch.logs.length === 0
+      if (empty && !asking) return 'synced'
       let reply: Reply
       try {
         reply = await send(batch)
@@ -30,11 +33,14 @@ export function createSync(outbox: Outbox, send: (batch: Batch) => Promise<Reply
       }
       if (reply.status === 401) return 'join_again'
       if (reply.status !== 200) return 'waiting'
+      asking = false
+      if (empty) return 'synced'
       const done = [...reply.savedIds, ...reply.rejectedIds]
       if (done.length === 0) return 'waiting' // no progress, so do not loop
       await outbox.markDone(done)
     }
   }
 
-  return (): Promise<SyncResult> => (running ??= run().finally(() => (running = null)))
+  /** ask: also when nothing is waiting, for news from the server such as the duty hours. */
+  return (ask = false): Promise<SyncResult> => (asking ||= ask, running ??= run().finally(() => (running = null)))
 }

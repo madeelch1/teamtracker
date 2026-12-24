@@ -21,9 +21,9 @@ export type Ride = {
 }
 export type DemoRider = Pick<Rider, 'id' | 'name' | 'status' | 'lastSeenAt' | 'position'> & { teamName: string }
 export type Team = {
-  teamId: number; teamName: string; teamCode: string; email: string; isPublic: boolean
+  teamId: number; teamName: string; teamCode: string; email: string; isPublic: boolean; autoStart: boolean
   teams: { id: number; name: string }[]
-  riders: { id: string; name: string; joined: boolean; riderCode: string | null }[]
+  riders: { id: string; name: string; joined: boolean; riderCode: string | null; dutyFrom: number; dutyTo: number }[]
 }
 export type Day = { name: string; date: string; shifts: Shift[]; workedMs: number; breakMs: number; journey: Journey; base?: LatLng | null }
 /** The day with only one of its rides, so the map shows that ride alone, with its start and end. */

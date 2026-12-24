@@ -73,11 +73,11 @@ test('times are kept exactly as the phone recorded them, however late the upload
 test('the phone may be up to 10 minutes ahead', () => {
   const at = (ms: number) => parseSync({ shifts: [], points: [point(1, { recordedAt: NOW + ms })] }, NOW)!
   assert.equal(at(600_000).points.length, 1)
-  assert.deepEqual(at(600_001), { points: [], shifts: [], rejectedIds: [] })
+  assert.deepEqual(at(600_001), { points: [], shifts: [], logs: [], rejectedIds: [] })
 })
 test('a duty ending too far ahead waits on the phone, and one ending before it starts is rejected', () => {
   const ends = (endedAt: number) => parseSync({ shifts: [{ ...shift, endedAt }], points: [] }, NOW)!
-  assert.deepEqual(ends(NOW + 600_001), { points: [], shifts: [], rejectedIds: [] })
+  assert.deepEqual(ends(NOW + 600_001), { points: [], shifts: [], logs: [], rejectedIds: [] })
   assert.deepEqual(ends(shift.startedAt - 1).rejectedIds, [shift.id])
 })
 test('a batch of more than 100 duties is refused', () => {

@@ -29,6 +29,7 @@ function toRider(r: Record<string, unknown>): RiderRow {
   const onDuty = num(r.started_at) !== null && num(r.ended_at) === null
   return {
     id: String(r.id), name: String(r.name), joined: r.token_hash !== null, codeSealed: r.code_sealed === null ? null : String(r.code_sealed),
+    dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to),
     onDuty, onBreak: onDuty && r.kind === 'break', since: num(r.started_at), dutyEndedAt: num(r.ended_at),
     lastSeenAt: num(r.last_seen_at), lat: num(r.last_lat), lng: num(r.last_lng), sharedUntil: num(r.shared_until),
   }
@@ -90,10 +91,10 @@ export function sqlStore(run: Run): Store {
     async ownerTeam(ownerId, teamId) {
       const [o] = (await run('SELECT email, team_id FROM owners WHERE id = ?', [ownerId])).rows
       if (!o) return null
-      const [t] = (await run('SELECT id, name, code, is_public, base_lat, base_lng FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
+      const [t] = (await run('SELECT id, name, code, is_public, base_lat, base_lng, auto_start FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
       if (!t) return null
       const base = num(t.base_lat) === null || num(t.base_lng) === null ? null : { lat: Number(t.base_lat), lng: Number(t.base_lng) }
-      return { ...toTeam(t), email: String(o.email), isPublic: Number(t.is_public) === 1, base }
+      return { ...toTeam(t), email: String(o.email), isPublic: Number(t.is_public) === 1, base, autoStart: Number(t.auto_start) === 1 }
     },
 
     async teams(ownerId) {
@@ -124,6 +125,10 @@ export function sqlStore(run: Run): Store {
 
     async setBase(teamId, base) {
       await run('UPDATE teams SET base_lat = ?, base_lng = ? WHERE id = ?', [base?.lat ?? null, base?.lng ?? null, teamId])
+    },
+
+    async setAutoStart(teamId, on) {
+      await run('UPDATE teams SET auto_start = ? WHERE id = ?', [Number(on), teamId])
     },
 
     async riders(teamId) {
@@ -157,9 +162,19 @@ export function sqlStore(run: Run): Store {
       return (await run('UPDATE riders SET code_hash = ?, code_sealed = ? WHERE id = ? AND team_id = ?', [codeHash, codeSealed, id, teamId])).affected === 1
     },
 
+    async setHours(teamId, id, from, to) {
+      if (!(await inTeam(teamId, id))) return false
+      await run('UPDATE riders SET duty_from = ?, duty_to = ? WHERE id = ? AND team_id = ?', [from, to, id, teamId])
+      return true
+    },
+
+    async watch(teamId, id, now) {
+      await run('UPDATE riders SET watched_at = ? WHERE id = ? AND team_id = ?', [now, id, teamId])
+    },
+
     async removeRider(teamId, id) {
       if (!(await inTeam(teamId, id))) return
-      for (const table of ['points', 'shifts', 'shares']) await run(`DELETE FROM ${table} WHERE rider_id = ?`, [id])
+      for (const table of ['points', 'shifts', 'shares', 'phone_logs']) await run(`DELETE FROM ${table} WHERE rider_id = ?`, [id])
       await run('DELETE FROM riders WHERE id = ?', [id])
     },
 
@@ -190,9 +205,24 @@ export function sqlStore(run: Run): Store {
       return { id, name: String(r.rider_name), team: toTeam(r) }
     },
 
-    async riderByToken(tokenHash) {
-      const [r] = (await run('SELECT id FROM riders WHERE token_hash = ?', [tokenHash])).rows
-      return r ? String(r.id) : null
+    async phone(tokenHash) {
+      const [r] = (await run(
+        `SELECT r.id, r.duty_from, r.duty_to, r.watched_at, t.auto_start
+         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.token_hash = ?`, [tokenHash])).rows
+      if (!r) return null
+      return { id: String(r.id), dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to), watchedAt: num(r.watched_at), autoStart: Number(r.auto_start) === 1 }
+    },
+
+    async saveLogs(riderId, logs, now) {
+      if (!logs.length) return
+      await run(`INSERT IGNORE INTO phone_logs (id, rider_id, at, kind, detail) VALUES ${marks(logs.length, 5)}`,
+        logs.flatMap((l) => [l.id, riderId, l.at, l.kind, l.detail]))
+      await run('DELETE FROM phone_logs WHERE rider_id = ? AND at < ?', [riderId, now - 30 * DAY_MS])
+    },
+
+    async logs(riderId) {
+      const { rows } = await run('SELECT id, at, kind, detail FROM phone_logs WHERE rider_id = ? ORDER BY at', [riderId])
+      return rows.map((l) => ({ id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: String(l.detail) }))
     },
 
     async save(riderId, shifts, points) {

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, Pressable, StatusBar, Text, View } from 'react-native'
-import { hourMinute, timeOnDuty } from '../core/clock.ts'
+import { hourMinute, hoursText, minuteOfDay, timeOnDuty } from '../core/clock.ts'
 import { weakGps } from '../core/sense.ts'
 import type { Duty, Summary } from '../core/phoneStore.ts'
 import { Button } from './Button.tsx'
-import { isBatteryLimited } from './native.ts'
-import { GET_APP, hasNewVersion, store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
+import { agree, isBatteryLimited, settings, type Settings } from './native.ts'
+import { GET_APP, getNewVersion, hasNewVersion, store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
 import { Stats } from './Stats.tsx'
 import { color, looks, styles } from './theme.ts'
-import { endDuty, lastGoodFix, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
+import { allowAlways, endDuty, lastGoodFix, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
 
 const PROBLEMS: Record<StartProblem | 'failed', string> = {
   permission: 'Team Tracker needs your location while you are on duty.',
@@ -17,31 +17,32 @@ const PROBLEMS: Record<StartProblem | 'failed', string> = {
   failed: 'That did not work. Try again.',
 }
 
-type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean }
+type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean; settings: Settings | null }
 type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void }
 
 export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
   const [now, setNow] = useState<Now | null>(null)
   const [busy, setBusy] = useState(false)
   const [justEnded, setJustEnded] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
   const [problem, setProblem] = useState<keyof typeof PROBLEMS | null>(null)
 
   const refresh = useCallback(async () => {
     const time = Date.now()
     const [duty, summary, waiting, located] = await Promise.all([store.duty(), store.summary(time), store.waiting(), locationIsOn()])
-    setNow({ time, duty, summary, waiting, located, batteryLimited: isBatteryLimited() })
+    setNow({ time, duty, summary, waiting, located, batteryLimited: isBatteryLimited(), settings: settings() })
     if (syncResult() === 'join_again') onReplaced()
   }, [onReplaced])
 
   useEffect(() => {
     void refresh()
-    void syncNow().then(refresh)
+    void syncNow(true).then(refresh)
     const timer = setInterval(() => {
       if (AppState.currentState !== 'active') return
       void syncIfDue()
       void refresh()
     }, 2000)
-    const opened = AppState.addEventListener('change', (s) => { if (s === 'active') void syncNow().then(refresh) })
+    const opened = AppState.addEventListener('change', (s) => { if (s === 'active') void syncNow(true).then(refresh) })
     return () => {
       clearInterval(timer)
       opened.remove()
@@ -65,6 +66,20 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
       { text: 'End duty', onPress: () => void press(endDuty, true) },
     ])
 
+  // What the rider agrees to, in full, before Android asks its own questions
+  const askSelfStart = (s: Settings) =>
+    Alert.alert('Start duty by itself?',
+      `When you begin to drive between ${hoursText(s)}, duty starts and your location is recorded, even if you forgot to tap Start duty or the app is closed. You always see a notice, and can end it there.\n\nOutside these hours, and after you end duty, nothing is recorded. It ends by itself after ${minuteOfDay(s.dutyTo)}, once you are parked.\n\nAndroid will ask two questions. Choose Allow, then Allow all the time.`, [
+        { text: 'No thanks', style: 'cancel', onPress: () => { agree(false); void refresh() } },
+        { text: 'I agree', onPress: () => void allowAlways(true).then((ok) => { setNote(ok ? null : 'Automatic start is not on yet. In settings, tap Permissions, then Location, then Allow all the time.'); return refresh() }) },
+      ])
+  async function install() {
+    setNote('Downloading the new version. Keep the app open.')
+    const answer = await getNewVersion()
+    if (answer === 'browser') void Linking.openURL(GET_APP)
+    setNote(answer === 'permission' ? 'Allow Team Tracker to install apps, come back, and tap Update again.' : null)
+  }
+
   if (!now) return null
   const { duty, summary, waiting } = now
   const { state } = duty
@@ -82,7 +97,13 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
     : state !== 'break' && now.batteryLimited
       ? { text: 'This phone may stop recording to save battery. In settings, tap Battery, then Unrestricted.', link: 'Open settings', onPress: openSettings }
     : state === 'off' && hasNewVersion()
-      ? { text: 'A new version of Team Tracker is ready.', link: 'Get the new version', onPress: () => void Linking.openURL(GET_APP) }
+      ? { text: note ?? 'A new version of Team Tracker is ready.', link: 'Update', onPress: () => void install() }
+    : note
+      ? { text: note, link: 'Open settings', onPress: () => { setNote(null); openSettings() } }
+    : state === 'off' && now.settings?.ownerWants && now.settings.agreed === null
+      ? { text: 'Your team can let duty start by itself when you drive, so no trip is lost.', link: 'Read more', onPress: () => askSelfStart(now.settings!) }
+    : state === 'off' && now.settings?.ownerWants && now.settings.agreed && !(now.settings.always && now.settings.activity)
+      ? { text: 'Automatic start is not working, because Android no longer allows it.', link: 'Allow it again', onPress: () => askSelfStart(now.settings!) }
     : null
 
   const view = {

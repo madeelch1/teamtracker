@@ -7,7 +7,7 @@ export type Fix = { lat: number; lng: number; accuracy: number | null; speed: nu
 type Place = { lat: number; lng: number }
 
 const MIN_MOVE_M = 10
-const STILL_HERE_MS = 60_000
+const STILL_HERE_MS = 55_000 // a parked phone gives a position about once a minute, sometimes a little early
 const MAX_ACCURACY_M = 100
 const GAP_MS = 2 * 60_000
 const STEP_M = 25 // shorter moves are GPS drift

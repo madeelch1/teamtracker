@@ -2,9 +2,8 @@
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import { PermissionsAndroid, Platform } from 'react-native'
-import { senseFor } from '../core/sense.ts'
 import * as native from './native.ts'
-import { noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
+import { getMember, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
 export type StartProblem = 'permission' | 'precise' | 'gps'
@@ -17,28 +16,54 @@ let goodAt = Date.now()
 /** When the last good position came, or the app was opened. */
 export const lastGoodFix = () => goodAt
 
+// Our own recorder (modules/ride-sense). It keeps everything until told what is saved.
+let [fixesDone, logsDone] = [0, 0]
+async function collect(): Promise<void> {
+  await ready
+  const news = native.take(fixesDone, logsDone)
+  if (!news) return
+  // Duty started because the rider drives. Nothing happens if a duty is already going on.
+  if (news.selfStartedAt !== null && (await getMember())) await store.startDuty(news.selfStartedAt)
+  for (const fix of news.fixes) {
+    if (await store.record(fix)) noteSaved(fix.recordedAt)
+    if ((fix.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
+  }
+  fixesDone = news.lastFix
+  for (const l of news.logs) await store.log(l.at, l.kind, l.detail)
+  logsDone = news.lastLog
+  if (news.endAsked) await finishDuty()
+}
+function onRing(): Promise<void> {
+  const work = queue.then(collect)
+  queue = work.catch(() => {})
+  return work.then(syncIfDue).catch(() => {}).finally(native.rest)
+}
+native.onRing(() => void onRing())
+if (native.records) void onRing() // Android may have started the app only for this
+
+// Expo's recorder, for versions without our own Android code.
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, ({ data, error }) => {
   if (error || !data) return Promise.resolve()
-  // At once, before waiting for anything: it must fit the positions
-  const [reading, now] = [native.read(), Date.now()]
   const work = queue.then(async () => {
     await ready
-    const newest = Math.max(...data.locations.map((l) => l.timestamp))
     for (const { coords, timestamp, mocked } of data.locations) {
       const saved = await store.record({
         lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, speed: coords.speed, recordedAt: Math.round(timestamp), mocked,
-        sense: senseFor(reading, timestamp, newest, now),
       })
       if ((coords.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
       if (saved) noteSaved(Math.round(timestamp))
     }
-    if (!(await store.isWorking())) native.stop() // a position may still arrive just after Break or End duty
   })
   queue = work.catch(() => {})
   return work.then(syncIfDue)
 })
 
-const beginUpdates = () =>
+async function beginUpdates(): Promise<void> {
+  if (!native.records) return expoUpdates()
+  await stopExpo() // still running after an update from an older version
+  if (!native.begin()) throw new Error('Android refused')
+}
+const expoUpdates = () =>
   Location.startLocationUpdatesAsync(TASK, {
     accuracy: Location.Accuracy.High,
     timeInterval: 5_000, // dense points draw the real path; parked phones still save only once a minute
@@ -50,17 +75,26 @@ const beginUpdates = () =>
     },
   })
 
-async function stopUpdates() {
-  native.stop()
-  if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK)
+async function stopExpo() {
+  try {
+    if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK)
+  } catch {
+    // It was not running
+  }
 }
 
 export const locationIsOn = () => Location.hasServicesEnabledAsync()
 /** Shows Android's own "turn on location" question. */
 export const turnOnLocation = () => Location.enableNetworkProviderAsync().catch(() => {})
 
-/** Returns what the rider must fix first, or null when tracking has started. */
-async function track(): Promise<StartProblem | null> {
+/** Stops recording first, so that nothing starts the duty again while it is being ended. */
+async function stopUpdates(onBreak: boolean, at: number | null) {
+  native.end(onBreak, at)
+  await stopExpo()
+}
+
+/** Returns what the rider must fix first, or null when recording may start. */
+async function allow(): Promise<StartProblem | null> {
   const allowed = await Location.requestForegroundPermissionsAsync()
   if (!allowed.granted) return 'permission'
   if (allowed.android?.accuracy === 'coarse') return 'precise'
@@ -71,43 +105,79 @@ async function track(): Promise<StartProblem | null> {
   // Tracking works without this. It only decides whether the notice is visible.
   if (Platform.OS === 'android' && Platform.Version >= 33)
     await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
-  await beginUpdates()
   return null
 }
 
 export async function startDuty(): Promise<StartProblem | null> {
-  const problem = await track()
+  const problem = await allow()
   if (problem) return problem
-  await store.startDuty(Date.now())
+  await inTurn(async () => { // so that the first position waits until the duty is saved
+    await beginUpdates()
+    await store.startDuty(Date.now())
+  })
   void syncNow()
   return null
 }
 
 export async function resume(): Promise<StartProblem | null> {
-  const problem = await track()
+  const problem = await allow()
   if (problem) return problem
-  await store.resume(Date.now())
+  await inTurn(async () => {
+    await beginUpdates()
+    await store.resume(Date.now())
+  })
   void syncNow()
   return null
 }
 
+/** One thing at a time, also with the positions that keep coming. */
+function inTurn(work: () => Promise<void>): Promise<void> {
+  const done = queue.then(work)
+  queue = done.catch(() => {})
+  return done
+}
+async function finishDuty(): Promise<void> {
+  const now = Date.now()
+  await stopUpdates(false, now)
+  await store.endDuty(now)
+}
+
 export async function takeBreak(): Promise<null> {
-  await store.takeBreak(Date.now())
-  await stopUpdates()
+  await inTurn(async () => {
+    await collect()
+    await stopUpdates(true, null)
+    await store.takeBreak(Date.now())
+  })
   void syncNow()
   return null
 }
 
 export async function endDuty(): Promise<null> {
-  await store.endDuty(Date.now())
-  await stopUpdates()
+  await inTurn(async () => {
+    await collect()
+    await finishDuty()
+  })
   void syncNow()
   return null
 }
 
+/** Lets duty start by itself, and recording go on after a restart. False when Android did not allow it. */
+export async function allowAlways(selfStart: boolean): Promise<boolean> {
+  if (await allow()) return false
+  if (selfStart && Platform.OS === 'android' && Platform.Version >= 29)
+    if ((await PermissionsAndroid.request('android.permission.ACTIVITY_RECOGNITION')) !== 'granted') return false
+  if (!(await Location.requestBackgroundPermissionsAsync()).granted) return false
+  if (selfStart) native.agree(true)
+  return true
+}
+
 /** Tracking stops if the app was closed or the phone restarted during duty. Opening the app continues it. */
 export async function continueDuty(): Promise<void> {
-  await ready
-  if ((await store.duty()).state === 'work') await beginUpdates()
-  else await stopUpdates()
+  await inTurn(async () => {
+    await collect() // duty may have started by itself a moment ago
+    const { state } = await store.duty()
+    if (state === 'work') await beginUpdates()
+    else await stopUpdates(state === 'break', null)
+  })
+  native.watch() // Android may have forgotten it
 }

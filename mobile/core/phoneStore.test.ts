@@ -42,6 +42,30 @@ test('storage that is set up still opens when nothing more can be written', asyn
   assert.equal((await full.duty()).state, 'work')
 })
 
+test('logs are sent once, kept until the server has them, and are not counted as waiting', async () => {
+  await store.log(T0, 'start', { firstScreenMs: 900 })
+  await store.log(T0 + 5, 'pace', { parked: true })
+  const sent = (await store.nextBatch(200)).logs
+  assert.deepEqual(sent.map(({ at, kind, detail }) => ({ at, kind, detail })), [
+    { at: T0, kind: 'start', detail: { firstScreenMs: 900 } }, { at: T0 + 5, kind: 'pace', detail: { parked: true } }])
+  assert.equal(await store.waiting(), 0)
+  await store.markDone([sent[0].id])
+  assert.deepEqual((await store.nextBatch(200)).logs.map((l) => l.kind), ['pace'])
+})
+
+test('a phone that never gets online keeps only its newest thousand logs', async () => {
+  for (let i = 0; i < 1005; i++) await store.log(T0 + i, 'pace', {})
+  assert.equal(Number((await sql().all('SELECT COUNT(*) AS n FROM logs'))[0].n), 1000)
+  assert.equal(Number((await sql().all('SELECT MIN(at) AS t FROM logs'))[0].t), T0 + 5)
+})
+
+test('logs of one rider never go out under the next one', async () => {
+  await store.joinAs('TEAM', 'Falcon')
+  await store.log(T0, 'start', {})
+  await store.joinAs('TEAM', 'Markhor')
+  assert.deepEqual((await store.nextBatch(200)).logs, [])
+})
+
 test('a set-up that was cut short is finished next time', async () => {
   db = new DatabaseSync(':memory:')
   const real = sql()

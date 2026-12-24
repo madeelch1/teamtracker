@@ -101,8 +101,8 @@ export function storeContract(label: string, store: Store) {
     const r = await rider()
     const next = hash()
     assert.equal((await store.claimCode(r.team.code, r.code, 'sealed', next))?.id, r.id)
-    assert.equal(await store.riderByToken(next), r.id)
-    assert.equal(await store.riderByToken(r.token), null)
+    assert.equal((await store.phone(next))?.id, r.id)
+    assert.equal(await store.phone(r.token), null)
     assert.equal(await store.claimCode((await owner()).team.code, r.code, 'sealed', hash()), null)
   })
 
@@ -156,8 +156,8 @@ export function storeContract(label: string, store: Store) {
 
   test(`${label}: token finds its rider, unknown token finds nobody`, async () => {
     const r = await rider()
-    assert.equal(await store.riderByToken(r.token), r.id)
-    assert.equal(await store.riderByToken(hash()), null)
+    assert.equal((await store.phone(r.token))?.id, r.id)
+    assert.equal(await store.phone(hash()), null)
   })
 
   test(`${label}: setCode needs a real rider`, async () => {
@@ -268,7 +268,7 @@ export function storeContract(label: string, store: Store) {
     await store.save(r.id, [s], [point(s.id, T0 + 30_000)])
     await store.claimCode(r.team.code, r.code, 'sealed', hash())
     assert.equal((await row(r.id)).dutyEndedAt, T0 + 30_000)
-    assert.equal(await store.riderByToken(r.token), null)
+    assert.equal(await store.phone(r.token), null)
   })
 
   test(`${label}: a day includes only its own points and the shifts that touch it`, async () => {
@@ -298,7 +298,54 @@ export function storeContract(label: string, store: Store) {
     await store.removeRider(r.team.id, r.id)
     assert.equal(await row(r.id), undefined)
     assert.equal(await store.day(r.team.id, r.id, T0 - 1, T0 + 1), null)
-    assert.equal(await store.riderByToken(r.token), null)
+    assert.equal(await store.phone(r.token), null)
+  })
+
+  test(`${label}: duty hours start at 7 to 22, and change for one rider of the team only`, async () => {
+    const [a, b] = [await rider(), await rider()]
+    assert.deepEqual([(await row(a.id)).dutyFrom, (await row(a.id)).dutyTo], [420, 1320])
+    assert.equal(await store.setHours(a.team.id, a.id, 1200, 300), true)
+    assert.equal(await store.setHours(a.team.id, a.id, 1200, 300), true, 'saving the same again')
+    const phone = await store.phone(a.token)
+    assert.deepEqual([phone?.dutyFrom, phone?.dutyTo], [1200, 300])
+    assert.equal((await row(b.id)).dutyFrom, 420)
+    const other = await owner()
+    assert.equal(await store.setHours(other.team.id, a.id, 0, 60), false)
+    assert.equal((await row(a.id)).dutyFrom, 1200)
+  })
+
+  test(`${label}: automatic start is off until the owner turns it on for that team`, async () => {
+    const o = await owner()
+    const id = randomUUID()
+    const [code, token] = [hash(), hash()]
+    await store.addRider(o.team.id, id, 'Auto', code, 'sealed')
+    await store.claimCode(o.team.code, code, 'sealed', token)
+    assert.deepEqual([(await store.phone(token))?.autoStart, o.team.autoStart], [false, false])
+    await store.setAutoStart(o.team.id, true)
+    assert.equal((await store.phone(token))?.autoStart, true)
+    assert.equal((await store.ownerTeam(o.id, null))?.autoStart, true)
+    assert.equal((await store.phone((await rider()).token))?.autoStart, false)
+  })
+
+  test(`${label}: a phone learns when its owner last watched it, and only its own owner counts`, async () => {
+    const r = await rider()
+    assert.equal((await store.phone(r.token))?.watchedAt, null)
+    await store.watch(r.team.id, r.id, T0)
+    assert.equal((await store.phone(r.token))?.watchedAt, T0)
+    await store.watch((await owner()).team.id, r.id, T0 + 5)
+    assert.equal((await store.phone(r.token))?.watchedAt, T0)
+  })
+
+  test(`${label}: phone logs are kept once, for 30 days, and go with the rider`, async () => {
+    const r = await rider()
+    const day = 86_400_000
+    const log = (at: number) => ({ id: randomUUID(), at, kind: 'start', detail: '{"ms":900}' })
+    const [old, one] = [log(T0 - 31 * day), log(T0)]
+    await store.saveLogs(r.id, [old, one], T0 - 31 * day)
+    await store.saveLogs(r.id, [one], T0)
+    assert.deepEqual(await store.logs(r.id), [one])
+    await store.removeRider(r.team.id, r.id)
+    assert.deepEqual(await store.logs(r.id), [])
   })
 
   test(`${label}: failed attempts are counted per person and since a time`, async () => {

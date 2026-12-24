@@ -24,7 +24,8 @@ export default {
     './plugins/startLogo.cjs',
     ['expo-location', {
       isAndroidForegroundServiceEnabled: true,
-      isAndroidBackgroundLocationEnabled: false,
+      // To go on after a restart, and to start by itself. Asked only when it is needed.
+      isAndroidBackgroundLocationEnabled: true,
       androidForegroundServiceIcon: './assets/icon-notice.png',
     }],
     'expo-sqlite',

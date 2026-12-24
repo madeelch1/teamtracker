@@ -1,118 +1,99 @@
 package pk.maloomat.ridesense
 
-import android.annotation.SuppressLint
 import android.content.Context
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.location.GnssStatus
-import android.location.LocationManager
-import android.os.BatteryManager
-import android.os.Handler
-import android.os.HandlerThread
 import android.os.PowerManager
+import android.os.Process
 import android.os.SystemClock
-import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
 
-/**
- * What the phone feels while on duty: steps, charging, satellites, and a clock nobody can set.
- * Asks for no permission of its own, and never sends raw readings to JavaScript.
- */
+/** The door between JavaScript and our own Android code. */
 class RideSenseModule : Module() {
   private val context: Context
     get() = requireNotNull(appContext.reactContext) { "The app is closing" }
-  private val rhythm = StepRhythm()
-  private var thread: HandlerThread? = null
-  private var satellites: Int? = null
-  private var satellitesAt = 0L
-
-  private val movement = object : SensorEventListener {
-    override fun onSensorChanged(e: SensorEvent) = synchronized(rhythm) {
-      rhythm.add(e.timestamp / 1_000_000, e.values[0], e.values[1], e.values[2])
-    }
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-  }
-  private val sky = object : GnssStatus.Callback() {
-    override fun onSatelliteStatusChanged(status: GnssStatus) = synchronized(rhythm) {
-      satellites = (0 until status.satelliteCount).count { status.usedInFix(it) }
-      satellitesAt = SystemClock.elapsedRealtime()
-    }
-  }
 
   override fun definition() = ModuleDefinition {
     Name("RideSense")
+    Events("ring")
 
-    /** Starts sensing if needed. Null for anything this phone cannot tell. */
-    Function("read") {
-      start()
-      val now = SystemClock.elapsedRealtime()
-      synchronized(rhythm) {
-        val felt = rhythm.read(now)
-        mapOf(
-          "cadence" to felt?.cadence,
-          "shake" to felt?.shake,
-          "satellites" to satellites?.takeIf { now - satellitesAt < FRESH_MS },
-          "charging" to (context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager)?.isCharging,
-        ) + counter()
-      }
+    OnCreate {
+      Recorder.bell = { sendEvent("ring", emptyMap<String, Any?>()) }
+      appContext.reactContext?.let { Recorder.logStops(it) }
     }
+    OnDestroy { Recorder.bell = null }
 
-    /** Milliseconds since the phone was switched on, and how many times it has been. */
-    Function("clock") { counter() }
+    Function("clock") { Senses.counter(context) }
 
-    Function("stop") { stop() }
+    /** Milliseconds since Android started the app. */
+    Function("sinceStart") { (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()).toDouble() }
 
     /** True when Android may stop the app to save battery. */
     Function("isBatteryLimited") {
       (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(context.packageName) == false
     }
 
-    OnDestroy { stop() }
-  }
-
-  private fun counter(): Map<String, Any?> = mapOf(
-    "awakeMs" to SystemClock.elapsedRealtime().toDouble(),
-    "boot" to Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 },
-  )
-
-  @SuppressLint("MissingPermission") // The app starts this only after the rider allowed location. If not, it is caught.
-  @Synchronized
-  private fun start() {
-    if (thread != null) return
-    val worker = HandlerThread("RideSense").apply { start() }
-    thread = worker
-    val handler = Handler(worker.looper)
-    val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-    sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-      // The sensor collects a few seconds by itself and hands them over together, which saves battery.
-      sensors.registerListener(movement, it, READING_US, TOGETHER_US, handler)
+    /** Starts recording, or goes on with it. Only while the app is open, or already recording. */
+    Function("begin") {
+      Memory(context).run {
+        working = true
+        onBreak = false
+      }
+      RideService.begin(context, "rider")
     }
-    try {
-      (context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.registerGnssStatusCallback(sky, handler)
-    } catch (_: SecurityException) {
-      // Satellites stay unknown
-    }
-  }
 
-  @Synchronized
-  private fun stop() {
-    val worker = thread ?: return
-    thread = null
-    (context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(movement)
-    (context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.unregisterGnssStatusCallback(sky)
-    worker.quitSafely()
-    synchronized(rhythm) {
-      rhythm.clear()
-      satellites = null
+    /** Stops recording. onBreak: the duty goes on later. */
+    Function("end") { onBreak: Boolean, at: Double? ->
+      Memory(context).run {
+        working = false
+        this.onBreak = onBreak
+        selfStartedAt = null
+        if (at != null) endedAt = at.toLong()
+      }
+      Recorder.endAsked = false
+      RideService.end(context)
+      Recorder.watchActivity(context)
     }
-  }
 
-  private companion object {
-    const val READING_US = 20_000 // 50 a second, so an engine is not mistaken for steps
-    const val TOGETHER_US = 2_000_000
-    const val FRESH_MS = 15_000L
+    /** What came after the numbers JavaScript has already saved. */
+    Function("take") { fixesDone: Int, logsDone: Int ->
+      val memory = Memory(context)
+      val (lastFix, fixes) = Recorder.fixes.after(fixesDone)
+      val (lastLog, logs) = Recorder.logs.after(logsDone)
+      mapOf(
+        "fixes" to fixes, "lastFix" to lastFix, "logs" to logs, "lastLog" to lastLog,
+        "selfStartedAt" to memory.selfStartedAt?.toDouble(), "endAsked" to Recorder.endAsked,
+      )
+    }
+    Function("rest") { Recorder.rest() }
+
+    Function("settings") {
+      val memory = Memory(context)
+      mapOf(
+        "ownerWants" to memory.ownerWants, "agreed" to memory.agreed, "dutyFrom" to memory.hours.from, "dutyTo" to memory.hours.to,
+        "always" to Recorder.mayUseLocationAlways(context), "activity" to Recorder.mayFeelActivity(context),
+      )
+    }
+    Function("setHours") { ownerWants: Boolean, from: Int, to: Int ->
+      val memory = Memory(context)
+      memory.hours = DutyHours(from, to)
+      if (memory.ownerWants != ownerWants) {
+        memory.ownerWants = ownerWants
+        Recorder.watchActivity(context)
+      }
+    }
+    /** Null: ask again, for a rider who joined anew. */
+    Function("agree") { yes: Boolean? ->
+      Memory(context).agreed = yes
+      Recorder.watchActivity(context)
+    }
+    Function("watch") { Recorder.watchActivity(context) }
+
+    Function("pack") { text: String ->
+      ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(text.toByteArray()) } }.toByteArray()
+    }
+
+    AsyncFunction("update") { from: String -> Updater.update(context, from) }
   }
 }
