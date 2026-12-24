@@ -43,6 +43,9 @@ const SENT = 0
 const CHANGED = 1
 const SENDING = 2
 
+/** Raise it when setUp changes, so that phones already set up do it once more. */
+const SET_UP = 3
+
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
 export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
@@ -60,6 +63,8 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
 
   return {
     async setUp() {
+      const [version] = await sql.all('PRAGMA user_version')
+      if (Number(version?.user_version) === SET_UP) return
       await sql.run('CREATE TABLE IF NOT EXISTS rider (name TEXT NOT NULL)')
       await sql.run('CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT)')
       await sql.run('CREATE TABLE IF NOT EXISTS points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL)')
@@ -71,6 +76,7 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
+      await sql.run(`PRAGMA user_version = ${SET_UP}`) // last, so a set-up that was cut short starts again
     },
 
     async joinAs(teamCode, name, history = []) {

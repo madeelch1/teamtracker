@@ -25,6 +25,26 @@ beforeEach(async () => {
 
 const sense = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7 }
 
+test('storage that is already set up is ready after one question, so the app starts fast', async () => {
+  await store.startDuty(T0)
+  let asked = 0
+  const counted = phoneStore({ run: async (q, v) => { asked++; await sql().run(q, v) }, all: async (q, v) => { asked++; return sql().all(q, v) } }, () => 'x')
+  await counted.setUp()
+  assert.equal(asked, 1)
+  assert.equal(await counted.isWorking(), true)
+})
+
+test('a set-up that was cut short is finished next time', async () => {
+  db = new DatabaseSync(':memory:')
+  const real = sql()
+  let left = 3
+  await assert.rejects(phoneStore({ all: real.all, run: async (q, v) => { if (left-- === 0) throw new Error('closed'); await real.run(q, v) } }, () => 'x').setUp())
+  const again = open()
+  await again.setUp()
+  await again.startDuty(T0)
+  assert.equal(await again.record({ ...fix(0), sense }), true)
+})
+
 test('whether the rider is working is known without reading the whole history', async () => {
   const seen = [await store.isWorking()]
   await store.startDuty(T0); seen.push(await store.isWorking())

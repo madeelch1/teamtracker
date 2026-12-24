@@ -20,8 +20,9 @@ function Pages() {
   const [state, setState] = useState<Duty['state']>('off')
 
   const load = useCallback(async () => {
-    await ready
-    setMember(await getMember())
+    const [saved, duty] = await Promise.all([getMember(), ready.then(() => store.duty())])
+    setState(duty.state)
+    setMember(saved)
     setReplaced(false)
   }, [])
   useEffect(() => {
@@ -47,13 +48,13 @@ function Pages() {
     endDuty().catch(() => {})
   }, [])
 
+  if (member === undefined) return null // the logo is still there
   const joined = member && !replaced
   const look = joined && page === 'duty' ? looks[state] : looks.off
   return (
     <View style={[styles.screen, { backgroundColor: look.back, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle={look.bar} />
-      {member === undefined ? null
-        : !joined ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
+      {!joined ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
         : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
         : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
         : <DutyScreen member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')} />}

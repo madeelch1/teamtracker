@@ -4,7 +4,7 @@ if (!/^https:\/\/[\w.-]+$/.test(serverUrl)) throw new Error('SERVER_URL must loo
 export default {
   name: 'Team Tracker',
   slug: 'teamtracker',
-  version: '1.2.1', // chosen by hand for every release. The build workflow reads it from here.
+  version: '1.2.2', // chosen by hand for every release. The build workflow reads it from here.
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
@@ -21,6 +21,7 @@ export default {
     blockedPermissions: ['SYSTEM_ALERT_WINDOW', 'VIBRATE', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'].map((p) => `android.permission.${p}`),
   },
   plugins: [
+    './plugins/startLogo.cjs',
     ['expo-location', {
       isAndroidForegroundServiceEnabled: true,
       isAndroidBackgroundLocationEnabled: false,
