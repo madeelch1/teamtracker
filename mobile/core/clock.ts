@@ -25,7 +25,10 @@ export async function knowSwitchOn(
   if (!asked || asked.boot === null) return
   const old = known.find((b) => b.boot === asked.boot)
   if (old && asked.awakeMs - old.measuredAt < MEASURE_AGAIN_MS) return
-  const time = await askTime()
+  const time = await askTime().catch((problem) => {
+    if (!old) throw problem
+    return null
+  })
   const got = counter()
   if (time === null || !got) return
   if (got.awakeMs - asked.awakeMs <= TOO_SLOW_MS)

@@ -5,7 +5,7 @@
 From this version there is one app, with our own Kotlin recorder. It replaces 1.1.4 and the test version 1.2.2, goes over every older version, and keeps the rider joined.
 
 - **With 1.2.2:** open the app off duty and update from the notice inside it.
-- **With 1.1.x or older:** download the file from the website and install it once. Later updates come inside the app.
+- **With 1.1.x or older:** send everything and end duty first, then download the file from the website and install it once. Later updates come inside the app.
 
 An older version cannot be put back over 1.2.3 without uninstalling first. Send everything before you uninstall: the app must say **All synced**.
 

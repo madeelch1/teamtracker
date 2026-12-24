@@ -3,7 +3,7 @@ import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
-import { counterAt, knowSwitchOn } from '../core/clock.ts'
+import { counterAt, knowSwitchOn, type Boot } from '../core/clock.ts'
 import { isOlder } from '../core/sense.ts'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
@@ -110,15 +110,24 @@ async function rename(me: Member, { teamName, riderName }: Partial<Member>): Pro
   await SecureStore.setItemAsync('member', JSON.stringify(next))
 }
 
+let measured: Boot | null = null
+async function knownBoots(): Promise<Boot[]> {
+  const saved = await store.boots()
+  return measured ? [measured, ...saved.filter((b) => b.boot !== measured!.boot)] : saved
+}
+
 const sync = createSync(store, async (batch): Promise<Reply> => {
   const me = await getMember()
   if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
-  await knowSwitchOn(native.clock, await store.boots(), async () => {
+  await knowSwitchOn(native.clock, await knownBoots(), async () => {
     const { status, body } = await post('/api/sync', { points: [], shifts: [], app: VERSION }, me.token)
     if (status !== 200 && status !== 401) throw new Error('no answer')
     return typeof body.now === 'number' ? body.now : null
-  }, store.rememberBoot)
-  const boots = (await store.boots()).map(({ boot, bootedBy }) => ({ boot, bootedBy }))
+  }, async (b) => {
+    measured = b
+    await store.rememberBoot(b).catch(() => {}) // full storage must not stop the uploads
+  })
+  const boots = (await knownBoots()).map(({ boot, bootedBy }) => ({ boot, bootedBy }))
   const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), boots }, app: VERSION }, me.token)
   if (r.status === 200) {
     newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null

@@ -61,6 +61,7 @@ test('an answer that took too long is not trusted, so nothing is sent with it', 
 })
 test('no internet waits, and a server that tells no time does not stop the upload', async () => {
   assert.equal((await measured(100, [], 'fails')).failed, true)
+  assert.equal((await measured(100, [{ boot: 4, bootedBy: 1, measuredAt: 0 }], 'fails')).failed, false, 'an older one is still good')
   assert.deepEqual([(await measured(100, [], 'none')).failed, (await measured(100, [], 'none')).saved.length], [false, 0])
 })
 test('a phone without a counter asks nothing', async () => {

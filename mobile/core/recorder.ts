@@ -23,6 +23,7 @@ export function shouldRecord(last: Fix | null, next: Fix): boolean {
   if (!last) return true
   // By the phone's counter where there is one, because the clock may be set back during duty
   const [a, b] = [last.sense, next.sense]
+  if (a && b && a.boot !== null && b.boot !== null && a.boot !== b.boot) return true // restarted: the times cannot be compared
   const waited = a && b && a.boot !== null && a.boot === b.boot ? b.awakeMs - a.awakeMs : next.recordedAt - last.recordedAt
   if (waited <= 0) return false
   if (waited < TRUST_GAP_MS && metresBetween(last, next) > MAX_SPEED_MS * (waited / 1000)) return false

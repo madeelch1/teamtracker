@@ -77,5 +77,5 @@ test('a clock that is set back during duty does not stop the recording', () => {
   const last = { ...fix(3600), sense: felt(100_000) }
   assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(115_000) }), true)
   assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(100_000) }), false, 'the same moment')
-  assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(500, 4) }), false, 'another switch-on cannot be compared')
+  assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(500, 4) }), true, 'restarted, and its clock is right now')
 })
