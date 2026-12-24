@@ -76,7 +76,8 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
-      await sql.run(`PRAGMA user_version = ${SET_UP}`) // last, so a set-up that was cut short starts again
+      // Last, so a set-up that was cut short starts again. Without it the app only starts slower.
+      await sql.run(`PRAGMA user_version = ${SET_UP}`).catch(() => {})
     },
 
     async joinAs(teamCode, name, history = []) {

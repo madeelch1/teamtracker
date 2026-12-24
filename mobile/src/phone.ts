@@ -23,7 +23,17 @@ export const store = phoneStore(
   },
   Crypto.randomUUID,
 )
-export const ready = store.setUp()
+/** Tries again when the phone's storage is full or busy, so the rider is not left with only the logo. */
+async function setUp(): Promise<void> {
+  for (;;) {
+    try {
+      return await store.setUp()
+    } catch {
+      await new Promise((again) => setTimeout(again, 3000))
+    }
+  }
+}
+export const ready = setUp()
 
 let member: Member | null | undefined
 export async function getMember(): Promise<Member | null> {
