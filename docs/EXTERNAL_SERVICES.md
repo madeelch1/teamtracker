@@ -11,7 +11,8 @@ Every outside service the project uses, for reviewers. Checked on 2026-12-20. Up
 | Google sign-in | `https://accounts.google.com/gsi/client` (button), `https://www.googleapis.com/oauth2/v3/certs` (public keys) | Owner's browser; our server | Signs owners in | Public client ID, no secret. Adeel's Google Cloud project. | Free |
 | Vercel | `https://teamtracker-eosin.vercel.app` | Rider app, viewer's browser | Runs the website and our API | Adeel's account | Free plan includes 1,000,000 function calls a month |
 | Vercel Web Analytics | `/_vercel/insights` on our own site | Viewer's browser | Counts page visits, countries and devices, without cookies. Share links are counted without their secret. | Adeel's account, switched on in the Vercel project | Free plan includes 50,000 events a month |
-| GitHub Releases | `https://github.com/madeelch1/teamtracker/releases`, `https://api.github.com` (newest version) | Rider's phone, once | APK download | None to download | Free |
+| GitHub Releases | `https://github.com/madeelch1/teamtracker/releases`, `https://api.github.com` (newest version) | Rider's phone, once, and from inside the app for updates (1.2.2 and later) | APK download |
+| Google Play services on the phone | On the phone itself, no URL of ours | Rider app | Position, and from 1.2.2 noticing that the rider drives | None to download | Free |
 
 ### Map URLs in detail
 
@@ -47,6 +48,7 @@ All map requests go to one host, with no API key:
 | `GET /api/share/:token` | Anyone with the link | Secret link, ends after 4 hours |
 | `GET /api/demo/rides` (the list), `GET /api/demo/rides/:id` (one route) | Anyone | Public, only teams whose owner opted in, until the beta ends |
 | `PUT /api/team/public` | Website | Signed-in owner, own team only |
+| `PUT /api/team/auto`, `PUT /api/riders/:id/hours` | Website | Signed-in owner, own team only |
 | `PUT /api/team/base` | Website | Signed-in owner, own team only. The base is never on the demo or a shared link. |
 
 ### Can other people or systems use the API?

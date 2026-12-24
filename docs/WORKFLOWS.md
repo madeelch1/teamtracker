@@ -172,6 +172,8 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
 | Time | Kept exactly as the phone recorded it, however late the upload arrives. When a phone's clock is over 10 minutes ahead, the phone keeps its points until that time has come. From app 1.2.1, a counter of the phone that nobody can set is kept beside each point, so a wrong clock can be recognised later. |
 | What the phone feels | From app 1.2.1, with each position: steps a second, how strongly the phone moves, charging, and satellites. Only collected for now. No label uses it until test rides show that it is right. |
+| Automatic start | From app 1.2.2, when the owner turned it on and the rider agreed. Duty starts when the phone notices driving within the duty hours, 7 AM to 10 PM unless the owner changes them. It ends by itself after the duty hours, once parked. After End duty it waits for the next duty hours, and it never ends a break. |
+| Recording | From app 1.2.2: every 4 seconds on a straight road, every 2 seconds in a turn, about once a minute when parked |
 | Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

@@ -71,10 +71,11 @@ Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with
 | [Technology](docs/TECHNOLOGY.md) | Every technology with its version, purpose and license, and the options compared |
 | [Design rules](DESIGN.md) | Colours, type, layout, wording |
 | [Architecture](docs/ARCHITECTURE.md) | Three diagrams, components, how they communicate, APK build, accounts |
-| [Database](docs/DATABASE.md) | The seven tables, what is stored and what is not, SchemaSpy |
+| [Database](docs/DATABASE.md) | The eight tables, what is stored and what is not, SchemaSpy |
 | [External services and API](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, our own API and who can use it |
 | [Build instructions](BUILD.md) | Step by step: make your own copy of everything |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
+| [Test version 1.2.2](docs/RELEASE-1.2.2.md) | Download, what is new, how to test it |
 | [Backlog](BACKLOG.md) | What comes next, what is for later |
 | [Ledger](LEDGER.md) | What was asked, done and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI agents working here |
@@ -93,7 +94,7 @@ Follow [BUILD.md](BUILD.md). It goes step by step from an empty folder to a work
 | `.github/workflows/` | Jobs started by hand on GitHub |
 | `mobile/src/` | Rider app screens and tracking |
 | `mobile/core/` | Phone logic and its tests |
-| `mobile/modules/ride-sense/` | Our own Kotlin module: what the phone feels while on duty |
+| `mobile/modules/ride-sense/` | Our own Kotlin module: the recorder, automatic start, what the phone feels, and updates |
 | `scripts/` | Helpers for the Vercel secrets and the PRD as a PDF |
 | `docs/` | PRD, workflows, architecture, setup |
 | `memory/` | Decisions and team, for people and agents |
