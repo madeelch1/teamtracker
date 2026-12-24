@@ -29,6 +29,8 @@ function Pages() {
     void load()
     continueDuty().catch(() => {}) // Permission may have been removed. Start duty asks again.
   }, [load])
+  // The recorder must also know the duties from before the rider joined again
+  const onJoined = () => void load().then(continueDuty).catch(() => {})
   // The area behind the status bar follows the duty screen's colour
   useEffect(() => {
     const check = () => void ready.then(() => store.duty()).then((d) => setState(d.state))
@@ -56,7 +58,7 @@ function Pages() {
   return (
     <View style={[styles.screen, { backgroundColor: look.back, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle={look.bar} />
-      {!joined ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
+      {!joined ? <JoinScreen replaced={replaced} onJoined={onJoined} />
         : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
         : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
         : <DutyScreen member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')} />}

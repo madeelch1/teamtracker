@@ -162,8 +162,10 @@ export async function takeBreak(): Promise<null> {
 
 export async function endDuty(): Promise<null> {
   await inTurn(async () => {
+    const at = Date.now()
+    native.end(at) // first, so a full phone does not go on recording
     await collect()
-    await finishDuty(Date.now())
+    await finishDuty(at)
   })
   void syncNow()
   return null

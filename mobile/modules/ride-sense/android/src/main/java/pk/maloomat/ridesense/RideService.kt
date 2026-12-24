@@ -40,6 +40,7 @@ class RideService : Service() {
   private val clock = Handler(Looper.getMainLooper())
   private val check = object : Runnable {
     override fun run() {
+      if (Memory(this@RideService).endAskedAt != null) Recorder.ring(this@RideService)
       if (askedParked == null) follow() // Android refused before, so ask again
       val now = SystemClock.elapsedRealtime()
       // Indoors there may be no position to show that the phone is parked
@@ -65,6 +66,7 @@ class RideService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     val memory = Memory(this)
+    if (intent?.action == END && memory.working) finish(memory) // first of all, so the tap counts even if Android refuses below
     try {
       ServiceCompat.startForeground(
         this, NOTICE, notice(this, memory.selfStartedAt != null),
@@ -78,13 +80,13 @@ class RideService : Service() {
       return START_NOT_STICKY
     }
     running = this
-    if (intent?.action == END && memory.working) finish(memory)
     if (!memory.working) {
       if (memory.endAskedAt == null) {
         stopSelf()
         return START_NOT_STICKY
       }
-      Recorder.ring(this) // the app must still save that duty is over
+      clock.removeCallbacks(check)
+      clock.post(check) // the app must still save that duty is over
       return START_STICKY
     }
     if (since == 0L) {
