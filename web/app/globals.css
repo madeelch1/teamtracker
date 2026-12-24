@@ -79,6 +79,7 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .timeline time { white-space: nowrap; }
 .timeline .stop em, .timeline small { grid-column: 2 / -1; }
 .timeline small { color: var(--slow); font-size: 13px; }
+.timeline small.short { color: var(--muted); }
 .timeline li::before { content: ''; position: absolute; left: 78px; top: 10px; bottom: -11px; border-left: 3px solid var(--blue); }
 .timeline .stop::before { border-color: var(--ink); }
 .timeline .no_data::before { border-left: 3px dotted #8b9992; }
@@ -93,6 +94,22 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .timeline .end::after { border-radius: 3px; }
 .timeline .end:not(:last-child) { padding-bottom: 24px; }
 
+/* Route or speed, for the owner only */
+.switch.view { position: absolute; z-index: 6; top: 16px; left: calc(50% - 24px); transform: translateX(-50%); width: 180px; background: #fff; border: 1px solid var(--line); }
+.switch.view button { flex: 1; min-height: 34px; padding: 0; }
+.switch.view button[aria-pressed='true'] { background: var(--ink); color: #fff; box-shadow: none; }
+.speed { margin-bottom: 14px; }
+.speed .big strong { font-size: 24px; }
+.speed .key { display: flex; gap: 6px; margin: 12px 0 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.key span { flex: 1; }
+.key i { display: block; height: 6px; margin-bottom: 4px; border-radius: 3px; }
+.speed svg { display: block; width: 100%; touch-action: pan-y; }
+.speed line { stroke: var(--line); }
+.speed .now { stroke: var(--ink); }
+.speed text { fill: var(--muted); font-size: 11px; }
+.speed path { fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; }
+.speed circle { fill: #9d174d; stroke: #fff; stroke-width: 2; }
+
 /* On the map */
 .marker { display: flex; align-items: center; gap: 6px; min-height: 0; padding: 0; border: 0; background: none !important; color: var(--live); font: 600 14px/1 var(--font), sans-serif; }
 .marker i { width: 20px; height: 20px; border-radius: 50%; background: currentColor; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(16 26 21 / .25); }
@@ -106,6 +123,9 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .pin.stop { width: 28px; height: 28px; border-radius: 50%; }
 .pin.base { background: var(--base); z-index: 1; }
 .pin.slow { width: 12px; height: 12px; border-radius: 50%; background: var(--slow); }
+/* A short stop is quieter than a full one */
+.pin.short { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--muted); }
+.pin.fast { width: 16px; height: 16px; border-radius: 50%; background: #9d174d; border-width: 3px; }
 .pin span { position: absolute; left: calc(100% + 6px); padding: 4px 9px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; font-size: 12px; white-space: nowrap; }
 .pin span.left { left: auto; right: calc(100% + 6px); }
 .pin span.above { left: 50%; bottom: calc(100% + 6px); translate: -50%; }
@@ -115,6 +135,8 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .pin.start span, .pin.end span { color: #fff; border-color: #fff; font-weight: 700; }
 .pin.start span { background: var(--green); }
 .pin.end span { background: var(--ink); }
+.pin.fast { z-index: 1; }
+.pin.fast span { background: #9d174d; color: #fff; border-color: #fff; font-weight: 700; }
 .pin.start { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 4px solid var(--green); }
 .pin.end { width: 16px; height: 16px; border-radius: 3px; }
 
@@ -270,6 +292,7 @@ tbody th .status { display: flex; margin-top: 2px; }
   .shell .stage { display: flex; flex-direction: column; }
   .shell .map { position: relative; inset: auto; height: 46dvh; flex: none; }
   .float { position: static; width: auto !important; max-height: none; border: 0; border-radius: 0; padding: 18px 16px; }
+  .switch.view { top: 10px; left: 50%; }
   .float.riders { padding-bottom: 4px; }
   .float.riders ul { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 3px 16px; }
   .float.riders li { flex: 0 0 230px; }

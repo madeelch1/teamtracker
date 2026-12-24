@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { shouldRecord, type Fix } from './recorder.ts'
+import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
 
 const M = 1 / 111_195
 const fix = (seconds: number, north = 0, accuracy: number | null = 10): Fix => ({
@@ -50,4 +50,18 @@ test('a move counts from 10 m, and standing still from 55 seconds', () => {
   assert.equal(shouldRecord(fix(0), fix(5, 9)), false)
   assert.equal(shouldRecord(fix(0), fix(5, 11)), true)
   assert.equal(shouldRecord(fix(0), fix(54, 3)), false)
+})
+
+const ridden = (fixes: Fix[]) => fixes.reduce<{ trail: Trail | null; m: number }>(({ trail, m }, f) => {
+  const next = follow(trail, f)
+  return { trail: next.trail, m: m + next.movedM }
+}, { trail: null, m: 0 }).m
+test('GPS drift while standing still adds no distance on the phone either', () => {
+  const standing = Array.from({ length: 20 }, (_, i) => ({ ...fix(i * 5, i % 2 ? 30 : 0), speed: 0 }))
+  assert.equal(ridden(standing), 0)
+  assert.ok(Math.abs(ridden([...standing, { ...fix(105, 100), speed: 10 }]) - 100) < 1)
+})
+test('a phone that always claims to stand still is still measured', () => {
+  const m = ridden(Array.from({ length: 101 }, (_, i) => ({ ...fix(i * 5, i * 20), speed: 0 })))
+  assert.ok(Math.abs(m - 2000) <= 60, String(m))
 })

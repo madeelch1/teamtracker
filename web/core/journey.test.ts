@@ -690,3 +690,58 @@ test('a day and a ride say when they start and end, and one that goes on has no 
   const again = { ...day(null), shifts: [{ startedAt: T, endedAt: T + 50 * min }, { startedAt: T + 70 * min, endedAt: null }] }
   assert.equal(ends(again as never, 1)!.end, T + 50 * min, 'the ride of an earlier duty is over')
 })
+
+/** Points every 4 s with the phone's own speed, in km/h. */
+const every4 = (from: number, to: number, at: (sec: number) => [north: number, kmh: number]): Point[] => {
+  const out: Point[] = []
+  for (let s = from; s <= to; s += 4) out.push({ id: `d${id++}`, lat: LAT + at(s)[0] * M, lng: LNG, accuracy: 10, speed: at(s)[1] / 3.6, recordedAt: T0 + s * 1000 })
+  return out
+}
+/** Drives 1 km, stands with the GPS wandering 12 m, then drives 1 km more. */
+const pumps = (standing: number) => every4(0, 200 + standing, (s) =>
+  s < 100 ? [s * 10, 36] : s <= 100 + standing ? [1000 + (s % 8 ? 12 : 0), 0] : [1000 + (s - 100 - standing) * 10, 36])
+
+test('GPS drift while standing still adds no distance and is not drawn', () => {
+  const j = buildJourney(pumps(80), [])
+  assert.deepEqual(types(j), ['trip'])
+  near(j.distanceM, 2000, 15)
+  assert.ok(j.path[0].length < 55, `${j.path[0].length} points drawn`)
+})
+
+test('a phone that always claims to stand still is still measured', () => {
+  near(buildJourney(every4(0, 600, (s) => [s * 10, 0]), []).distanceM, 6000, 60)
+})
+
+test('two minutes at one place is a short stop, less is not, and a full stop is not also a short one', () => {
+  const long = buildJourney(pumps(180), [])
+  assert.deepEqual(types(long), ['trip'], 'the trip is not cut')
+  assert.equal(long.shortStops.length, 1)
+  near((long.shortStops[0].end - long.shortStops[0].start) / MIN, 3, 0.4)
+  near(distanceMetres(long.shortStops[0], { lat: LAT + 1000 * M, lng: LNG }), 0, 25)
+  assert.equal(buildJourney(pumps(80), []).shortStops.length, 0)
+  const full = buildJourney(pumps(400), [])
+  assert.deepEqual(types(full), ['trip', 'stop', 'trip'])
+  assert.equal(full.shortStops.length, 0)
+})
+
+test('a ride has only its own short stops', () => {
+  const j = buildJourney([...pumps(180), ...every4(384, 1500, () => [2000, 0]), ...every4(1504, 1700, (s) => [2000 + (s - 1500) * 10, 36])], [])
+  assert.deepEqual(j.rides.map((r) => r.shortStops.length), [1, 0])
+  assert.equal(onlyRide(j, 1).shortStops.length, 0)
+})
+
+test('speeds are given only when asked for, one for each place on the line', () => {
+  assert.equal('pace' in buildJourney(pumps(80), []), false)
+  const j = buildJourney(pumps(80), [], null, true)
+  assert.deepEqual(j.pace!.map((p) => p.length), j.path.map((p) => p.length))
+  near(j.pace![0][3][1]!, 36, 0.1)
+  assert.equal(j.pace![0][0][0], T0)
+  assert.deepEqual(j.rides[0].pace!.map((p) => p.length), j.rides[0].path.map((p) => p.length))
+  assert.ok(onlyRide(j, 0).pace)
+})
+
+test('without the phone’s speed, it is worked out from the way, but not across a gap', () => {
+  const j = buildJourney([...track(0, 2, (m) => m * 600), ...track(3.5, 5, (m) => m * 600)], [], null, true)
+  near(j.pace![0][2][1]!, 36, 0.5)
+  assert.equal(j.pace![0][9][1], null)
+})

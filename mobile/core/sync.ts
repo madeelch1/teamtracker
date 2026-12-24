@@ -1,12 +1,15 @@
 // Sends saved points to the server. Nothing leaves the phone's storage until the server confirms it.
 
+import type { Counter } from './clock.ts'
 import type { Fix } from './recorder.ts'
 
 type SavedPoint = Fix & { id: string; shiftId: string }
 export type Kind = 'work' | 'break'
 export type SavedShift = { id: string; kind: Kind; startedAt: number; endedAt: number | null }
 export type SavedLog = { id: string; at: number; kind: string; detail: Record<string, unknown> }
-export type Batch = { points: SavedPoint[]; shifts: SavedShift[]; logs: SavedLog[] }
+/** startedBy and endedBy: the phone's counter at that moment, so the server can correct a wrong clock. */
+export type SentShift = SavedShift & { startedBy: Counter | null; endedBy: Counter | null }
+export type Batch = { points: SavedPoint[]; shifts: SentShift[]; logs: SavedLog[] }
 export type Reply = { status: number; savedIds: string[]; rejectedIds: string[] }
 export type SyncResult = 'synced' | 'waiting' | 'join_again'
 

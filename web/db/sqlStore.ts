@@ -11,6 +11,9 @@ const marks = (rows: number, columns: number) =>
   Array(rows).fill(`(${Array(columns).fill('?').join(',')})`).join(',')
 
 const toTeam = (t: Record<string, unknown>): Team => ({ id: Number(t.id), name: String(t.name), code: String(t.code) })
+// The real time, when the clock of the phone was wrong. Otherwise the time it gave.
+const START = 'COALESCE(true_started_at, started_at)'
+const SHIFT = `kind, ${START} AS started_at, CASE WHEN ended_at IS NULL THEN NULL ELSE GREATEST(COALESCE(true_ended_at, ended_at), ${START}) END AS ended_at`
 const toShift = (s: Record<string, unknown>) => ({
   kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
 })
@@ -37,10 +40,12 @@ function toRider(r: Record<string, unknown>): RiderRow {
 
 export function sqlStore(run: Run): Store {
   async function pointsBetween(riderId: string, start: number, end: number): Promise<Point[]> {
-    const { rows } = await run(
-      `SELECT id, lat, lng, accuracy, speed, recorded_at, ${SENSED} FROM points WHERE rider_id = ? AND recorded_at >= ? AND recorded_at < ? ORDER BY recorded_at`, [riderId, start, end])
-    return rows.map((p) => ({
-      id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),
+    // Two questions, so that each can use its index
+    const found = await Promise.all(['recorded_at', 'true_at'].map((time) => run(
+      `SELECT id, lat, lng, accuracy, speed, ${time} AS at, ${SENSED} FROM points
+       WHERE rider_id = ? AND ${time} >= ? AND ${time} < ? ${time === 'recorded_at' ? 'AND true_at IS NULL' : ''}`, [riderId, start, end])))
+    return found.flatMap((f) => f.rows).sort((a, b) => Number(a.at) - Number(b.at)).map((p) => ({
+      id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.at),
       sense: toSense(p),
     }))
   }
@@ -53,9 +58,9 @@ export function sqlStore(run: Run): Store {
   async function ridersWhere(where: 'r.team_id = ?' | 'r.id = ?', value: string | number): Promise<RiderRow[]> {
     const [riders, shifts, shares] = await Promise.all([
       run(`SELECT r.* FROM riders r WHERE ${where} ORDER BY r.name`, [value]),
-      run(`SELECT s.rider_id, s.kind, s.started_at, s.ended_at FROM shifts s
-           JOIN (SELECT x.rider_id, MAX(x.started_at) AS newest FROM shifts x JOIN riders r ON r.id = x.rider_id WHERE ${where} GROUP BY x.rider_id) n
-             ON n.rider_id = s.rider_id AND n.newest = s.started_at`, [value]),
+      run(`SELECT s.rider_id, ${SHIFT} FROM shifts s
+           JOIN (SELECT x.rider_id, MAX(${START}) AS newest FROM shifts x JOIN riders r ON r.id = x.rider_id WHERE ${where} GROUP BY x.rider_id) n
+             ON n.rider_id = s.rider_id AND n.newest = ${START}`, [value]),
       run(`SELECT h.rider_id, MAX(h.expires_at) AS shared_until FROM shares h JOIN riders r ON r.id = h.rider_id WHERE ${where} GROUP BY h.rider_id`, [value]),
     ])
     const extra = new Map<unknown, Record<string, unknown>>()
@@ -137,9 +142,9 @@ export function sqlStore(run: Run): Store {
 
     async teamShifts(teamId, since, until) {
       const { rows } = await run(
-        `SELECT s.id, s.rider_id, s.kind, s.started_at, s.ended_at, s.distance_m, s.riding_ms, s.stop_ms, s.stops
-         FROM shifts s JOIN riders r ON r.id = s.rider_id
-         WHERE r.team_id = ? AND s.started_at < ? AND (s.ended_at IS NULL OR s.ended_at > ?)`, [teamId, until, since])
+        `SELECT * FROM (SELECT s.id, s.rider_id, ${SHIFT}, s.distance_m, s.riding_ms, s.stop_ms, s.stops
+         FROM shifts s JOIN riders r ON r.id = s.rider_id WHERE r.team_id = ?) t
+         WHERE started_at < ? AND (ended_at IS NULL OR ended_at > ?)`, [teamId, until, since])
       return rows.map((s) => ({
         id: String(s.id), riderId: String(s.rider_id), ...toShift(s),
         stats: num(s.distance_m) === null ? null
@@ -181,7 +186,7 @@ export function sqlStore(run: Run): Store {
     async day(teamId, id, start, end) {
       const [rider, shifts, points] = await Promise.all([
         inTeam(teamId, id),
-        run('SELECT kind, started_at, ended_at FROM shifts WHERE rider_id = ? AND started_at < ? AND (ended_at IS NULL OR ended_at > ?) ORDER BY started_at', [id, end, start]),
+        run(`SELECT * FROM (SELECT ${SHIFT} FROM shifts WHERE rider_id = ?) t WHERE started_at < ? AND (ended_at IS NULL OR ended_at > ?) ORDER BY started_at`, [id, end, start]),
         pointsBetween(id, start, end),
       ])
       if (!rider) return null
@@ -201,16 +206,25 @@ export function sqlStore(run: Run): Store {
       // The code is checked again here, in case the owner replaced it in between.
       const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ?', [tokenHash, codeSealed, id, codeHash])
       if (claimed.affected !== 1) return null
-      await run('UPDATE shifts SET ended_at = GREATEST(started_at, ?) WHERE rider_id = ? AND ended_at IS NULL', [num(r.last_seen_at) ?? 0, id])
+      const seen = num(r.last_seen_at) ?? 0
+      await run(`UPDATE shifts SET true_ended_at = IF(true_started_at IS NULL, NULL, GREATEST(true_started_at, ?)), ended_at = GREATEST(started_at, ?)
+                 WHERE rider_id = ? AND ended_at IS NULL`, [seen, seen, id])
       return { id, name: String(r.rider_name), team: toTeam(r) }
     },
 
     async phone(tokenHash) {
       const [r] = (await run(
-        `SELECT r.id, r.duty_from, r.duty_to, r.watched_at, t.auto_start
+        `SELECT r.id, r.name, r.duty_from, r.duty_to, r.watched_at, r.boot, r.booted_by, t.auto_start, t.name AS team_name
          FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.token_hash = ?`, [tokenHash])).rows
       if (!r) return null
-      return { id: String(r.id), dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to), watchedAt: num(r.watched_at), autoStart: Number(r.auto_start) === 1 }
+      return {
+        id: String(r.id), name: String(r.name), teamName: String(r.team_name), dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to),
+        watchedAt: num(r.watched_at), autoStart: Number(r.auto_start) === 1, boot: num(r.boot), bootedBy: num(r.booted_by),
+      }
+    },
+
+    async setBoot(riderId, boot, bootedBy) {
+      await run('UPDATE riders SET boot = ?, booted_by = ? WHERE id = ?', [boot, bootedBy, riderId])
     },
 
     async saveLogs(riderId, logs, now) {
@@ -228,29 +242,32 @@ export function sqlStore(run: Run): Store {
     async save(riderId, shifts, points) {
       if (shifts.length)
         await run(
-          `INSERT INTO shifts (id, rider_id, kind, started_at, ended_at) VALUES ${marks(shifts.length, 5)}
-           ON DUPLICATE KEY UPDATE ended_at = IF(rider_id = VALUES(rider_id), COALESCE(VALUES(ended_at), ended_at), ended_at)`,
-          shifts.flatMap((s) => [s.id, riderId, s.kind, s.startedAt, s.endedAt]),
+          // A corrected time never changes again, so the end of work and the start of the break after it stay the same
+          `INSERT INTO shifts (id, rider_id, kind, started_at, ended_at, true_started_at, true_ended_at) VALUES ${marks(shifts.length, 7)}
+           ON DUPLICATE KEY UPDATE true_ended_at = IF(rider_id = VALUES(rider_id), COALESCE(true_ended_at, VALUES(true_ended_at)), true_ended_at),
+             ended_at = IF(rider_id = VALUES(rider_id), COALESCE(VALUES(ended_at), ended_at), ended_at)`,
+          shifts.flatMap((s) => [s.id, riderId, s.kind, s.startedAt, s.endedAt, s.trueStartedAt ?? null, s.trueEndedAt ?? null]),
         )
       if (!points.length) return
       await run(
-        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at, ${SENSED}) VALUES ${marks(points.length, 8 + SENSED.length)}`,
-        points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt,
+        `INSERT IGNORE INTO points (id, rider_id, shift_id, lat, lng, accuracy, speed, recorded_at, true_at, ${SENSED}) VALUES ${marks(points.length, 9 + SENSED.length)}`,
+        points.flatMap((p) => [p.id, riderId, p.shiftId, p.lat, p.lng, p.accuracy, p.speed, p.recordedAt, p.trueAt ?? null,
           p.sense?.cadence ?? null, p.sense?.shake ?? null, p.sense?.charging == null ? null : Number(p.sense.charging),
           p.sense?.satellites ?? null, p.sense?.awakeMs ?? null, p.sense?.boot ?? null, p.sense?.bootedBy ?? null]),
       )
       // The totals of these shifts must be worked out again.
       const touched = [...new Set(points.map((p) => p.shiftId))]
       await run(`UPDATE shifts SET distance_m = NULL WHERE id IN (${touched.map(() => '?').join(',')}) AND rider_id = ? AND distance_m IS NOT NULL`, [...touched, riderId])
-      const last = points.reduce((a, b) => (b.recordedAt > a.recordedAt ? b : a))
+      const at = (p: (typeof points)[number]) => p.trueAt ?? p.recordedAt
+      const last = points.reduce((a, b) => (at(b) > at(a) ? b : a))
       await run(
         'UPDATE riders SET last_seen_at = ?, last_lat = ?, last_lng = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
-        [last.recordedAt, last.lat, last.lng, riderId, last.recordedAt],
+        [at(last), last.lat, last.lng, riderId, at(last)],
       )
     },
 
     async history(riderId) {
-      const { rows } = await run('SELECT id, kind, started_at, ended_at FROM shifts WHERE rider_id = ? ORDER BY started_at DESC LIMIT 2000', [riderId])
+      const { rows } = await run(`SELECT id, ${SHIFT} FROM shifts WHERE rider_id = ? ORDER BY ${START} DESC LIMIT 2000`, [riderId])
       return rows.reverse().map((s) => ({ id: String(s.id), ...toShift(s) }))
     },
 
@@ -266,11 +283,11 @@ export function sqlStore(run: Run): Store {
 
     async sharedRider(tokenHash, now) {
       const [s] = (await run(
-        `SELECT s.rider_id, s.expires_at, t.name FROM shares s JOIN riders r ON r.id = s.rider_id JOIN teams t ON t.id = r.team_id
+        `SELECT s.rider_id, s.expires_at, t.id AS team_id, t.name FROM shares s JOIN riders r ON r.id = s.rider_id JOIN teams t ON t.id = r.team_id
          WHERE s.token_hash = ? AND s.expires_at > ?`, [tokenHash, now])).rows
       if (!s) return null
       const [rider] = await ridersWhere('r.id = ?', String(s.rider_id))
-      return rider ? { teamName: String(s.name), rider, expiresAt: Number(s.expires_at) } : null
+      return rider ? { teamId: Number(s.team_id), teamName: String(s.name), rider, expiresAt: Number(s.expires_at) } : null
     },
 
     async addFailure(who, at) {

@@ -1,7 +1,8 @@
 'use client'
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
+import { speedOf } from '../../core/speed.ts'
 import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
 import { rideOfDay } from './types.ts'
@@ -48,12 +49,21 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   const day = loaded?.key === key ? loaded.day : null
   const [part, setPart] = useState<number | null>(null)
   useEffect(() => setPart(null), [rider?.id, date])
+  const [bySpeed, setBySpeed] = useState(false)
+  const shown = useMemo(() => rideOfDay(day, part), [day, part])
+  const speed = useMemo(() => shown && speedOf(shown.journey), [shown])
 
   return (
     <div className="shell">
       <Nav page="map" owner={owner} />
       <main className="stage">
-        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={rideOfDay(day, part)} clicks={clicks} onSelect={choose} />
+        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={shown} speed={bySpeed ? speed : null} clicks={clicks} onSelect={choose} />
+        {speed && (
+          <div className="switch view" role="group" aria-label="What the route shows">
+            <button type="button" aria-pressed={!bySpeed} onClick={() => setBySpeed(false)}>Route</button>
+            <button type="button" aria-pressed={bySpeed} onClick={() => setBySpeed(true)}>Speed</button>
+          </div>
+        )}
         <section className="float riders" aria-label="Riders">
           <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1>
           {!online && <p className="warning" role="status">Cannot reach the server. Trying again.</p>}
@@ -71,7 +81,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})} />
+            onDate={setChosenDate} speed={bySpeed ? speed : null} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})} />
         )}
       </main>
     </div>

@@ -1,4 +1,5 @@
 // Everything the phone must remember, in SQLite, so it survives closing the app or restarting the phone.
+import type { Counter } from './clock.ts'
 import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
 import type { Batch, Kind, Outbox, SavedLog, SavedShift } from './sync.ts'
 
@@ -25,6 +26,8 @@ export type PhoneStore = Outbox & {
   setUp(): Promise<void>
   /** Keeps the data when the same rider joins again. History is what the server remembers. */
   joinAs(teamCode: string, name: string, history?: SavedShift[]): Promise<void>
+  /** The owner gave the rider another name. */
+  renamed(teamCode: string, name: string): Promise<void>
   duty(): Promise<Duty>
   /** Cheap enough to ask with every position. */
   isWorking(): Promise<boolean>
@@ -46,19 +49,27 @@ const CHANGED = 1
 const SENDING = 2
 
 /** Raise it when setUp changes, so that phones already set up do it once more. */
-const SET_UP = 4
+const SET_UP = 5
 const MAX_LOGS = 1000
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
-export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
+/** counterAt: the phone's counter at a moment, if it has one. */
+export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number) => Counter | null = () => null): PhoneStore {
+  const counted = (at: number) => JSON.stringify(counterAt(at))
   // A row of shifts is one stretch of work or break. Stretches that touch are one duty.
   const openShift = async () =>
     (await sql.all('SELECT id, kind, last_fix FROM shifts WHERE ended_at IS NULL ORDER BY started_at DESC LIMIT 1'))[0]
-  const begin = (kind: Kind, now: number) =>
-    sql.run('INSERT INTO shifts (id, kind, started_at, ended_at, state) VALUES (?, ?, ?, NULL, ?)', [newId(), kind, now, CHANGED])
-  const finish = (now: number) =>
-    sql.run('UPDATE shifts SET ended_at = MAX(started_at, ?), state = ? WHERE ended_at IS NULL', [now, CHANGED])
+  const begin = (kind: Kind, now: number, by = counted(now)) =>
+    sql.run('INSERT INTO shifts (id, kind, started_at, ended_at, state, started_by) VALUES (?, ?, ?, NULL, ?, ?)', [newId(), kind, now, CHANGED, by])
+  const finish = (now: number, by = counted(now)) =>
+    sql.run('UPDATE shifts SET ended_at = MAX(started_at, ?), state = ?, ended_by = ? WHERE ended_at IS NULL', [now, CHANGED, by])
+  /** From work to a break, or back. Both have the same counter, so they still touch when the server corrects the clock. */
+  const change = async (kind: Kind, now: number) => {
+    const by = counted(now)
+    await finish(now, by)
+    await begin(kind, now, by)
+  }
   const allShifts = async () =>
     (await sql.all('SELECT * FROM shifts ORDER BY started_at, rowid')).map((s) => ({
       kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at), distanceM: Number(s.distance_m), stops: Number(s.stops),
@@ -79,7 +90,7 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       if (!(await columnsOf('points')).has('sense')) await sql.run('ALTER TABLE points ADD COLUMN sense TEXT')
       // Added in version 2
       const columns = await columnsOf('shifts')
-      for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
+      for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0'], ['started_by', 'TEXT'], ['ended_by', 'TEXT']]) // the last two in 1.2.3
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
       // Last, so a set-up that was cut short starts again. Without it the app only starts slower.
       await sql.run(`PRAGMA user_version = ${SET_UP}`).catch(() => {})
@@ -95,6 +106,10 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       for (const s of history)
         if (s.endedAt !== null)
           await sql.run('INSERT OR IGNORE INTO shifts (id, kind, started_at, ended_at, state) VALUES (?, ?, ?, ?, ?)', [s.id, s.kind, s.startedAt, s.endedAt, SENT])
+    },
+
+    async renamed(teamCode, name) {
+      await sql.run('UPDATE rider SET name = ?', [`${teamCode}/${name}`])
     },
 
     async duty() {
@@ -116,17 +131,15 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
 
     async takeBreak(now) {
       if ((await openShift())?.kind !== 'work') return
-      await finish(now)
-      await begin('break', now)
+      await change('break', now)
     },
 
     async resume(now) {
       if ((await openShift())?.kind !== 'break') return
-      await finish(now)
-      await begin('work', now)
+      await change('work', now)
     },
 
-    endDuty: finish,
+    endDuty: (now) => finish(now),
 
     async record(fix) {
       const shift = await openShift()
@@ -169,12 +182,13 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
 
     async nextBatch(limit): Promise<Batch> {
       await sql.run('UPDATE shifts SET state = ? WHERE state = ?', [SENDING, CHANGED])
-      const shifts = await sql.all('SELECT id, kind, started_at, ended_at FROM shifts WHERE state = ? ORDER BY started_at LIMIT 100', [SENDING])
+      const shifts = await sql.all('SELECT id, kind, started_at, ended_at, started_by, ended_by FROM shifts WHERE state = ? ORDER BY started_at LIMIT 100', [SENDING])
       const points = await sql.all('SELECT * FROM points ORDER BY recorded_at LIMIT ?', [limit])
       const logs = await sql.all('SELECT * FROM logs ORDER BY at, rowid LIMIT 100')
       return {
         logs: logs.map((l) => ({ id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: JSON.parse(String(l.detail)) })),
-        shifts: shifts.map((s) => ({ id: String(s.id), kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at) })),
+        shifts: shifts.map((s) => ({ id: String(s.id), kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at),
+          startedBy: s.started_by ? JSON.parse(String(s.started_by)) : null, endedBy: s.ended_by ? JSON.parse(String(s.ended_by)) : null })),
         points: points.map((p) => ({
           id: String(p.id), shiftId: String(p.shift_id), lat: Number(p.lat), lng: Number(p.lng),
           accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.recorded_at),

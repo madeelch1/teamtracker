@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS riders (
   duty_from SMALLINT NOT NULL DEFAULT 420 COMMENT 'Duty may start by itself from this minute of the day, by the clock of the phone',
   duty_to SMALLINT NOT NULL DEFAULT 1320 COMMENT 'Until this minute of the day. Smaller than duty_from for a night shift.',
   watched_at BIGINT NULL COMMENT 'When the owner last had this rider open, so the phone sends more often',
+  boot INT NULL COMMENT 'Which switch-on the phone last told us of. From app 1.2.3.',
+  booted_by BIGINT NULL COMMENT 'When that was, at the latest, by the server clock. Corrects a wrong phone clock.',
   UNIQUE KEY riders_name (team_id, name),
   UNIQUE KEY riders_code (code_hash),
   UNIQUE KEY riders_token (token_hash),
@@ -50,6 +52,8 @@ CREATE TABLE IF NOT EXISTS shifts (
   kind VARCHAR(5) NOT NULL DEFAULT 'work' COMMENT 'work or break',
   started_at BIGINT NOT NULL COMMENT 'Start duty, Break or Resume tapped',
   ended_at BIGINT NULL COMMENT 'Break, Resume or End duty tapped. Empty while it goes on.',
+  true_started_at BIGINT NULL COMMENT 'The real start, when the clock of the phone was wrong. From app 1.2.3.',
+  true_ended_at BIGINT NULL COMMENT 'As above: the real end',
   distance_m DOUBLE NULL COMMENT 'Worked out from the points for the summary. Emptied when more points arrive.',
   riding_ms BIGINT NULL COMMENT 'As above: time riding',
   stop_ms BIGINT NULL COMMENT 'As above: time stopped',
@@ -74,7 +78,9 @@ CREATE TABLE IF NOT EXISTS points (
   awake_ms BIGINT NULL COMMENT 'Milliseconds since the phone was switched on, a counter nobody can set. From app 1.2.1.',
   boot INT NULL COMMENT 'Counts how often the phone was switched on, so counters of one boot belong together. From app 1.2.1.',
   booted_by BIGINT NULL COMMENT 'When the phone was switched on, at the latest, by the server clock. The earliest of a boot is the best. From app 1.2.1.',
+  true_at BIGINT NULL COMMENT 'The real time, when the clock of the phone was wrong. From app 1.2.3.',
   PRIMARY KEY (rider_id, recorded_at, id),
+  KEY points_true (rider_id, true_at),
   CONSTRAINT points_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
 ) COMMENT='GPS points, about four a minute while moving';
 

@@ -129,7 +129,7 @@ test('on duty, points are saved until End duty', async () => {
   const batch = await store.nextBatch(10)
   assert.equal(batch.points.length, 1)
   assert.equal(batch.points[0].shiftId, batch.shifts[0].id)
-  assert.deepEqual(batch.shifts[0], { id: batch.shifts[0].id, kind: 'work', startedAt: T0, endedAt: T0 + 10_000 })
+  assert.deepEqual(batch.shifts[0], { id: batch.shifts[0].id, kind: 'work', startedAt: T0, endedAt: T0 + 10_000, startedBy: null, endedBy: null })
 })
 
 test('starting twice keeps the first start', async () => {
@@ -315,4 +315,42 @@ test('data from an app version that kept only the name is not lost', async () =>
   assert.equal(await store.waiting(), 2)
   await store.joinAs('LAH0RE', 'Falcon')
   assert.equal(await store.waiting(), 0)
+})
+
+test('duty times carry the phone’s own counter, and a break touches the work before it', async () => {
+  const asked: number[] = []
+  const counting = phoneStore(sql(), () => `c${n++}`, (at) => { asked.push(at); return { awakeMs: at - T0 + 500 + asked.length, boot: 3 } })
+  await counting.startDuty(T0)
+  await counting.takeBreak(T0 + 60_000)
+  await counting.endDuty(T0 + 90_000)
+  const [work, rest] = (await counting.nextBatch(10)).shifts
+  assert.deepEqual(work.startedBy, { awakeMs: 501, boot: 3 })
+  assert.deepEqual(work.endedBy, { awakeMs: 60_502, boot: 3 })
+  assert.deepEqual(rest.startedBy, work.endedBy)
+  assert.deepEqual(rest.endedBy, { awakeMs: 90_503, boot: 3 })
+})
+
+test('without a counter, duty works as before', async () => {
+  await store.startDuty(T0)
+  const [s] = (await store.nextBatch(10)).shifts
+  assert.deepEqual([s.startedBy, s.endedBy], [null, null])
+})
+
+test('a duty from the version before keeps going after the update', async () => {
+  const old = new DatabaseSync(':memory:')
+  db = old
+  for (const q of ['CREATE TABLE rider (name TEXT NOT NULL)', "CREATE TABLE shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT, kind TEXT NOT NULL DEFAULT 'work', distance_m REAL NOT NULL DEFAULT 0, stops INTEGER NOT NULL DEFAULT 0)", `INSERT INTO shifts (id, started_at, state) VALUES ('old', ${T0}, 1)`, 'PRAGMA user_version = 4']) old.exec(q)
+  const updated = open()
+  await updated.setUp()
+  assert.equal((await updated.duty()).state, 'work')
+  await updated.endDuty(T0 + 1000)
+  assert.equal((await updated.nextBatch(10)).shifts[0].endedAt, T0 + 1000)
+})
+
+test('a new name of the rider keeps their data when they join again', async () => {
+  await store.joinAs('K7MPQ4', 'Falcon')
+  await store.startDuty(T0)
+  await store.renamed('K7MPQ4', 'Falcon One')
+  await store.joinAs('K7MPQ4', 'Falcon One')
+  assert.equal((await store.duty()).state, 'work')
 })

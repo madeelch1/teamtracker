@@ -76,10 +76,10 @@ Then build the APK:
 
 1. In GitHub, open **Actions**, choose **Build APK** and click **Run workflow**.
 2. Enter your website address and the reason for the build.
-3. The APK appears in **Releases** as a pre-release with its own link, for testing. `/get-app` keeps giving everyone the last tested app.
-4. After the test, make it the main download: `gh release edit v1.2.1 --prerelease=false --latest`. `/get-app` then links to it. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
+3. The APK appears in **Releases** as a pre-release with its own link, for testing. `/get-app` keeps giving everyone the last tested app. To give it to everyone at once, tick **Make it the main download** and skip step 4.
+4. After the test, make it the main download: `gh release edit v1.2.3 --prerelease=false --latest`. `/get-app` then links to it. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.1.apk`, and the workflow stops if that version is already released. Once a version is the main download, set it in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.3.apk`, and the workflow stops if that version is already released. Once a version is the main download, set it in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 
@@ -98,8 +98,9 @@ Vercel and GitHub build minutes are limited, so:
 - A push that changes the Kotlin code in `mobile/modules` also runs [Kotlin](../.github/workflows/kotlin.yml), which compiles and tests it without building an APK. No Android tools are needed on your computer.
 - Every test release also needs `LATEST_TEST_APP` in [appVersion.ts](../web/core/appVersion.ts), so phones with 1.2.2 or later can update from inside the app.
 - For Google Play, remove `REQUEST_INSTALL_PACKAGES` and the update inside the app, and declare the use of location in the background.
-- Versions 1.1.x are the same app without the Kotlin module, for everyone until 1.2.x is tested. They are built from the `app-1.1` branch, which only removes `mobile/modules` and sets the version.
+- From 1.2.3 there is one app for everyone, with our Kotlin module. The `app-1.1` branch, the same app without it, is no longer built.
 - When the database changes, run the new script from [web/db/upgrades](../web/db/upgrades) before the deploy.
+- When the rules for stops or distance change, clear the stored totals after the deploy, so they are added up again: `UPDATE shifts SET distance_m = NULL, riding_ms = NULL, stop_ms = NULL, stops = NULL`.
 - Before merging, use the review agents in [.claude/agents](../.claude/agents).
 - The APK workflow runs only when someone starts it by hand, never on a push.
 - Vercel deploys only from `main`, and only when files in `web/` change.

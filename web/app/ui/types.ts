@@ -36,5 +36,5 @@ export function rideOfDay(day: Day | null, part: number | null): Day | null {
 }
 export const NO_DAY: Day = {
   name: '', date: '', shifts: [], workedMs: 0, breakMs: 0,
-  journey: { segments: [], path: [], gaps: [], distanceM: 0, tripMs: 0, stopMs: 0, rides: [], slow: [] },
+  journey: { segments: [], path: [], gaps: [], distanceM: 0, tripMs: 0, stopMs: 0, rides: [], slow: [], shortStops: [] },
 }

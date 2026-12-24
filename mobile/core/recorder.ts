@@ -11,6 +11,7 @@ const STILL_HERE_MS = 55_000 // a parked phone gives a position about once a min
 const MAX_ACCURACY_M = 100
 const GAP_MS = 2 * 60_000
 const STEP_M = 25 // shorter moves are GPS drift
+const STANDING_MS = 0.5 // slower than this, by the phone's own speed, is standing still
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
 const MAX_SPEED_MS = 120 / 3.6 // faster than this from the last saved position is a GPS error
@@ -37,7 +38,8 @@ export function follow(trail: Trail | null, fix: Fix): { trail: Trail; movedM: n
     return { trail: { fix, measuredFrom: here, stay: arrived }, movedM: 0, newStop: false }
 
   const step = metresBetween(trail.measuredFrom, fix)
-  const moved = step >= STEP_M
+  // While it stands still, a move is GPS drift, unless it is too far for that.
+  const moved = step >= (fix.speed !== null && fix.speed < STANDING_MS ? STOP_RADIUS_M : STEP_M)
   const stay = metresBetween(trail.stay, fix) > STOP_RADIUS_M ? arrived : trail.stay
   const newStop = !stay.counted && fix.recordedAt - stay.since >= STOP_MIN_MS
   return {

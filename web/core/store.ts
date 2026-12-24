@@ -9,7 +9,11 @@ export type OwnedTeam = Team & { email: string; isPublic: boolean; base: LatLng 
 export type DutyHours = { dutyFrom: number; dutyTo: number }
 export const DAY_SHIFT: DutyHours = { dutyFrom: 7 * 60, dutyTo: 22 * 60 }
 /** What a phone must know. watchedAt: when the owner last had this rider open. */
-export type Phone = DutyHours & { id: string; autoStart: boolean; watchedAt: number | null }
+export type Phone = DutyHours & {
+  id: string; name: string; teamName: string; autoStart: boolean; watchedAt: number | null
+  /** Which switch-on the phone last told us of, and when that was, at the latest. */
+  boot: number | null; bootedBy: number | null
+}
 export type Log = { id: string; at: number; kind: string; detail: string }
 /** What one stretch of work came to. Worked out from its points, then kept. */
 export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
@@ -30,6 +34,7 @@ export type RiderRow = DutyHours & {
   sharedUntil: number | null
 }
 
+/** Times of points and shifts come back corrected, when the phone's clock was wrong. The times it gave stay in the database. */
 export interface Store {
   /** Finds the owner, or makes one with a new team. Returns the owner's ID. */
   signIn(google: { sub: string; email: string }, fresh: { ownerId: string; team: Team }): Promise<string>
@@ -67,6 +72,7 @@ export interface Store {
   /** Links a phone, unlinks the rider's old one and ends any open shift. Null when the codes are not valid. */
   claimCode(teamCode: string, codeHash: string, codeSealed: string, tokenHash: string): Promise<{ id: string; name: string; team: Team } | null>
   phone(tokenHash: string): Promise<Phone | null>
+  setBoot(riderId: string, boot: number, bootedBy: number): Promise<void>
   /** Also deletes this rider's logs older than 30 days. Without new logs nothing changes. Saving the same one twice changes nothing. */
   saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
   logs(riderId: string): Promise<Log[]>
@@ -78,7 +84,7 @@ export interface Store {
   /** False when the team has no such rider. */
   addShare(tokenHash: string, teamId: number, riderId: string, expiresAt: number): Promise<boolean>
   stopShares(teamId: number, riderId: string): Promise<void>
-  sharedRider(tokenHash: string, now: number): Promise<{ teamName: string; rider: RiderRow; expiresAt: number } | null>
+  sharedRider(tokenHash: string, now: number): Promise<{ teamId: number; teamName: string; rider: RiderRow; expiresAt: number } | null>
 
   addFailure(who: string, at: number): Promise<void>
   failures(who: string, since: number): Promise<number[]>

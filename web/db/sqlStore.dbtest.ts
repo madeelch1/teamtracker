@@ -45,6 +45,7 @@ for (let i = 0; i < 2; i++) {
   await upgraded.db.query(read('./upgrades/2026-12-20-teams-and-summary.sql'))
   await upgraded.db.query(read('./upgrades/2026-12-24-base-and-sense.sql'))
   await upgraded.db.query(read('./upgrades/2026-12-24-automatic-start.sql'))
+  await upgraded.db.query(read('./upgrades/2026-12-25-real-times.sql'))
   await upgraded.db.query(read('./schema.sql'))
 }
 await upgraded.db.query("UPDATE teams SET is_public = 1, claim_email = 'owner@example.com' WHERE id = 1")

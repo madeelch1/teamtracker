@@ -56,6 +56,58 @@ export function storeContract(label: string, store: Store) {
     assert.equal((await store.ownerTeam(other.id, null))?.id, other.team.id)
   })
 
+  test(`${label}: a corrected time is used everywhere, and the time the phone gave stays`, async () => {
+    const r = await rider()
+    const [id, H] = [randomUUID(), 3_600_000]
+    const first = { id, kind: 'work' as const, startedAt: T0 + 5 * H, endedAt: null, trueStartedAt: T0 }
+    const p = { ...point(id, T0 + 5 * H + 60_000), trueAt: T0 + 60_000 }
+    await store.save(r.id, [first], [p])
+    await store.save(r.id, [first], [p])
+    const day = async (from: number, to: number) => (await store.day(r.team.id, r.id, from, to))!
+    const times = (shifts: { startedAt: number; endedAt: number | null }[]) => shifts.map((s) => [s.startedAt, s.endedAt])
+    const real = await day(T0, T0 + H)
+    assert.deepEqual(times(real.shifts), [[T0, null]])
+    assert.deepEqual(real.points.map((x) => [x.id, x.recordedAt]), [[p.id, T0 + 60_000]])
+    assert.deepEqual((await day(T0 + 5 * H, T0 + 6 * H)).points, [], 'not at the wrong time too')
+    assert.deepEqual([(await row(r.id)).since, (await row(r.id)).lastSeenAt], [T0, T0 + 60_000])
+    // The end, sent twice with a slightly other estimate: the first one stays, so a break still touches it.
+    const ended = { ...first, endedAt: T0 + 5 * H + 120_000 }
+    await store.save(r.id, [{ ...ended, trueEndedAt: T0 + 120_000 }], [])
+    await store.save(r.id, [{ ...ended, trueStartedAt: T0 - 500, trueEndedAt: T0 + 119_000 }], [])
+    assert.deepEqual(times((await day(T0, T0 + H)).shifts), [[T0, T0 + 120_000]])
+    assert.deepEqual(await store.history(r.id), [{ id, kind: 'work', startedAt: T0, endedAt: T0 + 120_000 }])
+    const found = async (from: number, to: number) => (await store.teamShifts(r.team.id, from, to)).filter((s) => s.riderId === r.id).length
+    assert.equal(await found(T0 + 60_000, T0 + H), 1)
+    assert.equal(await found(T0 + 4 * H, T0 + 9 * H), 0)
+  })
+
+  test(`${label}: the newest duty is the newest by its real time, and never ends before it starts`, async () => {
+    const r = await rider()
+    const H = 3_600_000
+    const s = (startedAt: number, endedAt: number | null, trueStartedAt: number | null = null) => ({ id: randomUUID(), kind: 'work' as const, startedAt, endedAt, trueStartedAt })
+    await store.save(r.id, [s(T0 + 9 * H, T0 + 10 * H, T0 - 2 * H), s(T0, null)], [])
+    assert.deepEqual([(await row(r.id)).onDuty, (await row(r.id)).since], [true, T0])
+    const odd = await rider()
+    await store.save(odd.id, [s(T0 - 5 * H, T0 - 4 * H, T0)], [])
+    assert.equal((await row(odd.id)).dutyEndedAt, T0)
+  })
+
+  test(`${label}: joining again ends an open duty of a phone with a wrong clock at its last real place`, async () => {
+    const r = await rider()
+    const id = randomUUID()
+    await store.save(r.id, [{ id, kind: 'work', startedAt: T0 + 9_000_000, endedAt: null, trueStartedAt: T0 }], [{ ...point(id, T0 + 9_060_000), trueAt: T0 + 60_000 }])
+    await store.claimCode(r.team.code, r.code, 'sealed', hash())
+    assert.equal((await row(r.id)).dutyEndedAt, T0 + 60_000)
+  })
+
+  test(`${label}: remembers when a phone was switched on, and gives its names`, async () => {
+    const r = await rider()
+    const phone = async () => (await store.phone(r.token))!
+    assert.deepEqual([(await phone()).name, (await phone()).teamName, (await phone()).boot, (await phone()).bootedBy], [r.name, r.team.name, null, null])
+    await store.setBoot(r.id, 12, T0)
+    assert.deepEqual([(await phone()).boot, (await phone()).bootedBy], [12, T0])
+  })
+
   test(`${label}: shift stats are kept until new points arrive for that shift`, async () => {
     const r = await rider()
     const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: T0 + 1000 }
@@ -125,6 +177,7 @@ export function storeContract(label: string, store: Store) {
     const seen = await store.sharedRider(a, T0)
     assert.equal(seen?.rider.id, r.id)
     assert.equal(seen?.teamName, r.team.name)
+    assert.equal(seen?.teamId, r.team.id)
     assert.equal(seen?.expiresAt, T0 + 100)
     assert.equal(await store.sharedRider(a, T0 + 100), null)
     await store.stopShares(r.team.id, r.id)

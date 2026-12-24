@@ -4,10 +4,20 @@ import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWo
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { clock, count, duration, stopWords } from '../../core/format.ts'
 import { rideEnds } from '../../core/journey.ts'
+import { BANDS, type Speed } from '../../core/speed.ts'
 import type { Day, Rider } from './types.ts'
 
 const WORLD: [number, number] = [20, 25] // until we know where the riders are
 const STYLE = process.env.NEXT_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.org/styles/positron'
+/** Soft colours for the plain map style. A style without one of these layers keeps its own. */
+const COLOURS: [layers: string[], what: 'fill-color' | 'line-color' | 'text-color', color: string][] = [
+  [['park', 'landcover_wood'], 'fill-color', '#d5e8d0'],
+  [['water'], 'fill-color', '#b5d3e7'],
+  [['waterway'], 'line-color', '#b5d3e7'],
+  [['highway_major_casing', 'highway_motorway_casing', 'highway_motorway_bridge_casing'], 'line-color', '#c4c0b4'],
+  [['highway_major_inner', 'highway_motorway_inner', 'highway_motorway_bridge_inner'], 'line-color', '#fff6dd'],
+  [['highway-name-major', 'highway-name-minor'], 'text-color', '#333'],
+]
 const lines = (coordinates: [number, number][][]) =>
   ({ type: 'Feature' as const, properties: {}, geometry: { type: 'MultiLineString' as const, coordinates } })
 
@@ -44,7 +54,7 @@ const SIDES = ['', 'left', 'above', 'below'] // to the right of its pin first
 
 /** Moves a tag to another side of its pin if it would cover a tag, a pin or a panel, and hides it if there is no room. The dots stay. */
 function tidy(tags: HTMLElement[], pins: HTMLElement[] = []) {
-  const taken = [...pins, ...document.querySelectorAll('.float')].map((p) => p.getBoundingClientRect())
+  const taken = [...pins, ...document.querySelectorAll('.float, .view')].map((p) => p.getBoundingClientRect())
   for (const tag of tags) {
     const free = SIDES.some((side) => {
       tag.className = side
@@ -65,6 +75,8 @@ type Props = {
   riders: Pick<Rider, 'id' | 'name' | 'status' | 'position'>[]
   selectedId: string | null
   day: Day | null
+  /** Set to colour the route by speed. */
+  speed?: Speed | null
   /** Set to frame every rider. The map moves again only when this text changes. */
   overview?: string
   /** Changes on every click, so clicking the same rider again brings them back into view. */
@@ -72,7 +84,7 @@ type Props = {
   onSelect: (id: string) => void
 }
 
-export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }: Props) {
+export function RiderMap({ riders, selectedId, day, speed = null, overview, clicks, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
   const shownFor = useRef('')
@@ -83,8 +95,10 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
     m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
     m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
     m.on('load', () => {
+      for (const [layers, what, color] of COLOURS) for (const l of layers) if (m.getLayer(l)) m.setPaintProperty(l, what, color)
       m.addSource('path', { type: 'geojson', data: lines([]) })
       m.addSource('gaps', { type: 'geojson', data: lines([]) })
+      m.addSource('speed', { type: 'geojson', data: lines([]) })
       m.addSource('slow', { type: 'geojson', data: lines([]) })
       m.addSource('stops', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
       m.addLayer({ id: 'stops', type: 'fill', source: 'stops', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.16 } })
@@ -92,6 +106,7 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       const layout = { 'line-cap': 'round', 'line-join': 'round' } as const
       m.addLayer({ id: 'path-edge', type: 'line', source: 'path', layout, paint: { 'line-color': '#fff', 'line-width': 9 } })
       m.addLayer({ id: 'path', type: 'line', source: 'path', layout, paint: { 'line-color': '#1D4ED8', 'line-width': 4 } })
+      m.addLayer({ id: 'speed', type: 'line', source: 'speed', layout, paint: { 'line-color': ['get', 'color'], 'line-width': 5 } })
       m.addLayer({ id: 'slow', type: 'line', source: 'slow', layout, paint: { 'line-color': SLOW, 'line-width': 5 } })
       m.addLayer({ id: 'gaps', type: 'line', source: 'gaps', layout, paint: { 'line-color': '#55635B', 'line-width': 3, 'line-dasharray': [0.1, 2.5] } })
       m.addImage('ride-arrow', arrow(), { pixelRatio: 2 })
@@ -141,13 +156,15 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
     const path = day?.journey.path ?? []
     map.getSource<GeoJSONSource>('path')?.setData(lines(path))
     map.getSource<GeoJSONSource>('gaps')?.setData(lines(day?.journey.gaps ?? []))
+    map.getSource<GeoJSONSource>('speed')?.setData({ type: 'FeatureCollection', features: (speed?.parts ?? []).map((p) => (
+      { type: 'Feature', properties: { color: BANDS[p.band].color }, geometry: { type: 'LineString', coordinates: p.path } })) })
     const pin = (cls: string, text: string, at: [number, number]) => {
       const el = document.createElement('div')
       el.className = `pin ${cls}`
       el.textContent = text
       return new Marker({ element: el }).setLngLat(at).addTo(map)
     }
-    const slow = day?.journey.slow ?? []
+    const slow = speed ? [] : day?.journey.slow ?? [] // the speed colours already show it
     map.getSource<GeoJSONSource>('slow')?.setData(lines(slow.map((s) => s.path)))
     const stops = (day?.journey.segments ?? []).filter((s) => s.type === 'stop')
     const visits = stops.filter((s) => s.atBase)
@@ -169,12 +186,14 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       : `At the base ${count(visits.length, 'time')}, ${duration(visits.reduce((ms, s) => ms + s.end - s.start, 0))}`, BASE)] : []
     for (const s of stops) if (!s.atBase) pins.push(noted('stop', String(s.stopNumber), [s.lng!, s.lat!], stopWords(s), colorOf(s)))
     for (const s of slow) pins.push(noted('slow', '', s.path[Math.floor(s.path.length / 2)], `Slow ${duration(s.end - s.start)} (possible traffic)`, SLOW))
+    for (const s of day?.journey.shortStops ?? []) pins.push(noted('short', '', [s.lng, s.lat], `Short stop ${duration(s.end - s.start)}`, HERE))
     const all = path.flat()
     const ends = day && all.length ? rideEnds(day.journey, day.shifts) : null
     if (ends) {
       const stopNotes = notes.splice(0) // start and end come first where there is little room
       pins.push(noted('start', '', all[0], `Start ${clock(ends.start)}`, ''))
       if (ends.end !== null) pins.push(noted('end', '', all[all.length - 1], `End ${clock(ends.end)}`, ''))
+      if (speed?.fastest) pins.push(noted('fast', '', speed.fastest.place, `Fastest ${Math.round(speed.fastest.kmh)} km/h`, ''))
       notes.push(...stopNotes)
     }
     const place = () => tidy(notes, pins.map((p) => p.getElement()))
@@ -184,7 +203,7 @@ export function RiderMap({ riders, selectedId, day, overview, clicks, onSelect }
       map.off('moveend', place)
       pins.forEach((p) => p.remove())
     }
-  }, [map, day])
+  }, [map, day, speed])
 
   // With nobody chosen, show every rider. Those far from the first, such as in another country, are left out of the frame.
   useEffect(() => {

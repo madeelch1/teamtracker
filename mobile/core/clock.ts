@@ -1,3 +1,13 @@
+/** The phone's counter since it was switched on, which nobody can set, and which switch-on this was. */
+export type Counter = { awakeMs: number; boot: number }
+
+/** The counter at a moment a little ago, by the phone's clock. Null when the clock or the phone started anew in between. */
+export function counterAt(counter: { awakeMs: number; boot: number | null } | null, now: number, at: number): Counter | null {
+  if (!counter || counter.boot === null || at > now) return null
+  const awakeMs = counter.awakeMs - (now - at)
+  return awakeMs >= 0 ? { awakeMs, boot: counter.boot } : null
+}
+
 const two = (n: number) => String(n).padStart(2, '0')
 
 export function timeOnDuty(ms: number): string {

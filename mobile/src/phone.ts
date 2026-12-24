@@ -3,6 +3,7 @@ import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
+import { counterAt } from '../core/clock.ts'
 import { isOlder } from '../core/sense.ts'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
@@ -33,6 +34,7 @@ export const store = phoneStore(
     all: async (sql, values = []) => (await opening).getAllAsync<Record<string, unknown>>(sql, values),
   },
   Crypto.randomUUID,
+  (at) => counterAt(native.clock(), Date.now(), at),
 )
 /** Tries again when the phone's storage is full or busy, so the rider is not left with only the logo. */
 async function setUp(): Promise<void> {
@@ -98,14 +100,25 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
   }
 }
 
+/** The owner may have changed the names since this phone joined. */
+async function rename(me: Member, { teamName, riderName }: Partial<Member>): Promise<void> {
+  // Another rider may have joined on this phone while the answer was on its way
+  if (!teamName || !riderName || member !== me || (me.teamName === teamName && me.riderName === riderName)) return
+  if (me.riderName !== riderName) await store.renamed(me.teamCode, riderName)
+  const next = { ...me, teamName, riderName }
+  await SecureStore.setItemAsync('member', JSON.stringify(next))
+  member = next
+}
+
 const sync = createSync(store, async (batch): Promise<Reply> => {
   const me = await getMember()
   if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
-  const r = await post('/api/sync', { ...batch, clock: native.clock(), app: VERSION }, me.token)
+  const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), duty: true }, app: VERSION }, me.token)
   if (r.status === 200) {
     newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null
     watched = r.body.watched === true
     if (r.body.settings) native.setHours(r.body.settings)
+    await rename(me, r.body)
   }
   if (r.status === 401) native.setHours({ autoStart: false, dutyFrom: 420, dutyTo: 1320 }) // no longer in the team
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }

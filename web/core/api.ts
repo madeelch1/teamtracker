@@ -9,7 +9,7 @@ import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, we
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
 import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
-import { parseSync } from './sync.ts'
+import { parseSync, switchedOn } from './sync.ts'
 
 export type Reply = { status: number; body: any }
 export type Api = ReturnType<typeof createApi>
@@ -190,7 +190,7 @@ export function createApi(deps: {
       name: day.name, date, shifts, base: team.base,
       workedMs: timeIn(shifts, 'work', range.start, range.end, lastPoint),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
-      journey: buildJourney(day.points, drawn, team.base),
+      journey: buildJourney(day.points, drawn, team.base, true),
     })
   }
 
@@ -219,14 +219,17 @@ export function createApi(deps: {
     async sync(token: string | undefined, body: unknown): Promise<Reply> {
       const phone = token ? await store.phone(hashSecret(token, key)) : null
       if (!phone) return fail(401, 'This phone is not joined.')
-      const batch = parseSync(body, now())
+      const { app, clock } = (body ?? {}) as { app?: unknown; clock?: unknown }
+      const on = switchedOn(clock, phone, now())
+      const batch = parseSync(body, now(), on?.bootedBy)
       if (!batch) return fail(400, 'Not a valid batch.')
+      if (on && (on.boot !== phone.boot || on.bootedBy !== phone.bootedBy)) await store.setBoot(phone.id, on.boot, on.bootedBy)
       await store.save(phone.id, batch.shifts, batch.points)
       await store.saveLogs(phone.id, batch.logs, now())
       const { autoStart, dutyFrom, dutyTo, watchedAt } = phone
       return ok({
         savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,
-        latestApp: latestFor((body as { app?: unknown }).app),
+        latestApp: latestFor(app), teamName: phone.teamName, riderName: phone.name,
         settings: { autoStart, dutyFrom, dutyTo }, watched: watchedAt !== null && now() - watchedAt < WATCHED_MS,
       })
     },
@@ -239,6 +242,7 @@ export function createApi(deps: {
     async shared(token: string): Promise<Reply> {
       const s = await store.sharedRider(hashSecret(token, key), now())
       if (!s) return fail(410, 'This link has ended.')
+      await store.watch(s.teamId, s.rider.id, now())
       return ok({ teamName: s.teamName, name: s.rider.name, ...place(s.rider), expiresAt: s.expiresAt })
     },
 

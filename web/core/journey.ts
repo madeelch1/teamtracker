@@ -49,12 +49,22 @@ export type Journey = {
   /** The day cut into rides at every long stop or break, so each can be shown on its own. */
   rides: Ride[]
   slow: Slow[]
+  shortStops: ShortStop[]
+  /** Only when asked for. For each line of path, the time and the speed in km/h at each of its places. */
+  pace?: Pace[][]
 }
+/** Standing still for a while, but not long enough to cut the trip: fuel, a long traffic light, a quick delivery. */
+export type ShortStop = { start: number; end: number; lat: number; lng: number }
+/** The time, and the speed in km/h. Null: not known. */
+export type Pace = [at: number, kmh: number | null]
 /** One ride: from leaving a long stop to the next one. Its segments are those inside it, such as short stops. */
-export type Ride = { start: number; end: number; distanceM: number; segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; slow: Slow[] }
+export type Ride = { start: number; end: number; distanceM: number; segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; slow: Slow[]; shortStops: ShortStop[]; pace?: Pace[][] }
 
 const STOP_RADIUS_M = 50
 const STOP_MIN_MS = 5 * 60_000
+const SHORT_STOP_MS = 2 * 60_000 // less is normal in traffic
+const STANDING_MS = 0.5 // slower than this, by the phone's own speed, is standing still
+const PACE_GAP_MS = 30_000
 const VISIT_RADIUS_M = 150 // the rider may walk this far from the vehicle during a stop
 const DRIVING_MS = 10 / 3.6 // faster than this is driving, not walking
 const DRIVE_M = 80 // a move of at least this far, faster than walking, is a drive and ends a stop
@@ -92,14 +102,15 @@ export function distanceMetres(a: LatLng, b: LatLng): number {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(h))
 }
 
-/** base: the place the owner chose, if any. */
-export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | null = null): Journey {
+/** base: the place the owner chose, if any. withPace: also the speeds, which only the owner may see. */
+export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | null = null, withPace = false): Journey {
   const clean = cleanPoints(points)
   const segments: Segment[] = []
   const path: LngLat[][] = []
   const gaps: [LngLat, LngLat][] = []
   const drawn: Point[][] = []
   const slow: Slow[] = []
+  const shortStops: ShortStop[] = []
   const windows: { startedAt: number | null; endedAt: number | null; kind?: Kind }[] = shifts.length
     ? [...shifts].sort((a, b) => a.startedAt - b.startedAt)
     : [{ startedAt: null, endedAt: null }]
@@ -119,7 +130,11 @@ export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | nu
       if (lastEnd !== null && start - lastEnd > GAP_MS) segments.push(gap(lastEnd, start))
       const parts = splitRun(run)
       for (const s of parts.segments) {
-        if (s.type === 'trip') slow.push(...slowParts(run.filter((p) => p.recordedAt >= s.start && p.recordedAt <= s.end)))
+        if (s.type === 'trip') {
+          const way = run.filter((p) => p.recordedAt >= s.start && p.recordedAt <= s.end)
+          slow.push(...slowParts(way))
+          shortStops.push(...shortStopsOf(way))
+        }
         else {
           if (base && distanceMetres(base, { lat: s.lat!, lng: s.lng! }) <= BASE_RADIUS_M) s.atBase = true
           if (walkedAround(s, inShift)) s.onFoot = true
@@ -147,8 +162,10 @@ export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | nu
     distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
     tripMs: time('trip'),
     stopMs: time('stop'),
-    rides: splitRides(segments, drawn, slow),
+    rides: splitRides(segments, drawn, slow, shortStops, withPace),
     slow,
+    shortStops,
+    ...(withPace && { pace: drawn.map(paceOf) }),
   }
 }
 
@@ -157,7 +174,7 @@ export function onlyRide(journey: Journey, index: number): Journey {
   const ride = journey.rides[index]
   if (!ride) return journey
   const time = (type: Segment['type']) => ride.segments.filter((s) => s.type === type).reduce((sum, s) => sum + s.end - s.start, 0)
-  return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride], slow: ride.slow }
+  return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride], slow: ride.slow, shortStops: ride.shortStops, ...(ride.pace && { pace: ride.pace }) }
 }
 
 /** When the drawn line starts and ends. No end while the duty goes on. */
@@ -167,7 +184,7 @@ export function rideEnds(journey: Pick<Journey, 'segments'>, shifts: Shift[]): {
 }
 
 /** Cuts the day at every long stop and break. A stretch without any riding is not a ride. */
-function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[]): Ride[] {
+function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[], shortStops: ShortStop[], withPace: boolean): Ride[] {
   const cuts = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
   const bounds = [-Infinity, ...cuts.flatMap((c) => [c.start, c.end]), Infinity]
   const rides: Ride[] = []
@@ -186,6 +203,8 @@ function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[]): Ride[]
       path,
       gaps: path.slice(1).map((line, k): [LngLat, LngLat] => [path[k][path[k].length - 1], line[0]]),
       slow: slow.filter((s) => s.start >= from && s.end <= to),
+      shortStops: shortStops.filter((s) => s.start >= from && s.end <= to),
+      ...(withPace && { pace: runs.map(paceOf) }),
     })
   }
   return rides
@@ -256,15 +275,49 @@ function splitRun(run: Point[]): { segments: Segment[]; line: Point[] } {
   const line: Point[] = []
   let at = 0
   for (const [from, to] of findStops(run)) {
-    if (from > at) segments.push(trip(run, at, from))
-    line.push(...run.slice(line.length ? at + 1 : at, from + 1))
+    const way = withoutDrift(run.slice(at, from + 1))
+    if (from > at) segments.push(trip(way))
+    line.push(...way.slice(line.length ? 1 : 0))
     segments.push(stop(run.slice(from, to + 1)))
     line.push(run[to])
     at = to
   }
-  if (at < run.length - 1) segments.push(trip(run, at, run.length - 1))
-  line.push(...run.slice(line.length ? at + 1 : at))
+  const way = withoutDrift(run.slice(at))
+  if (way.length > 1) segments.push(trip(way))
+  line.push(...way.slice(line.length ? 1 : 0))
   return { segments, line }
+}
+
+const standing = (p: Point) => p.speed != null && p.speed < STANDING_MS
+/**
+ * Leaves out what the GPS wanders while the vehicle stands still, so it adds no distance. The place where it began to
+ * stand stays. A phone that wrongly reports no speed is still followed, because it soon gets too far away.
+ */
+function withoutDrift(points: Point[]): Point[] {
+  const kept: Point[] = []
+  points.forEach((p, i) => {
+    const last = kept[kept.length - 1]
+    if (last && i < points.length - 1 && standing(p) && standing(last) && distanceMetres(last, p) <= STOP_RADIUS_M) return
+    kept.push(p)
+  })
+  return kept
+}
+
+/** The speed at each place of a line: what the phone measured, or else the way since the place before. */
+function paceOf(line: Point[]): Pace[] {
+  return line.map((p, i) => {
+    const before = line[i - 1]
+    const ms = before ? p.recordedAt - before.recordedAt : Infinity
+    const kmh = p.speed != null ? p.speed * 3.6 : ms > 0 && ms <= PACE_GAP_MS ? (distanceMetres(before, p) / ms) * 3600 : null
+    return [p.recordedAt, kmh === null ? null : Math.round(kmh * 10) / 10]
+  })
+}
+
+function shortStopsOf(way: Point[]): ShortStop[] {
+  return findStops(way, SHORT_STOP_MS).map(([from, to]) => {
+    const { start, end, lat, lng } = stop(way.slice(from, to + 1))
+    return { start, end, lat: lat!, lng: lng! }
+  })
 }
 
 function stop(points: Point[]): Segment {
@@ -349,7 +402,7 @@ function drivesTo(run: Point[]): { bySpeed: number[]; byDistance: number[] } {
  * Index ranges where the vehicle stood still for long enough. The rider may walk around the place, but comes back to
  * where the stop began. Slow traffic does not: it ends further along the road. Driving around the place ends the stop.
  */
-function findStops(run: Point[]): [number, number][] {
+function findStops(run: Point[], minMs = STOP_MIN_MS): [number, number][] {
   const stops: [number, number][] = []
   const { bySpeed, byDistance } = drivesTo(run)
   /** The last point near the start of the stop, before the rider went too far to be at one place. */
@@ -363,15 +416,15 @@ function findStops(run: Point[]): [number, number][] {
     }
     return last
   }
-  const long = (i: number, j: number) => run[j].recordedAt - run[i].recordedAt >= STOP_MIN_MS
+  const long = (i: number, j: number) => run[j].recordedAt - run[i].recordedAt >= minMs
   let i = 0
   while (i < run.length) {
     if (!long(i, back(i))) {
       i++
       continue
     }
-    // Still driving up to the place: the stop begins where the vehicle does.
-    while (distanceMetres(run[i], run[i + 1]) > (DRIVING_MS * (run[i + 1].recordedAt - run[i].recordedAt)) / 1000 && long(i + 1, back(i + 1))) i++
+    // Still driving up to the place: the stop begins where the vehicle does.  A short stop also trusts the phone's speed.
+    while (!(minMs < STOP_MIN_MS && standing(run[i])) && distanceMetres(run[i], run[i + 1]) > (DRIVING_MS * (run[i + 1].recordedAt - run[i].recordedAt)) / 1000 && long(i + 1, back(i + 1))) i++
     const j = back(i)
     const last = stops[stops.length - 1]
     const samePlace =
@@ -379,7 +432,7 @@ function findStops(run: Point[]): [number, number][] {
       run[i].recordedAt - run[last[1]].recordedAt <= GAP_MS &&
       distanceMetres(run[last[0]], run[i]) <= STOP_RADIUS_M * 2 &&
       // Moving the vehicle to a better spot nearby is not a drive.
-      (trip(run, last[1], i).distanceM < DRIVE_M || !run.some((_, k) => k > last[1] && k <= i && (bySpeed[k] >= last[1] || byDistance[k] >= last[1])))
+      (trip(run.slice(last[1], i + 1)).distanceM < DRIVE_M || !run.some((_, k) => k > last[1] && k <= i && (bySpeed[k] >= last[1] || byDistance[k] >= last[1])))
     if (samePlace) last[1] = j
     else stops.push([i, j])
     i = j + 1
@@ -387,8 +440,8 @@ function findStops(run: Point[]): [number, number][] {
   return stops
 }
 
-function trip(run: Point[], from: number, to: number): Segment {
+function trip(way: Point[]): Segment {
   let distanceM = 0
-  for (let i = from; i < to; i++) distanceM += distanceMetres(run[i], run[i + 1])
-  return { type: 'trip', start: run[from].recordedAt, end: run[to].recordedAt, distanceM }
+  for (let i = 1; i < way.length; i++) distanceM += distanceMetres(way[i - 1], way[i])
+  return { type: 'trip', start: way[0].recordedAt, end: way[way.length - 1].recordedAt, distanceM }
 }

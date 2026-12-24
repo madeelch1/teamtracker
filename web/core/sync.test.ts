@@ -154,3 +154,47 @@ test('a log must have a real time and stay short, and one from a clock ahead wai
   ] }, NOW)
   assert.deepEqual([r?.logs.map((l) => l.id), r?.rejectedIds], [[uuid(1), uuid(4)], [uuid(2), uuid(3)]])
 })
+
+// A phone whose clock is wrong, from app 1.2.3
+const HOUR = 3_600_000
+const counted = (awakeMs: number, boot = 3) => ({ awakeMs, boot })
+const wrong = (aheadMs: number, extra = {}) => ({
+  clock: { ...counted(HOUR), duty: true },
+  shifts: [{ ...shift, startedAt: NOW - 30 * 60_000 + aheadMs, startedBy: counted(HOUR - 30 * 60_000) }],
+  points: [point(1, { recordedAt: NOW - 60_000 + aheadMs, sense: counted(HOUR - 60_000) })], ...extra,
+})
+
+test('a phone clock that is ahead or behind is corrected beside the time it gave, and nothing waits', () => {
+  for (const off of [20 * 60_000, -45 * 60_000, 400 * 24 * HOUR]) {
+    const r = parseSync(wrong(off), NOW)!
+    assert.deepEqual(r.rejectedIds, [])
+    assert.equal(r.points[0].recordedAt, NOW - 60_000 + off, 'as the phone gave it')
+    assert.equal(r.points[0].trueAt, NOW - 60_000)
+    assert.equal(r.shifts[0].startedAt, NOW - 30 * 60_000 + off)
+    assert.equal(r.shifts[0].trueStartedAt, NOW - 30 * 60_000)
+  }
+})
+test('a difference of up to 30 seconds is left alone, because an upload can take that long', () => {
+  const r = parseSync(wrong(29_000), NOW)!
+  assert.equal(r.points[0].trueAt, null)
+  assert.equal(r.shifts[0].trueStartedAt, null)
+})
+test('a better estimate of when the phone was switched on is used', () => {
+  assert.equal(parseSync(wrong(20 * 60_000), NOW, NOW - HOUR - 5000)!.points[0].trueAt, NOW - 65_000)
+})
+test('without the counter, from another switch-on, or from an older app, nothing is corrected', () => {
+  const p = (sense: object | null) => parseSync(wrong(-HOUR, { points: [point(1, { recordedAt: NOW - HOUR, sense })] }), NOW)!.points[0].trueAt
+  assert.equal(p(null), null)
+  assert.equal(p(counted(HOUR - 60_000, 2)), null)
+  assert.equal(p(counted(HOUR + 1)), null, 'later than the upload itself')
+  const old = parseSync({ ...wrong(-HOUR), clock: counted(HOUR) }, NOW)!
+  assert.equal(old.points[0].trueAt, null)
+  assert.equal(old.shifts[0].trueStartedAt, null)
+})
+test('a clock set back during duty does not lose the duty', () => {
+  const s = { ...shift, startedAt: NOW - 10 * 60_000 + 20 * 60_000, startedBy: counted(HOUR - 10 * 60_000), endedAt: NOW, endedBy: counted(HOUR) }
+  const r = parseSync(wrong(0, { shifts: [s] }), NOW)!
+  assert.equal(r.shifts.length, 1)
+  assert.equal(r.shifts[0].trueStartedAt, NOW - 10 * 60_000)
+  assert.equal(r.shifts[0].trueEndedAt, null)
+})

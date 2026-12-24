@@ -33,7 +33,10 @@ function Pages() {
   const onJoined = () => void load().then(continueDuty).catch(() => {})
   // The area behind the status bar follows the duty screen's colour
   useEffect(() => {
-    const check = () => void ready.then(() => store.duty()).then((d) => setState(d.state))
+    const check = () => {
+      void ready.then(() => store.duty()).then((d) => setState(d.state))
+      void getMember().then(setMember) // the owner may have changed a name
+    }
     check()
     const timer = setInterval(check, 1000)
     return () => clearInterval(timer)

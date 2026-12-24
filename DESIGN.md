@@ -5,7 +5,7 @@ For the website and the rider app. Started from the UI UX Pro Max skill (minimal
 ## Principles
 
 1. The map is the product. Everything around it stays quiet.
-2. A journey looks the same on the map and in the timeline: solid blue line for a trip, numbered dot for a stop, dashed grey line for no data. On the map, arrows show the direction, and **Start** (green) and **End** (black) carry their times.
+2. A journey looks the same on the map and in the timeline: solid blue line for a trip, numbered dot for a stop, dashed grey line for no data. On the map, arrows show the direction, and **Start** (green) and **End** (black) carry their times. A short stop is a small light dot. In the owner's Speed view the line has four colours from slow to fast: `#B45309`, `#60A5FA`, `#1D4ED8`, `#9D174D`.
 3. Never show old data as live. Every position carries the time it was last updated.
 4. The rider app is minimal: team name and code at the top, time on duty in the middle, one small button at the bottom.
 

@@ -86,7 +86,8 @@ export async function previewApi(): Promise<Api> {
       const at = 'wait' in leg ? () => here : along(decode(leg.road))
       for (let i = 1; i <= minutes * 4; i++) {
         t += 15_000
-        ;[lng, lat] = at(i / (minutes * 4))
+        const share = i / (minutes * 4)
+        ;[lng, lat] = at(share + Math.sin(share * Math.PI * 6) * 0.045) // faster and slower on the way
         add(lng + drift(), lat + drift())
       }
     }
@@ -101,7 +102,7 @@ export async function previewApi(): Promise<Api> {
   const falcon = await rider('Falcon', now - 255 * MIN, [
     { road: f1, minutes: 12 }, { wait: 22 }, { road: f2, minutes: 26 }, { wait: 45 },
     { road: f3, minutes: 18 }, { silent: 4, road: f4 }, { rest: 20 }, { road: f5, minutes: 30 },
-    { wait: 30 }, { road: f6, minutes: 28 },
+    { wait: 3 }, { road: f6, minutes: 28 },
   ], true)
   const markhor = await rider('Markhor', now - 40 * MIN, [{ road: ROADS.markhor[0], minutes: 30 }, { road: ROADS.markhor[1], minutes: 10 }], false)
   await rider('Chinar', now - 76 * MIN, [{ road: ROADS.chinar[0], minutes: 45 }], false)

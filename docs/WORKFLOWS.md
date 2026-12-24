@@ -138,6 +138,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
    - Only that rider's path, numbered stops and timeline are drawn.
    - Other on-duty riders stay on the map as plain markers with their code names.
    - Clicking another rider switches to their path.
+   - **Route** and **Speed** above the map: Speed colours the path, marks the fastest place, and shows the fastest and average speed with a chart. Only the owner sees speeds, never the public demo or a shared link.
    - Off-duty riders have no live marker, but can be picked from the list to see a past day.
 4. See the path on the map, the day's total distance (km and miles), time on duty, riding and stopped, and a timeline from Start duty to End duty with every stop, for example:
 
@@ -161,19 +162,23 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Rule | Value |
 |---|---|
 | Stop | At least 5 minutes at one place. The rider may walk up to 150 m from the vehicle, but comes back to within 50 m of it. The walk is not drawn and not counted. The map shows a circle and how long the rider was there. Slow traffic is not a stop, because it ends further along the road. Driving ends a stop, by the phone's own speed or, for older apps, by a move of 80 m or more, so deliveries around one block are drawn and counted. Moving the vehicle up to 100 m to another spot is the same place. |
+| Short stop | 2 to 5 minutes within 50 m during a trip, such as fuel. Shown with a small light dot and in the timeline. It does not cut the trip and is not counted as a stop. |
 | On foot (possible) | A stop where the phone moved at least 60 m at 1.5 to 8 km/h, and at least 25 m from where the stop began. A guess, so it always says possible. Only for app 1.1.3 and later: positions from older apps are too far apart to tell. Any other stop says "Here". |
 | Slow (possible traffic) | At least 2 minutes of a trip under 10 km/h that still gets 100 m along the road. A guess from the speed, not live traffic. It changes no totals. |
 | At the base | A stop within 100 m of the place the owner chose |
 | Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with arrows for the direction and the times of its start and end. A ride that goes on has no end yet. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |
-| Distance | Sum of the gaps between accurate points. An estimate. |
+| Distance | Sum of the gaps between accurate points. An estimate. While the phone's own speed says it stands still, GPS drift is neither drawn nor counted. |
+| Speed | What the phone measured, or for older positions the way between two of them. The fastest speed is one that three positions in a row reached, so one wrong position does not count. The average leaves out standing still. |
 | Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
-| Time | Kept exactly as the phone recorded it, however late the upload arrives. When a phone's clock is over 10 minutes ahead, the phone keeps its points until that time has come. From app 1.2.1, a counter of the phone that nobody can set is kept beside each point, so a wrong clock can be recognised later. |
+| Time | Kept exactly as the phone recorded it, however late the upload arrives. From app 1.2.3, when the phone's clock is wrong by more than 30 seconds, the website shows the real time, worked out from a counter in the phone that nobody can set. The time the phone gave is kept beside it. With an older app, a phone whose clock is over 10 minutes ahead keeps its points until that time has come. |
 | What the phone feels | From app 1.2.1, with each position: steps a second, how strongly the phone moves, charging, and satellites. Only collected for now. No label uses it until test rides show that it is right. |
 | Automatic start | From app 1.2.2, when the owner turned it on and the rider agreed. Duty starts when the phone notices driving within the duty hours, 7 AM to 10 PM unless the owner changes them. It ends by itself after the duty hours, once parked. After End duty it waits for the next duty hours, and it never ends a break. |
 | Recording | From app 1.2.2: every 4 seconds on a straight road, every 2 seconds in a turn, about once a minute when parked |
+| Sending | From app 1.2.3: about once a minute, and every 5 seconds while a moving rider is watched by the owner or by somebody with a shared link. Older apps send every 15 seconds while moving. |
+| Names | When the owner changes the team's name, the app shows it after its next upload, from app 1.2.3 |
 | Wrong codes | Limited attempts |
 
 While a rider stands still, the app sends a small "still here" update so the dashboard does not show No signal.

@@ -719,3 +719,70 @@ test('a base can be anywhere on earth, and nowhere else', async () => {
   for (const good of [{ lat: 90, lng: 180 }, { lat: -90, lng: -180 }, { lat: 0, lng: 0 }]) assert.deepEqual((await api.setBase(owner, good)).body, { base: good })
   for (const bad of [{ lat: -90.1, lng: 0 }, { lat: 0, lng: -180.1 }]) assert.equal((await api.setBase(owner, bad)).status, 400)
 })
+
+test('the phone gets the names of its team and rider with every sync', async () => {
+  const r = await joined('Falcon')
+  const names = async () => { const { teamName, riderName } = (await api.sync(r.token, { shifts: [], points: [] })).body; return [teamName, riderName] }
+  assert.equal((await names())[1], 'Falcon')
+  assert.equal((await api.renameTeam(owner, 'Cohort-12')).status, 200)
+  assert.deepEqual(await names(), ['Cohort-12', 'Falcon'])
+})
+
+test('somebody looking at a shared link counts as watching', async () => {
+  const r = await joined('Falcon')
+  const watched = async () => (await api.sync(r.token, { shifts: [], points: [] })).body.watched
+  const { token } = (await api.shareRider(owner, r.id)).body
+  assert.equal(await watched(), false)
+  assert.equal((await api.shared(token)).status, 200)
+  assert.equal(await watched(), true)
+  now += MIN
+  assert.equal(await watched(), false)
+})
+
+test('speeds are for the owner only, never on the public demo', async () => {
+  const r = await joined('Falcon')
+  await api.setPublic(owner, true)
+  await api.sync(r.token, { shifts: [shift(1, T0, T0 + 5 * MIN)], points: ride(10, 21, uuid(1), T0) })
+  now = T0 + 6 * MIN
+  const mine = (await api.journey(owner, r.id, '2026-12-20', 'UTC')).body.journey
+  assert.equal(mine.pace[0].length, mine.path[0].length)
+  const shown = (await api.demoRide(uuid(1))).body
+  assert.ok(shown.journey.path[0].length > 1)
+  assert.ok(!JSON.stringify(shown).includes('"pace"'))
+})
+
+test('a phone with a wrong clock shows its duty, route and last place at the real time', async () => {
+  const r = await joined('Falcon')
+  const ahead = 25 * MIN
+  now = T0 + 10 * MIN
+  const by = (at: number) => ({ awakeMs: 3_600_000 + at - T0, boot: 4 })
+  const reply = await api.sync(r.token, {
+    clock: { ...by(now), duty: true },
+    shifts: [{ ...shift(1, T0 + ahead), startedBy: by(T0) }],
+    points: ride(10, 41, uuid(1), T0).map((p) => ({ ...p, recordedAt: p.recordedAt + ahead, sense: by(p.recordedAt) })),
+  })
+  assert.equal(reply.body.savedIds.length, 42)
+  const day = (await api.journey(owner, r.id, '2026-12-20', 'UTC')).body
+  assert.equal(day.shifts[0].startedAt, T0)
+  assert.equal(day.journey.segments[0].start, T0)
+  assert.equal(day.journey.segments[0].end, now)
+  const [row] = (await api.riders(owner)).body.riders
+  assert.deepEqual([row.status, row.lastSeenAt, row.since], ['on_duty', now, T0])
+})
+
+test('the estimate of when a phone was switched on only gets better, and starts again after a restart', async () => {
+  const r = await joined('Falcon')
+  const real = async (n: number, late: number, boot: number) => {
+    const at = now - 60_000
+    // The upload was on its way for `late` ms
+    await api.sync(r.token, { clock: { awakeMs: 1_000_000 + now - T0 - late, boot, duty: true }, shifts: [], points: [{ ...ride(n, 1, uuid(1), at + 9 * MIN)[0], sense: { awakeMs: 1_000_000 + at - T0, boot } }] })
+    return (await store.points(r.id, 0, Infinity)).find((p) => p.id === uuid(n))!.recordedAt - at
+  }
+  now = T0 + 5 * MIN
+  assert.equal(await real(1, 8000, 1), 8000)
+  now += MIN
+  assert.equal(await real(2, 1000, 1), 1000)
+  now += MIN
+  assert.equal(await real(3, 15_000, 1), 1000, 'a slow upload changes nothing')
+  assert.equal(await real(4, 3000, 2), 3000, 'switched on again')
+})
