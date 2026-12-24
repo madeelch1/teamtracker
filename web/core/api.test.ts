@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { createApi, type Api } from './api.ts'
-import { LATEST_APP } from './appVersion.ts'
+import { LATEST_APP, LATEST_TEST_APP } from './appVersion.ts'
 import { BETA_ENDS } from './beta.ts'
 import { memoryStore } from './memoryStore.ts'
 import { summaryToCsv } from './summaryExport.ts'
@@ -12,11 +12,13 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 let now = T0
 let api: Api
 let owner: string
+let store: ReturnType<typeof memoryStore>
 
 beforeEach(async () => {
   now = T0
+  store = memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' })
   api = createApi({
-    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }),
+    store,
     now: () => now,
     key: 'a-test-session-secret',
     // Stands in for Google: "google:adeel" is Adeel's valid token.
@@ -645,6 +647,72 @@ test('a sync tells the phone which app version is the newest', async () => {
   const r = await joined('Falcon')
   assert.match(LATEST_APP, /^\d+\.\d+\.\d+$/)
   assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.latestApp, LATEST_APP)
+})
+
+test('a phone with a test version is told about the newest test version, others only about the main one', async () => {
+  const r = await joined('Falcon')
+  const latest = async (app: unknown) => (await api.sync(r.token, { shifts: [], points: [], app })).body.latestApp
+  for (const app of ['1.2.2', '1.2.10', '1.3.0']) assert.equal(await latest(app), LATEST_TEST_APP, app)
+  // 1.2.1 can only open the main download, which would be an older kind of app for it
+  for (const app of ['1.2.1', '1.2.0', '1.1.4', '1.0.0', undefined, 7, 'x']) assert.equal(await latest(app), LATEST_APP, String(app))
+})
+
+test('the owner sets duty hours and automatic start, and the phone gets them with its next sync', async () => {
+  const r = await joined('Falcon')
+  const settings = async () => (await api.sync(r.token, { shifts: [], points: [] })).body.settings
+  assert.deepEqual(await settings(), { autoStart: false, dutyFrom: 420, dutyTo: 1320 })
+  assert.equal((await api.setAutoStart(owner, true)).status, 200)
+  assert.equal((await api.setHours(owner, r.id, { from: 1320, to: 360 })).status, 200)
+  assert.deepEqual(await settings(), { autoStart: true, dutyFrom: 1320, dutyTo: 360 })
+  const view = (await api.teamView(owner)).body
+  assert.deepEqual([view.autoStart, view.riders[0].dutyFrom, view.riders[0].dutyTo], [true, 1320, 360])
+})
+
+test('duty hours and automatic start are checked, and only the owner may change them', async () => {
+  const r = await joined('Falcon')
+  for (const bad of [null, {}, { from: 420 }, { from: 420, to: 420 }, { from: -1, to: 60 }, { from: 0, to: 1440 }, { from: 1.5, to: 60 }, { from: '1', to: 60 }])
+    assert.equal((await api.setHours(owner, r.id, bad)).status, 400, JSON.stringify(bad))
+  assert.equal((await api.setHours(owner, r.id, { from: 0, to: 1439 })).status, 200)
+  assert.equal((await api.setAutoStart(owner, 'yes')).status, 400)
+  assert.equal((await api.setAutoStart(undefined, true)).status, 401)
+  const other = await signIn('bilal')
+  assert.equal((await api.setHours(other, r.id, { from: 0, to: 60 })).status, 404)
+})
+
+test('a phone is asked to send more often only while its owner has that rider open today', async () => {
+  const r = await joined('Falcon')
+  const watched = async () => (await api.sync(r.token, { shifts: [], points: [] })).body.watched
+  assert.equal(await watched(), false)
+  await api.journey(owner, r.id, '2026-12-19', 'Asia/Karachi')
+  assert.equal(await watched(), false, 'an earlier day is not live')
+  await api.journey(await signIn('bilal'), r.id, '2026-12-20', 'Asia/Karachi')
+  assert.equal(await watched(), false, 'someone else')
+  await api.journey(owner, r.id, '2026-12-20', 'Asia/Karachi')
+  assert.equal(await watched(), true)
+  now += 44_000
+  assert.equal(await watched(), true)
+  now += 2_000
+  assert.equal(await watched(), false)
+})
+
+test('watching counts by the day of the owner, also after midnight in Pakistan', async () => {
+  const r = await joined('Falcon')
+  now = Date.parse('2026-12-20T20:00:00Z')
+  await api.journey(owner, r.id, '2026-12-21', 'Asia/Karachi')
+  assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.watched, true)
+})
+
+test('logs from the phone are saved, and bad ones are dropped so they do not block the rest', async () => {
+  const r = await joined('Falcon')
+  const good = { id: uuid(1), at: T0 - 5, kind: 'start', detail: { firstScreenMs: 900 } }
+  const bad = [{ ...good, id: uuid(2), at: 'x' }, { ...good, id: uuid(3), kind: 'a'.repeat(31) }, { ...good, id: uuid(4), detail: { a: 'x'.repeat(600) } }]
+  const reply = (await api.sync(r.token, { shifts: [], points: [], logs: [good, ...bad] })).body
+  assert.deepEqual([reply.savedIds, reply.rejectedIds], [[uuid(1)], [uuid(2), uuid(3), uuid(4)]])
+  assert.deepEqual(await store.logs(r.id), [{ ...good, detail: '{"firstScreenMs":900}' }])
+  assert.equal((await api.sync(r.token, { shifts: [], points: [], logs: 'x' })).status, 200)
+  now += 31 * 24 * 60 * MIN
+  await api.sync(r.token, { shifts: [], points: [], logs: [{ ...good, id: uuid(9), at: now }] })
+  assert.deepEqual((await store.logs(r.id)).map((l) => l.id), [uuid(9)])
 })
 
 test('a base can be anywhere on earth, and nowhere else', async () => {

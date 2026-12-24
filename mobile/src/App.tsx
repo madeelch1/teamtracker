@@ -6,7 +6,7 @@ import { DutyScreen } from './DutyScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { HoursScreen } from './HoursScreen.tsx'
 import { JoinScreen } from './JoinScreen.tsx'
-import { getMember, ready, store, type Member } from './phone.ts'
+import { firstScreen, getMember, ready, store, type Member } from './phone.ts'
 import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
@@ -20,14 +20,17 @@ function Pages() {
   const [state, setState] = useState<Duty['state']>('off')
 
   const load = useCallback(async () => {
-    await ready
-    setMember(await getMember())
+    const [saved, duty] = await Promise.all([getMember(), ready.then(() => store.duty())])
+    setState(duty.state)
+    setMember(saved)
     setReplaced(false)
   }, [])
   useEffect(() => {
     void load()
     continueDuty().catch(() => {}) // Permission may have been removed. Start duty asks again.
   }, [load])
+  // The recorder must also know the duties from before the rider joined again
+  const onJoined = () => void load().then(continueDuty).catch(() => {})
   // The area behind the status bar follows the duty screen's colour
   useEffect(() => {
     const check = () => void ready.then(() => store.duty()).then((d) => setState(d.state))
@@ -41,19 +44,21 @@ function Pages() {
     return () => back.remove()
   }, [page])
 
+  useEffect(() => { if (member !== undefined) firstScreen() }, [member])
+
   const onReplaced = useCallback(() => {
     setReplaced(true)
     setPage('duty')
     endDuty().catch(() => {})
   }, [])
 
+  if (member === undefined) return null // the logo is still there
   const joined = member && !replaced
   const look = joined && page === 'duty' ? looks[state] : looks.off
   return (
     <View style={[styles.screen, { backgroundColor: look.back, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle={look.bar} />
-      {member === undefined ? null
-        : !joined ? <JoinScreen replaced={replaced} onJoined={() => void load()} />
+      {!joined ? <JoinScreen replaced={replaced} onJoined={onJoined} />
         : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
         : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
         : <DutyScreen member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')} />}

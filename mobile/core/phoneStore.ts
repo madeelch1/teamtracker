@@ -1,6 +1,6 @@
 // Everything the phone must remember, in SQLite, so it survives closing the app or restarting the phone.
 import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
-import type { Batch, Kind, Outbox, SavedShift } from './sync.ts'
+import type { Batch, Kind, Outbox, SavedLog, SavedShift } from './sync.ts'
 
 type Value = string | number | null
 export type Sql = {
@@ -36,12 +36,18 @@ export type PhoneStore = Outbox & {
   record(fix: Fix): Promise<boolean>
   summary(now: number): Promise<Summary>
   waiting(): Promise<number>
+  /** How the app runs on this phone: start-up time, battery, why it stopped. Never a place. */
+  log(at: number, kind: string, detail: SavedLog['detail']): Promise<void>
 }
 
 // A shift's state: what the server knows about it.
 const SENT = 0
 const CHANGED = 1
 const SENDING = 2
+
+/** Raise it when setUp changes, so that phones already set up do it once more. */
+const SET_UP = 4
+const MAX_LOGS = 1000
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 
@@ -60,10 +66,14 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
 
   return {
     async setUp() {
+      const [version] = await sql.all('PRAGMA user_version')
+      if (Number(version?.user_version) === SET_UP) return
       await sql.run('CREATE TABLE IF NOT EXISTS rider (name TEXT NOT NULL)')
       await sql.run('CREATE TABLE IF NOT EXISTS shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT)')
       await sql.run('CREATE TABLE IF NOT EXISTS points (id TEXT PRIMARY KEY, shift_id TEXT NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL, accuracy REAL, speed REAL, recorded_at INTEGER NOT NULL)')
       await sql.run('CREATE INDEX IF NOT EXISTS points_time ON points (recorded_at)')
+      // Added in 1.2.2
+      await sql.run('CREATE TABLE IF NOT EXISTS logs (id TEXT PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL)')
       const columnsOf = async (table: string) => new Set((await sql.all(`PRAGMA table_info(${table})`)).map((c) => c.name))
       // Added in 1.2.1
       if (!(await columnsOf('points')).has('sense')) await sql.run('ALTER TABLE points ADD COLUMN sense TEXT')
@@ -71,13 +81,15 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0']])
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
+      // Last, so a set-up that was cut short starts again. Without it the app only starts slower.
+      await sql.run(`PRAGMA user_version = ${SET_UP}`).catch(() => {})
     },
 
     async joinAs(teamCode, name, history = []) {
       const rider = `${teamCode}/${name}`
       const [old] = await sql.all('SELECT name FROM rider')
       const same = old?.name === rider || old?.name === name // up to 1.0.2, only the name was kept
-      if (!same) for (const table of ['points', 'shifts']) await sql.run(`DELETE FROM ${table}`)
+      if (!same) for (const table of ['points', 'shifts', 'logs']) await sql.run(`DELETE FROM ${table}`)
       await sql.run('DELETE FROM rider')
       await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
       for (const s of history)
@@ -159,7 +171,9 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
       await sql.run('UPDATE shifts SET state = ? WHERE state = ?', [SENDING, CHANGED])
       const shifts = await sql.all('SELECT id, kind, started_at, ended_at FROM shifts WHERE state = ? ORDER BY started_at LIMIT 100', [SENDING])
       const points = await sql.all('SELECT * FROM points ORDER BY recorded_at LIMIT ?', [limit])
+      const logs = await sql.all('SELECT * FROM logs ORDER BY at, rowid LIMIT 100')
       return {
+        logs: logs.map((l) => ({ id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: JSON.parse(String(l.detail)) })),
         shifts: shifts.map((s) => ({ id: String(s.id), kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at) })),
         points: points.map((p) => ({
           id: String(p.id), shiftId: String(p.shift_id), lat: Number(p.lat), lng: Number(p.lng),
@@ -174,9 +188,15 @@ export function phoneStore(sql: Sql, newId: () => string): PhoneStore {
         const part = ids.slice(i, i + 200)
         const marks = part.map(() => '?').join(',')
         await sql.run(`DELETE FROM points WHERE id IN (${marks})`, part)
+        await sql.run(`DELETE FROM logs WHERE id IN (${marks})`, part)
         // A shift changed since it was sent is CHANGED again, so it stays in line.
         await sql.run(`UPDATE shifts SET state = ${SENT} WHERE state = ${SENDING} AND id IN (${marks})`, part)
       }
+    },
+
+    async log(at, kind, detail) {
+      await sql.run('INSERT INTO logs (id, at, kind, detail) VALUES (?, ?, ?, ?)', [newId(), at, kind, JSON.stringify(detail)])
+      await sql.run('DELETE FROM logs WHERE rowid <= (SELECT MAX(rowid) FROM logs) - ?', [MAX_LOGS])
     },
 
     async waiting() {

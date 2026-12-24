@@ -1,6 +1,6 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomInt, randomUUID } from 'node:crypto'
-import { LATEST_APP } from './appVersion.ts'
+import { latestFor } from './appVersion.ts'
 import { BETA_ENDS } from './beta.ts'
 import type { Person } from './google.ts'
 import { buildJourney } from './journey.ts'
@@ -17,6 +17,8 @@ export type Api = ReturnType<typeof createApi>
 type Session = string | undefined | { session?: string; team?: number }
 
 export const SESSION_MS = 30 * 24 * 3_600_000
+/** The page asks again every 15 seconds, so this ends soon after it is closed. */
+const WATCHED_MS = 45_000
 const SHARE_MS = 4 * 3_600_000
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
@@ -173,6 +175,7 @@ export function createApi(deps: {
   async function journeyOf(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
     const range = dayRange(date, zone)
     if (!range) return fail(400, 'Not a valid date or time zone.')
+    if (date === safeToday(now(), zone)) await store.watch(team.id, riderId, now())
     const day = await store.day(team.id, riderId, range.start, range.end)
     if (!day) return NO_RIDER
     const shifts = day.shifts.map((s) => ({
@@ -214,12 +217,18 @@ export function createApi(deps: {
     },
 
     async sync(token: string | undefined, body: unknown): Promise<Reply> {
-      const riderId = token ? await store.riderByToken(hashSecret(token, key)) : null
-      if (!riderId) return fail(401, 'This phone is not joined.')
+      const phone = token ? await store.phone(hashSecret(token, key)) : null
+      if (!phone) return fail(401, 'This phone is not joined.')
       const batch = parseSync(body, now())
       if (!batch) return fail(400, 'Not a valid batch.')
-      await store.save(riderId, batch.shifts, batch.points)
-      return ok({ savedIds: [...batch.shifts, ...batch.points].map((x) => x.id), rejectedIds: batch.rejectedIds, latestApp: LATEST_APP })
+      await store.save(phone.id, batch.shifts, batch.points)
+      await store.saveLogs(phone.id, batch.logs, now())
+      const { autoStart, dutyFrom, dutyTo, watchedAt } = phone
+      return ok({
+        savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,
+        latestApp: latestFor((body as { app?: unknown }).app),
+        settings: { autoStart, dutyFrom, dutyTo }, watched: watchedAt !== null && now() - watchedAt < WATCHED_MS,
+      })
     },
 
     // For anyone
@@ -271,9 +280,9 @@ export function createApi(deps: {
       forOwner(session, async (team, ownerId) => {
         const teams = (await store.teams(ownerId)).map(({ id, name }) => ({ id, name }))
         const riders = (await store.riders(team.id)).map((r) => ({
-          id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key),
+          id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key), dutyFrom: r.dutyFrom, dutyTo: r.dutyTo,
         }))
-        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, teams, riders })
+        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, autoStart: team.autoStart, teams, riders })
       }),
 
     renameTeam: (session: Session, rawName: unknown) =>
@@ -290,6 +299,23 @@ export function createApi(deps: {
         if (typeof isPublic !== 'boolean') return fail(400, 'Choose yes or no.')
         await store.setPublic(team.id, isPublic)
         return ok({ isPublic })
+      }),
+
+    /** Lets duty start by itself when a rider drives. Each rider must also agree in the app. */
+    setAutoStart: (session: Session, autoStart: unknown) =>
+      forOwner(session, async (team) => {
+        if (typeof autoStart !== 'boolean') return fail(400, 'Choose yes or no.')
+        await store.setAutoStart(team.id, autoStart)
+        return ok({ autoStart })
+      }),
+
+    /** When duty may start by itself for this rider, in minutes of the day. To before from means a night shift. */
+    setHours: (session: Session, id: string, raw: unknown) =>
+      forOwner(session, async (team) => {
+        const { from, to } = (raw ?? {}) as Record<string, unknown>
+        const isMinute = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 24 * 60
+        if (!isMinute(from) || !isMinute(to) || from === to) return fail(400, 'Choose two different times.')
+        return (await store.setHours(team.id, id, from, to)) ? ok({ from, to }) : NO_RIDER
       }),
 
     /** The place riders work from. Optional: null takes it off. */

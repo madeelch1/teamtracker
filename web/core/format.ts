@@ -24,6 +24,8 @@ export const kilometres = (m: number) => `${(m / 1000).toFixed(1)} km`
 export const miles = (m: number) => `${(m / 1609.344).toFixed(1)} miles`
 export const clock = (t: number, timeZone?: string) =>
   new Date(t).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).replace(/\s/, ' ')
+/** 420 is 7 AM. */
+export const minuteOfDay = (m: number) => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${m < 720 ? 'AM' : 'PM'}`
 /** YYYY-MM-DD */
 export const today = (t: number, timeZone?: string) => new Date(t).toLocaleDateString('en-CA', { timeZone })
 

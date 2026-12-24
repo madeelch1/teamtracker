@@ -6,18 +6,7 @@ export type Reading = {
   awakeMs: number; boot: number | null
 }
 
-const JUST_NOW_MS = 5_000
-const LATE_MS = 10_000
 const WEAK_AFTER_MS = 2 * 60_000
-
-/** Android may hand over several positions at once. Only the newest belong to what the phone feels now.
- * When it froze the app first, even the newest is old, and nothing fits any more. now: by the phone's clock. */
-export function senseFor(reading: Reading | null, recordedAt: number, newestAt: number, now: number): Reading | null {
-  if (!reading || Math.abs(now - newestAt) > LATE_MS) return null
-  const ago = Math.max(0, newestAt - recordedAt)
-  const awakeMs = reading.awakeMs - ago
-  return ago < JUST_NOW_MS ? { ...reading, awakeMs } : { cadence: null, shake: null, charging: null, satellites: null, awakeMs, boot: reading.boot }
-}
 
 /** Whether `latest` is a newer version than `mine`. */
 export function isOlder(mine: string, latest: unknown): boolean {

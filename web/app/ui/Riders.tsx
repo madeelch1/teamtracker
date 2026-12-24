@@ -1,12 +1,18 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { BETA_LAST_DAY } from '../../core/beta.ts'
-import { hours } from '../../core/format.ts'
+import { hours, minuteOfDay } from '../../core/format.ts'
 import { call, copy, load, ZONE, type Result } from './client.ts'
 import { Nav } from './Nav.tsx'
 import type { Rider, Team } from './types.ts'
 
 type Row = Team['riders'][number]
+
+const asInput = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+const asMinute = (time: FormDataEntryValue | null) => {
+  const [h, m] = String(time).split(':').map(Number)
+  return h * 60 + m
+}
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
 
@@ -16,7 +22,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
-  const [asking, setAsking] = useState<{ id: string; about: 'code' | 'remove' } | null>(null)
+  const [asking, setAsking] = useState<{ id: string; about: 'code' | 'remove' | 'hours' } | null>(null)
   const [renaming, setRenaming] = useState(false)
 
   useEffect(() => {
@@ -81,8 +87,22 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
               <b>{r.name}</b>
               <span className={r.joined ? 'good' : 'note'}>{r.joined ? 'Joined' : 'Not joined yet'}</span>
               {r.riderCode ? <code aria-label="Rider code">{spaced(r.riderCode)}</code> : <span className="note">Code shown after joining</span>}
-              <span className="note">{hours(week[r.id] ?? 0)} this week</span>
-              {asking?.id === r.id ? (
+              <span className="note">
+                {hours(week[r.id] ?? 0)} this week
+                <button type="button" className="plain" aria-label={`Change the duty hours of ${r.name}`} onClick={() => setAsking({ id: r.id, about: 'hours' })}>{minuteOfDay(r.dutyFrom)} – {minuteOfDay(r.dutyTo)}</button>
+              </span>
+              {asking?.id === r.id && asking.about === 'hours' ? (
+                <form className="buttons" onSubmit={(e) => {
+                  e.preventDefault()
+                  const form = new FormData(e.currentTarget)
+                  void act(call('PUT', `riders/${r.id}/hours${query}`, { from: asMinute(form.get('from')), to: asMinute(form.get('to')) }), `Duty hours of ${r.name} saved. The phone gets them the next time it sends.`)
+                }}>
+                  <label>From <input type="time" name="from" defaultValue={asInput(r.dutyFrom)} required /></label>
+                  <label>to <input type="time" name="to" defaultValue={asInput(r.dutyTo)} required /></label>
+                  <button type="button" onClick={() => setAsking(null)}>Cancel</button>
+                  <button className="main" disabled={busy}>Save</button>
+                </form>
+              ) : asking?.id === r.id ? (
                 <span className="buttons">
                   <span>{asking.about === 'code' ? 'The old code stops working.' : `Delete ${r.name} and all journeys?`}</span>
                   <button type="button" onClick={() => setAsking(null)}>Cancel</button>
@@ -103,6 +123,13 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
           ))}
         </ul>
         {team.riders.length === 0 && <p className="note">No riders yet. Add one above.</p>}
+        <label className="choice">
+          <input type="checkbox" checked={team.autoStart} disabled={busy} onChange={(e) => {
+            const autoStart = e.target.checked
+            void act(call('PUT', `team/auto${query}`, { autoStart }), autoStart ? 'Automatic start is on. Each rider is asked to agree in the app.' : 'Automatic start is off for this team.')
+          }} />
+          <span><b>Start duty by itself when a rider drives</b><br />For riders who forget to tap Start duty. Only within their duty hours, only after they agree in the app, and not again after they end duty. Needs app 1.2.2.</span>
+        </label>
         <label className="choice">
           <input type="checkbox" checked={team.isPublic} disabled={busy} onChange={(e) => {
             const isPublic = e.target.checked

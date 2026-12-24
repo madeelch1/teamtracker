@@ -7,11 +7,22 @@ import { isOlder } from '../core/sense.ts'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
 import { syncEveryMs } from '../core/syncTiming.ts'
-import { clock } from './native.ts'
+import * as native from './native.ts'
 
 const SERVER: string = Constants.expoConfig?.extra?.serverUrl
 export const VERSION = Constants.expoConfig?.version ?? ''
 const TIMEOUT_MS = 20_000
+
+const codeReadyMs = native.sinceStart()
+let startLogged = false
+/** Called when the first screen is there. Notes how long the start took. */
+export function firstScreen(): void {
+  if (startLogged) return
+  startLogged = true
+  const ms = native.sinceStart()
+  // Longer means Android had started the app before, to record. The rider did not wait that long.
+  if (ms !== null && ms < 60_000) void ready.then(() => store.log(Date.now(), 'start', { codeReadyMs, firstScreenMs: ms, version: VERSION })).catch(() => {})
+}
 
 export type Member = { token: string; riderName: string; teamName: string; teamCode: string }
 
@@ -23,7 +34,17 @@ export const store = phoneStore(
   },
   Crypto.randomUUID,
 )
-export const ready = store.setUp()
+/** Tries again when the phone's storage is full or busy, so the rider is not left with only the logo. */
+async function setUp(): Promise<void> {
+  for (;;) {
+    try {
+      return await store.setUp()
+    } catch {
+      await new Promise((again) => setTimeout(again, 3000))
+    }
+  }
+}
+export const ready = setUp()
 
 let member: Member | null | undefined
 export async function getMember(): Promise<Member | null> {
@@ -34,19 +55,28 @@ export async function getMember(): Promise<Member | null> {
   return member
 }
 
+/** The upload that is going on. */
+let sending: { since: number; stop: AbortController } | null = null
+
 async function post(path: string, body: object, token?: string) {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
+  const mine = { since: Date.now(), stop }
+  if (token) sending = mine
+  const text = JSON.stringify(body)
+  // A few positions pack to about a third, which saves the rider's mobile data
+  const packed = token && text.length > 1_000 ? native.pack(text) : null
   try {
     const res = await fetch(SERVER + path, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-      body: JSON.stringify(body),
+      headers: { 'Content-Type': packed ? 'application/octet-stream' : 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+      body: (packed ?? text) as BodyInit,
       signal: stop.signal,
     })
     return { status: res.status, body: await res.json() }
   } finally {
     clearTimeout(timer)
+    if (sending === mine) sending = null
   }
 }
 
@@ -61,6 +91,7 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
     await SecureStore.setItemAsync('member', JSON.stringify(me))
     member = me
     lastResult = 'waiting'
+    native.agree(null) // another team may have other rules, so the rider is asked again
     return null
   } catch {
     return 'No internet. You need it once, to join.'
@@ -70,24 +101,39 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
 const sync = createSync(store, async (batch): Promise<Reply> => {
   const me = await getMember()
   if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
-  const r = await post('/api/sync', { ...batch, clock: clock() }, me.token)
-  if (r.status === 200) newVersion = isOlder(VERSION, r.body.latestApp)
+  const r = await post('/api/sync', { ...batch, clock: native.clock(), app: VERSION }, me.token)
+  if (r.status === 200) {
+    newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null
+    watched = r.body.watched === true
+    if (r.body.settings) native.setHours(r.body.settings)
+  }
+  if (r.status === 401) native.setHours({ autoStart: false, dutyFrom: 420, dutyTo: 1320 }) // no longer in the team
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
 })
 
-let newVersion = false
+let newVersion: string | null = null
+let watched = false
 /** True once the server says there is a newer app. */
-export const hasNewVersion = () => newVersion
+export const hasNewVersion = () => newVersion !== null
 export const GET_APP = `${SERVER}/get-app`
+/** Installs the new version from inside the app. "browser" when only the download page can help. */
+export async function getNewVersion(): Promise<'asked' | 'permission' | 'browser'> {
+  try {
+    return await native.update(`https://github.com/madeelch1/teamtracker/releases/download/v${newVersion}/teamtracker-${newVersion}.apk`)
+  } catch {
+    return 'browser'
+  }
+}
 
 let lastResult: SyncResult = 'synced'
 let lastTry = 0
 export const syncResult = () => lastResult
 
-export async function syncNow(): Promise<SyncResult> {
+/** ask: also when nothing is waiting, for news from the server. */
+export async function syncNow(ask = false): Promise<SyncResult> {
   lastTry = Date.now()
   await ready
-  lastResult = await sync()
+  lastResult = await sync(ask)
   return lastResult
 }
 
@@ -98,5 +144,7 @@ export function noteSaved(at: number): void {
 }
 
 export async function syncIfDue(): Promise<void> {
-  if (Date.now() - lastTry >= syncEveryMs(savedTimes, Date.now())) await syncNow()
+  // Android may hold back the timer above while the screen is off. Every position comes by here.
+  if (sending && Date.now() - sending.since > TIMEOUT_MS + 5_000) sending.stop.abort()
+  if (Date.now() - lastTry >= syncEveryMs(savedTimes, Date.now(), watched)) await syncNow()
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, kilometres, miles, clock, hours, today, statusNote, stopWords } from './format.ts'
+import { duration, kilometres, miles, clock, hours, today, statusNote, stopWords, minuteOfDay } from './format.ts'
 
 const PK = 'Asia/Karachi'
 const NOW = Date.parse('2026-12-20T12:52:00Z') // 17:52 in Pakistan
@@ -64,4 +64,8 @@ test('a stop says what is known about it, and never more', () => {
   assert.equal(stopWords(stop), 'Here 19 min')
   assert.equal(stopWords({ ...stop, onFoot: true }), 'On foot 19 min (possible)')
   assert.equal(stopWords({ ...stop, atBase: true, onFoot: true }), 'At the base 19 min')
+})
+
+test('a minute of the day reads like a clock', () => {
+  assert.deepEqual([0, 420, 720, 1320, 1439].map(minuteOfDay), ['12 AM', '7 AM', '12 PM', '10 PM', '11:59 PM'])
 })

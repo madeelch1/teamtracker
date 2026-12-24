@@ -1,13 +1,14 @@
 // Store for tests and for previewing the website without a database.
 import type { LatLng } from './journey.ts'
-import type { RiderRow, Stats, Store, Team } from './store.ts'
+import { DAY_SHIFT, type DutyHours, type Log, type RiderRow, type Stats, type Store, type Team } from './store.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
-type Rider = { id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null }
+type Rider = DutyHours & { watchedAt: number | null; id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null }
+const LOG_DAYS_MS = 30 * 86_400_000
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
 export function memoryStore(demo: Team): Store {
-  const teams: (Team & { ownerId?: string; isPublic?: boolean; base?: LatLng | null })[] = [{ ...demo, isPublic: true }]
+  const teams: (Team & { ownerId?: string; isPublic?: boolean; base?: LatLng | null; autoStart?: boolean })[] = [{ ...demo, isPublic: true }]
   const stats = new Map<string, Stats>()
   const owners: { id: string; sub: string; email: string; teamId: number }[] = []
   let riders: Rider[] = []
@@ -16,6 +17,9 @@ export function memoryStore(demo: Team): Store {
   // Keyed like the real table: the same id under another time is another point.
   const points = new Map<string, SyncPoint & { riderId: string }>()
   const pointKey = (riderId: string, p: SyncPoint) => `${riderId} ${p.recordedAt} ${p.id}`
+  // Keyed like the real table too
+  const logs = new Map<string, Log & { riderId: string }>()
+  const logKey = (riderId: string, l: Log) => `${riderId} ${l.at} ${l.id}`
   const failed: { who: string; at: number }[] = []
 
   const find = (teamId: number, id: string) => riders.find((r) => r.id === id && r.teamId === teamId)
@@ -28,7 +32,7 @@ export function memoryStore(demo: Team): Store {
     const open = shift !== undefined && shift.endedAt === null
     const until = shares.filter((s) => s.riderId === r.id).map((s) => s.expiresAt)
     return {
-      id: r.id, name: r.name, joined: r.tokenHash !== null, codeSealed: r.codeSealed,
+      id: r.id, name: r.name, joined: r.tokenHash !== null, codeSealed: r.codeSealed, dutyFrom: r.dutyFrom, dutyTo: r.dutyTo,
       onDuty: open, onBreak: open && shift.kind === 'break', since: shift?.startedAt ?? null, dutyEndedAt: shift?.endedAt ?? null,
       lastSeenAt: last?.recordedAt ?? null, lat: last?.lat ?? null, lng: last?.lng ?? null,
       sharedUntil: until.length ? Math.max(...until) : null,
@@ -46,7 +50,7 @@ export function memoryStore(demo: Team): Store {
     ownerTeam: async (ownerId, teamId) => {
       const o = owners.find((x) => x.id === ownerId)
       const t = o && teams.find((x) => x.id === (teamId ?? o.teamId) && x.ownerId === ownerId)
-      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, isPublic: t.isPublic ?? false, base: t.base ?? null } : null
+      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, isPublic: t.isPublic ?? false, base: t.base ?? null, autoStart: t.autoStart ?? false } : null
     },
     teams: async (ownerId) => teams.filter((t) => t.ownerId === ownerId).map(({ id, name, code }) => ({ id, name, code })),
     addTeam: async (ownerId, team) => void teams.push({ ...team, ownerId }),
@@ -60,6 +64,7 @@ export function memoryStore(demo: Team): Store {
     demoTeams: async () => teams.filter((t) => t.isPublic).map(({ id, name, code }) => ({ id, name, code })),
     setPublic: async (teamId, isPublic) => void (teams.find((t) => t.id === teamId)!.isPublic = isPublic),
     setBase: async (teamId, base) => void (teams.find((t) => t.id === teamId)!.base = base),
+    setAutoStart: async (teamId, on) => void (teams.find((t) => t.id === teamId)!.autoStart = on),
 
     riders: async (teamId) => riders.filter((r) => r.teamId === teamId).map(toRow),
     teamShifts: async (teamId, since, until) =>
@@ -69,7 +74,7 @@ export function memoryStore(demo: Team): Store {
     saveStats: async (shiftId, s) => void stats.set(shiftId, s),
     addRider: async (teamId, id, name, codeHash, codeSealed) => {
       if (riders.some((r) => r.teamId === teamId && r.name.toLowerCase() === name.toLowerCase())) return false
-      riders.push({ id, teamId, name, codeHash, codeSealed, tokenHash: null })
+      riders.push({ id, teamId, name, codeHash, codeSealed, tokenHash: null, ...DAY_SHIFT, watchedAt: null })
       return true
     },
     setCode: async (teamId, id, codeHash, codeSealed) => {
@@ -77,12 +82,22 @@ export function memoryStore(demo: Team): Store {
       if (r) Object.assign(r, { codeHash, codeSealed })
       return Boolean(r)
     },
+    setHours: async (teamId, id, dutyFrom, dutyTo) => {
+      const r = find(teamId, id)
+      if (r) Object.assign(r, { dutyFrom, dutyTo })
+      return Boolean(r)
+    },
+    watch: async (teamId, id, now) => {
+      const r = find(teamId, id)
+      if (r) r.watchedAt = now
+    },
     removeRider: async (teamId, id) => {
       if (!find(teamId, id)) return
       riders = riders.filter((r) => r.id !== id)
       shares = shares.filter((s) => s.riderId !== id)
       for (const s of shiftsOf(id)) shifts.delete(s.id)
       for (const p of pointsOf(id)) points.delete(pointKey(id, p))
+      for (const [k, l] of logs) if (l.riderId === id) logs.delete(k)
     },
     day: async (teamId, id, start, end) => {
       const r = find(teamId, id)
@@ -104,7 +119,19 @@ export function memoryStore(demo: Team): Store {
         if (s.endedAt === null) s.endedAt = Math.max(s.startedAt, pointsOf(r.id).at(-1)?.recordedAt ?? 0)
       return { id: r.id, name: r.name, team: { id: team.id, name: team.name, code: team.code } }
     },
-    riderByToken: async (tokenHash) => riders.find((r) => r.tokenHash === tokenHash)?.id ?? null,
+    phone: async (tokenHash) => {
+      const r = riders.find((x) => x.tokenHash === tokenHash)
+      if (!r) return null
+      const { id, dutyFrom, dutyTo, watchedAt } = r
+      return { id, dutyFrom, dutyTo, watchedAt, autoStart: teams.find((t) => t.id === r.teamId)?.autoStart ?? false }
+    },
+    saveLogs: async (riderId, fresh, now) => {
+      if (!fresh.length) return
+      for (const l of fresh) if (!logs.has(logKey(riderId, l))) logs.set(logKey(riderId, l), { ...l, riderId })
+      for (const [k, l] of logs) if (l.riderId === riderId && l.at < now - LOG_DAYS_MS) logs.delete(k)
+    },
+    logs: async (riderId) => [...logs.values()].filter((l) => l.riderId === riderId).sort((a, b) => a.at - b.at)
+      .map(({ id, at, kind, detail }) => ({ id, at, kind, detail })),
     save: async (riderId, newShifts, newPoints) => {
       for (const s of newShifts) {
         const old = shifts.get(s.id)

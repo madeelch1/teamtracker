@@ -7,7 +7,7 @@ function fakeOutbox(pointCount: number, shiftCount = 0) {
   let points = Array.from({ length: pointCount }, (_, i) => ({ id: `p${i}` }))
   let shifts = Array.from({ length: shiftCount }, (_, i) => ({ id: `s${i}` }))
   const outbox: Outbox = {
-    nextBatch: async (limit) => ({ points: points.slice(0, limit), shifts: [...shifts] }) as unknown as Batch,
+    nextBatch: async (limit) => ({ points: points.slice(0, limit), shifts: [...shifts], logs: [] }) as unknown as Batch,
     markDone: async (ids) => {
       const done = new Set(ids)
       points = points.filter((p) => !done.has(p.id))
@@ -32,6 +32,28 @@ test('nothing waiting means no request', async () => {
   const sync = createSync(fakeOutbox(0).outbox, async (b) => (calls++, allSaved(b)))
   assert.equal(await sync(), 'synced')
   assert.equal(calls, 0)
+})
+
+test('asked for news, it sends one empty request, and tries again after a failure', async () => {
+  let calls = 0
+  let online = false
+  const sync = createSync(fakeOutbox(0).outbox, async (b) => {
+    calls++
+    if (!online) throw new Error('offline')
+    return allSaved(b)
+  })
+  assert.equal(await sync(true), 'waiting')
+  online = true
+  assert.equal(await sync(), 'synced')
+  assert.equal(await sync(), 'synced')
+  assert.equal(calls, 2)
+})
+
+test('news is also fetched when something was waiting, without another request', async () => {
+  let calls = 0
+  const sync = createSync(fakeOutbox(5).outbox, async (b) => (calls++, allSaved(b)))
+  assert.equal(await sync(true), 'synced')
+  assert.equal(calls, 1)
 })
 
 test('no internet keeps everything on the phone', async () => {

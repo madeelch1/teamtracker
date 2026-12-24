@@ -8,6 +8,10 @@ const fix = (seconds: number, north = 0, accuracy: number | null = 10): Fix => (
 })
 
 test('the first fix is recorded', () => assert.equal(shouldRecord(null, fix(0)), true))
+test('a parked phone is recorded about once a minute, also when the minute is a little short', () => {
+  assert.equal(shouldRecord(fix(0), fix(54)), false)
+  assert.equal(shouldRecord(fix(0), fix(55)), true)
+})
 test('movement is recorded', () => assert.equal(shouldRecord(fix(0), fix(15, 60)), true))
 test('standing still is not recorded every time', () => assert.equal(shouldRecord(fix(0), fix(15, 3)), false))
 test('standing still is recorded once a minute, so the dashboard keeps its signal', () =>
@@ -42,8 +46,8 @@ test('positions up to 100 m off are kept, and an unknown accuracy too', () => {
   assert.equal(shouldRecord(null, fix(0, 0, 101)), false)
   assert.equal(shouldRecord(null, fix(0, 0, null)), true)
 })
-test('a move counts from 10 m, and standing still from 60 seconds', () => {
+test('a move counts from 10 m, and standing still from 55 seconds', () => {
   assert.equal(shouldRecord(fix(0), fix(5, 9)), false)
   assert.equal(shouldRecord(fix(0), fix(5, 11)), true)
-  assert.equal(shouldRecord(fix(0), fix(59, 3)), false)
+  assert.equal(shouldRecord(fix(0), fix(54, 3)), false)
 })

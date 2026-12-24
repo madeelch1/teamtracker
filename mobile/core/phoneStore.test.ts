@@ -25,6 +25,67 @@ beforeEach(async () => {
 
 const sense = { cadence: 1.8, shake: 2.4, charging: false, satellites: 14, awakeMs: 500_000, boot: 7 }
 
+test('storage that is already set up is ready after one question, so the app starts fast', async () => {
+  await store.startDuty(T0)
+  let asked = 0
+  const counted = phoneStore({ run: async (q, v) => { asked++; await sql().run(q, v) }, all: async (q, v) => { asked++; return sql().all(q, v) } }, () => 'x')
+  await counted.setUp()
+  assert.equal(asked, 1)
+  assert.equal(await counted.isWorking(), true)
+})
+
+test('storage that is set up still opens when nothing more can be written', async () => {
+  await store.startDuty(T0)
+  db.exec('PRAGMA user_version = 0')
+  const full = phoneStore({ all: sql().all, run: async (q, v) => { if (!q.includes('IF NOT EXISTS')) throw new Error('disk is full'); await sql().run(q, v) } }, () => 'x')
+  await full.setUp()
+  assert.equal((await full.duty()).state, 'work')
+})
+
+test('logs are sent once, kept until the server has them, and are not counted as waiting', async () => {
+  await store.log(T0, 'start', { firstScreenMs: 900 })
+  await store.log(T0 + 5, 'pace', { parked: true })
+  const sent = (await store.nextBatch(200)).logs
+  assert.deepEqual(sent.map(({ at, kind, detail }) => ({ at, kind, detail })), [
+    { at: T0, kind: 'start', detail: { firstScreenMs: 900 } }, { at: T0 + 5, kind: 'pace', detail: { parked: true } }])
+  assert.equal(await store.waiting(), 0)
+  await store.markDone([sent[0].id])
+  assert.deepEqual((await store.nextBatch(200)).logs.map((l) => l.kind), ['pace'])
+})
+
+test('a phone with nothing but logs waiting sends them all', async () => {
+  for (let i = 0; i < 150; i++) await store.log(T0 + i, 'pace', {})
+  let sent = 0
+  const sync = createSync(store, async (b) => { sent += b.logs.length; return { status: 200, savedIds: b.logs.map((l) => l.id), rejectedIds: [] } })
+  assert.equal(await sync(), 'synced')
+  assert.equal(sent, 150)
+  assert.deepEqual((await store.nextBatch(200)).logs, [])
+})
+
+test('a phone that never gets online keeps only its newest thousand logs', async () => {
+  for (let i = 0; i < 1005; i++) await store.log(T0 + i, 'pace', {})
+  assert.equal(Number((await sql().all('SELECT COUNT(*) AS n FROM logs'))[0].n), 1000)
+  assert.equal(Number((await sql().all('SELECT MIN(at) AS t FROM logs'))[0].t), T0 + 5)
+})
+
+test('logs of one rider never go out under the next one', async () => {
+  await store.joinAs('TEAM', 'Falcon')
+  await store.log(T0, 'start', {})
+  await store.joinAs('TEAM', 'Markhor')
+  assert.deepEqual((await store.nextBatch(200)).logs, [])
+})
+
+test('a set-up that was cut short is finished next time', async () => {
+  db = new DatabaseSync(':memory:')
+  const real = sql()
+  let left = 3
+  await assert.rejects(phoneStore({ all: real.all, run: async (q, v) => { if (left-- === 0) throw new Error('closed'); await real.run(q, v) } }, () => 'x').setUp())
+  const again = open()
+  await again.setUp()
+  await again.startDuty(T0)
+  assert.equal(await again.record({ ...fix(0), sense }), true)
+})
+
 test('whether the rider is working is known without reading the whole history', async () => {
   const seen = [await store.isWorking()]
   await store.startDuty(T0); seen.push(await store.isWorking())

@@ -32,7 +32,7 @@ export function JoinScreen({ replaced, onJoined }: { replaced: boolean; onJoined
         <TextInput style={styles.field} accessibilityLabel="Rider code" value={riderCode} onChangeText={setRiderCode} keyboardType="number-pad" autoComplete="off" maxLength={9} />
       </View>
       <Text style={styles.small}>
-        Your location is recorded only while you are on duty, never during a break. Your team owner sees it, and can share it. A demo team may be shown publicly.
+        Your location is recorded only while you are on duty, never during a break. Duty starts when you tap Start duty. Your team may offer to start it by itself when you drive, but only if you agree to that later. Your team owner sees it, and can share it. A demo team may be shown publicly.
       </Text>
       <Pressable style={styles.checkRow} accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => setAgreed(!agreed)}>
         <View style={[styles.check, agreed && { backgroundColor: color.green, borderColor: color.green }]}>

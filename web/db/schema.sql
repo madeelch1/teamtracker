@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS teams (
   owner_id CHAR(36) NULL COMMENT 'Who owns the team. An owner can have several.',
   base_lat DOUBLE NULL COMMENT 'Where riders work from, if the owner chose a place. Only the owner sees it.',
   base_lng DOUBLE NULL COMMENT 'As above: longitude',
+  auto_start TINYINT NOT NULL DEFAULT 0 COMMENT '1 when duty may start by itself as a rider drives. Each rider must also agree in the app.',
   claim_email VARCHAR(255) NULL COMMENT 'Google address that gets this team when it first signs in. Then emptied.',
   UNIQUE KEY teams_code (code),
   KEY teams_owner (owner_id)
@@ -34,6 +35,9 @@ CREATE TABLE IF NOT EXISTS riders (
   last_seen_at BIGINT NULL COMMENT 'Time of the newest point',
   last_lat DOUBLE NULL COMMENT 'Latitude of the newest point',
   last_lng DOUBLE NULL COMMENT 'Longitude of the newest point',
+  duty_from SMALLINT NOT NULL DEFAULT 420 COMMENT 'Duty may start by itself from this minute of the day, by the clock of the phone',
+  duty_to SMALLINT NOT NULL DEFAULT 1320 COMMENT 'Until this minute of the day. Smaller than duty_from for a night shift.',
+  watched_at BIGINT NULL COMMENT 'When the owner last had this rider open, so the phone sends more often',
   UNIQUE KEY riders_name (team_id, name),
   UNIQUE KEY riders_code (code_hash),
   UNIQUE KEY riders_token (token_hash),
@@ -88,3 +92,13 @@ CREATE TABLE IF NOT EXISTS failed_attempts (
   at BIGINT NOT NULL COMMENT 'When the wrong code or password was entered',
   KEY failed_attempts_who (who, at)
 ) COMMENT='Wrong codes and passwords, kept for one day to stop guessing';
+
+CREATE TABLE IF NOT EXISTS phone_logs (
+  rider_id CHAR(36) NOT NULL COMMENT 'Whose phone',
+  at BIGINT NOT NULL COMMENT 'When it happened, by the clock of the phone',
+  id CHAR(36) NOT NULL COMMENT 'Made on the phone, so a repeated upload is harmless',
+  kind VARCHAR(30) NOT NULL COMMENT 'Such as start, stopped or battery',
+  detail VARCHAR(500) NOT NULL COMMENT 'JSON. Never a place.',
+  PRIMARY KEY (rider_id, at, id),
+  CONSTRAINT phone_logs_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
+) COMMENT='How the app ran on the phone: start-up time, battery, why it stopped. Older than 30 days is deleted when newer ones arrive.';
