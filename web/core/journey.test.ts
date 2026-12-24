@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { distanceMetres, buildJourney, onlyRide, type Point } from './journey.ts'
+import { distanceMetres, buildJourney, onlyRide, type Point, rideEnds } from './journey.ts'
+import { rideOfDay } from '../app/ui/types.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
 const MIN = 60_000
@@ -666,4 +667,26 @@ test('a slow stretch of the first ride is not in the second', () => {
     { startedAt: T0, endedAt: T0 + 20 * MIN }, { kind: 'break', startedAt: T0 + 20 * MIN, endedAt: T0 + 60 * MIN }, { startedAt: T0 + 60 * MIN, endedAt: T0 + 80 * MIN },
   ])
   assert.deepEqual(j.rides.map((r) => r.slow.length), [1, 0])
+})
+
+test('a day and a ride say when they start and end, and one that goes on has no end', () => {
+  const T = 1_766_200_000_000, min = 60_000
+  const trip = (start: number, end: number) => ({ type: 'trip' as const, start, end, distanceM: 900 })
+  const segments = [{ type: 'no_data' as const, start: T, end: T + 3 * min, distanceM: 0 }, trip(T + 3 * min, T + 9 * min), { type: 'stop' as const, start: T + 9 * min, end: T + 40 * min, distanceM: 0 }, trip(T + 40 * min, T + 50 * min)]
+  const ride = (s: (typeof segments)[number]) => ({ start: s.start, end: s.end, distanceM: 900, segments: [s], path: [], gaps: [], slow: [] })
+  const journey = { segments, path: [], gaps: [], distanceM: 1800, tripMs: 0, stopMs: 0, rides: [ride(segments[1]), ride(segments[3])], slow: [] }
+  const day = (endedAt: number | null) => ({ name: '', date: '2025-12-20', workedMs: 0, breakMs: 0, journey, shifts: [{ startedAt: T, endedAt }] })
+  const ends = (d: ReturnType<typeof day>, part: number | null) => { const x = rideOfDay(JSON.parse(JSON.stringify(d)), part)!; return rideEnds(x.journey, x.shifts) }
+  assert.deepEqual(ends(day(T + 50 * min), null), { start: T + 3 * min, end: T + 50 * min }, 'from the first position')
+  assert.deepEqual(ends(day(null), null), { start: T + 3 * min, end: null })
+  assert.deepEqual(ends(day(null), 0), { start: T + 3 * min, end: T + 9 * min }, 'an earlier ride is over')
+  assert.deepEqual(ends(day(null), 1), { start: T + 40 * min, end: null }, 'the newest ride goes on')
+  assert.deepEqual(ends(day(T + 50 * min), 1), { start: T + 40 * min, end: T + 50 * min })
+  assert.equal(rideEnds({ ...journey, segments: [segments[0]] }, []), null, 'nothing recorded')
+  const later = (type: 'no_data' | 'stop' | 'break') => ({ type, start: T + 50 * min, end: T + 80 * min, distanceM: 0 })
+  assert.equal(rideEnds({ segments: [...segments, later('no_data')] }, [{ startedAt: T, endedAt: T + 80 * min }])!.end, T + 50 * min, 'silence is not part of the ride')
+  for (const type of ['stop', 'break'] as const)
+    assert.equal(ends({ ...day(null), journey: { ...journey, segments: [...segments, later(type)] } } as never, 1)!.end, T + 50 * min, `over at a long ${type}`)
+  const again = { ...day(null), shifts: [{ startedAt: T, endedAt: T + 50 * min }, { startedAt: T + 70 * min, endedAt: null }] }
+  assert.equal(ends(again as never, 1)!.end, T + 50 * min, 'the ride of an earlier duty is over')
 })

@@ -164,7 +164,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | On foot (possible) | A stop where the phone moved at least 60 m at 1.5 to 8 km/h, and at least 25 m from where the stop began. A guess, so it always says possible. Only for app 1.1.3 and later: positions from older apps are too far apart to tell. Any other stop says "Here". |
 | Slow (possible traffic) | At least 2 minutes of a trip under 10 km/h that still gets 100 m along the road. A guess from the speed, not live traffic. It changes no totals. |
 | At the base | A stop within 100 m of the place the owner chose |
-| Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with its start and end. |
+| Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with arrows for the direction and the times of its start and end. A ride that goes on has no end yet. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |
 | Distance | Sum of the gaps between accurate points. An estimate. |

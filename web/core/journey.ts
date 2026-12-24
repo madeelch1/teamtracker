@@ -160,6 +160,12 @@ export function onlyRide(journey: Journey, index: number): Journey {
   return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride], slow: ride.slow }
 }
 
+/** When the drawn line starts and ends. No end while the duty goes on. */
+export function rideEnds(journey: Pick<Journey, 'segments'>, shifts: Shift[]): { start: number; end: number | null } | null {
+  const seen = journey.segments.filter((s) => s.type === 'trip' || s.type === 'stop')
+  return seen.length ? { start: seen[0].start, end: shifts.at(-1)?.endedAt == null ? null : seen[seen.length - 1].end } : null
+}
+
 /** Cuts the day at every long stop and break. A stretch without any riding is not a ride. */
 function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[]): Ride[] {
   const cuts = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
