@@ -87,7 +87,10 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
               <b>{r.name}</b>
               <span className={r.joined ? 'good' : 'note'}>{r.joined ? 'Joined' : 'Not joined yet'}</span>
               {r.riderCode ? <code aria-label="Rider code">{spaced(r.riderCode)}</code> : <span className="note">Code shown after joining</span>}
-              <span className="note">{hours(week[r.id] ?? 0)} this week</span>
+              <span className="note">
+                {hours(week[r.id] ?? 0)} this week
+                <button type="button" className="plain" aria-label={`Change the duty hours of ${r.name}`} onClick={() => setAsking({ id: r.id, about: 'hours' })}>{minuteOfDay(r.dutyFrom)} – {minuteOfDay(r.dutyTo)}</button>
+              </span>
               {asking?.id === r.id && asking.about === 'hours' ? (
                 <form className="buttons" onSubmit={(e) => {
                   e.preventDefault()
@@ -112,7 +115,6 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
               ) : (
                 <span className="buttons">
                   {r.riderCode && <button type="button" onClick={() => void send(r)}>Send codes</button>}
-                  <button type="button" title="Duty hours. Change them here." onClick={() => setAsking({ id: r.id, about: 'hours' })}>{minuteOfDay(r.dutyFrom)} – {minuteOfDay(r.dutyTo)}</button>
                   <button type="button" onClick={() => setAsking({ id: r.id, about: 'code' })}>New code</button>
                   <button type="button" className="danger" onClick={() => setAsking({ id: r.id, about: 'remove' })}>Remove</button>
                 </span>

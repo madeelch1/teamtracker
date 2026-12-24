@@ -14,5 +14,6 @@ dependencies {
   // The same version as expo-location uses
   implementation 'com.google.android.gms:play-services-location:21.0.1'
   implementation 'androidx.core:core-ktx:1.17.0'
+  compileOnly 'com.facebook.react:react-android' // it is in the app already
   testImplementation 'junit:junit:4.13.2'
 }
