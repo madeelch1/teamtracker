@@ -9,20 +9,35 @@ internal class Memory(context: Context) {
   private val saved: SharedPreferences = context.getSharedPreferences("ride", Context.MODE_PRIVATE)
 
   /** The rider is on duty and not on a break, so recording must go on. */
-  var working: Boolean
+  val working: Boolean
     get() = saved.getBoolean("working", false)
-    set(v) = saved.edit { putBoolean("working", v) }
   /** On a break. Driving does not end a break. */
-  var onBreak: Boolean
+  val onBreak: Boolean
     get() = saved.getBoolean("onBreak", false)
-    set(v) = saved.edit { putBoolean("onBreak", v) }
-  var endedAt: Long?
+  val endedAt: Long?
     get() = time("endedAt")
-    set(v) = keep("endedAt", v)
   /** When duty started by itself. Null when the rider started it. */
-  var selfStartedAt: Long?
+  val selfStartedAt: Long?
     get() = time("selfStartedAt")
-    set(v) = keep("selfStartedAt", v)
+
+  /** Duty is over, but the app has not saved that yet. Kept here, so it is not forgotten if Android stops the app. */
+  val endAskedAt: Long?
+    get() = time("endAskedAt")
+
+  // Each of these changes everything at once, so no half of it is ever seen.
+  fun begin() = saved.edit { putBoolean("working", true).putBoolean("onBreak", false) }
+  fun selfStart(now: Long) = saved.edit { putBoolean("working", true).putBoolean("onBreak", false).putLong("selfStartedAt", now) }
+  fun forgetStart() = saved.edit { putBoolean("working", false).putLong("selfStartedAt", 0) }
+  /** Duty that started by itself stays so after a break, so it also ends by itself. */
+  fun pause() = saved.edit { putBoolean("working", false).putBoolean("onBreak", true) }
+  fun end(now: Long) = saved.edit(commit = true) {
+    putBoolean("working", false).putBoolean("onBreak", false).putLong("endedAt", now).putLong("endAskedAt", now)
+  }
+  /** The app has saved that duty is over. */
+  fun ended(at: Long?) = saved.edit {
+    putBoolean("working", false).putBoolean("onBreak", false).putLong("selfStartedAt", 0).putLong("endAskedAt", 0)
+    if (at != null && at > (endedAt ?: 0)) putLong("endedAt", at)
+  }
 
   /** The owner's choice for the team. */
   var ownerWants: Boolean
@@ -46,5 +61,4 @@ internal class Memory(context: Context) {
     set(v) = saved.edit { putLong("stopsReadAt", v) }
 
   private fun time(name: String) = saved.getLong(name, 0).takeIf { it > 0 }
-  private fun keep(name: String, at: Long?) = saved.edit { putLong(name, at ?: 0) }
 }

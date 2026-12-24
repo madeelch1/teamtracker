@@ -16,13 +16,8 @@ class RideSenseModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RideSense")
-    Events("ring")
 
-    OnCreate {
-      Recorder.bell = { sendEvent("ring", emptyMap<String, Any?>()) }
-      appContext.reactContext?.let { Recorder.logStops(it) }
-    }
-    OnDestroy { Recorder.bell = null }
+    OnCreate { appContext.reactContext?.let { Recorder.logStops(it) } }
 
     Function("clock") { Senses.counter(context) }
 
@@ -36,36 +31,43 @@ class RideSenseModule : Module() {
 
     /** Starts recording, or goes on with it. Only while the app is open, or already recording. */
     Function("begin") {
-      Memory(context).run {
-        working = true
-        onBreak = false
-      }
+      Memory(context).begin()
       RideService.begin(context, "rider")
     }
 
-    /** Stops recording. onBreak: the duty goes on later. */
-    Function("end") { onBreak: Boolean, at: Double? ->
-      Memory(context).run {
-        working = false
-        this.onBreak = onBreak
-        selfStartedAt = null
-        if (at != null) endedAt = at.toLong()
-      }
-      Recorder.endAsked = false
-      RideService.end(context)
-      Recorder.watchActivity(context)
+    /** Stops recording for a break. */
+    Function("pause") {
+      Memory(context).pause()
+      RideService.end()
     }
 
-    /** What came after the numbers JavaScript has already saved. */
-    Function("take") { fixesDone: Int, logsDone: Int ->
+    /** Stops recording. Remembered until ended() says that the app has saved it. */
+    Function("end") { at: Double -> Memory(context).end(at.toLong()) }
+
+    /** Nothing happens when duty has started by itself since JavaScript last looked. */
+    Function("ended") { at: Double?, selfStartSeen: Double? ->
       val memory = Memory(context)
-      val (lastFix, fixes) = Recorder.fixes.after(fixesDone)
-      val (lastLog, logs) = Recorder.logs.after(logsDone)
+      if (memory.working && memory.selfStartedAt != selfStartSeen?.toLong()) {
+        Recorder.ring(context)
+      } else {
+        memory.ended(at?.toLong())
+        RideService.end()
+        Recorder.watchActivity(context)
+      }
+    }
+
+    /** Everything waiting. It stays until saved() is called with its numbers. */
+    Function("take") {
+      val memory = Memory(context)
+      val (lastFix, fixes) = Recorder.fixes.all()
+      val (lastLog, logs) = Recorder.logs.all()
       mapOf(
         "fixes" to fixes, "lastFix" to lastFix, "logs" to logs, "lastLog" to lastLog,
-        "selfStartedAt" to memory.selfStartedAt?.toDouble(), "endAsked" to Recorder.endAsked,
+        "selfStartedAt" to memory.selfStartedAt?.toDouble(), "endAskedAt" to memory.endAskedAt?.toDouble(),
       )
     }
+    Function("savedFixes") { last: Int -> Recorder.fixes.saved(last) }
+    Function("savedLogs") { last: Int -> Recorder.logs.saved(last) }
     Function("rest") { Recorder.rest() }
 
     Function("settings") {

@@ -55,9 +55,14 @@ export async function getMember(): Promise<Member | null> {
   return member
 }
 
+/** The upload that is going on. */
+let sending: { since: number; stop: AbortController } | null = null
+
 async function post(path: string, body: object, token?: string) {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
+  const mine = { since: Date.now(), stop }
+  if (token) sending = mine
   const text = JSON.stringify(body)
   // A few positions pack to about a third, which saves the rider's mobile data
   const packed = token && text.length > 1_000 ? native.pack(text) : null
@@ -71,6 +76,7 @@ async function post(path: string, body: object, token?: string) {
     return { status: res.status, body: await res.json() }
   } finally {
     clearTimeout(timer)
+    if (sending === mine) sending = null
   }
 }
 
@@ -138,5 +144,7 @@ export function noteSaved(at: number): void {
 }
 
 export async function syncIfDue(): Promise<void> {
+  // Android may hold back the timer above while the screen is off. Every position comes by here.
+  if (sending && Date.now() - sending.since > TIMEOUT_MS + 5_000) sending.stop.abort()
   if (Date.now() - lastTry >= syncEveryMs(savedTimes, Date.now(), watched)) await syncNow()
 }

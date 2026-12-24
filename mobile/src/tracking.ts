@@ -1,7 +1,7 @@
 // Records the rider's location while on duty, also with the screen locked.
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
-import { PermissionsAndroid, Platform } from 'react-native'
+import { AppRegistry, PermissionsAndroid, Platform } from 'react-native'
 import * as native from './native.ts'
 import { getMember, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
@@ -16,29 +16,38 @@ let goodAt = Date.now()
 /** When the last good position came, or the app was opened. */
 export const lastGoodFix = () => goodAt
 
-// Our own recorder (modules/ride-sense). It keeps everything until told what is saved.
-let [fixesDone, logsDone] = [0, 0]
+// Our own recorder (modules/ride-sense). It keeps everything until told that it is saved.
+let selfStartSeen: number | null = null
 async function collect(): Promise<void> {
   await ready
-  const news = native.take(fixesDone, logsDone)
+  const news = native.take()
   if (!news) return
-  // Duty started because the rider drives. Nothing happens if a duty is already going on.
-  if (news.selfStartedAt !== null && (await getMember())) await store.startDuty(news.selfStartedAt)
+  selfStartSeen = news.selfStartedAt
+  if (await isNewStart(news.selfStartedAt)) await store.startDuty(news.selfStartedAt!)
   for (const fix of news.fixes) {
     if (await store.record(fix)) noteSaved(fix.recordedAt)
     if ((fix.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
   }
-  fixesDone = news.lastFix
+  native.savedFixes(news.lastFix)
+  if (news.endAskedAt !== null) await finishDuty(news.endAskedAt)
   for (const l of news.logs) await store.log(l.at, l.kind, l.detail)
-  logsDone = news.lastLog
-  if (news.endAsked) await finishDuty()
+  native.savedLogs(news.lastLog)
 }
+/** Duty started because the rider drives, and it is not one that was already saved and ended. */
+async function isNewStart(at: number | null): Promise<boolean> {
+  if (at === null || !(await getMember())) return false
+  const { state, endedAt } = await store.duty()
+  return state === 'off' && (endedAt ?? 0) < at
+}
+let ringing = 0
 function onRing(): Promise<void> {
+  ringing++
   const work = queue.then(collect)
   queue = work.catch(() => {})
-  return work.then(syncIfDue).catch(() => {}).finally(native.rest)
+  return work.then(syncIfDue).catch(() => {}).finally(() => { if (--ringing === 0) native.rest() })
 }
-native.onRing(() => void onRing())
+// Android calls this with every kept position. While it runs, timers work with the screen off too.
+AppRegistry.registerHeadlessTask('ride', () => onRing)
 if (native.records) void onRing() // Android may have started the app only for this
 
 // Expo's recorder, for versions without our own Android code.
@@ -87,12 +96,6 @@ export const locationIsOn = () => Location.hasServicesEnabledAsync()
 /** Shows Android's own "turn on location" question. */
 export const turnOnLocation = () => Location.enableNetworkProviderAsync().catch(() => {})
 
-/** Stops recording first, so that nothing starts the duty again while it is being ended. */
-async function stopUpdates(onBreak: boolean, at: number | null) {
-  native.end(onBreak, at)
-  await stopExpo()
-}
-
 /** Returns what the rider must fix first, or null when recording may start. */
 async function allow(): Promise<StartProblem | null> {
   const allowed = await Location.requestForegroundPermissionsAsync()
@@ -112,6 +115,7 @@ export async function startDuty(): Promise<StartProblem | null> {
   const problem = await allow()
   if (problem) return problem
   await inTurn(async () => { // so that the first position waits until the duty is saved
+    await collect() // a duty that is over must be saved first
     await beginUpdates()
     await store.startDuty(Date.now())
   })
@@ -136,17 +140,21 @@ function inTurn(work: () => Promise<void>): Promise<void> {
   queue = done.catch(() => {})
   return done
 }
-async function finishDuty(): Promise<void> {
-  const now = Date.now()
-  await stopUpdates(false, now)
-  await store.endDuty(now)
+/** The recorder remembers the end until it is saved, so closing the app in between changes nothing. */
+async function finishDuty(at: number): Promise<void> {
+  native.end(at)
+  await store.endDuty(at)
+  native.ended(at, selfStartSeen)
+  await stopExpo()
 }
 
 export async function takeBreak(): Promise<null> {
   await inTurn(async () => {
     await collect()
-    await stopUpdates(true, null)
+    if (!(await store.isWorking())) return // it ended a moment ago
+    native.pause()
     await store.takeBreak(Date.now())
+    await stopExpo()
   })
   void syncNow()
   return null
@@ -155,7 +163,7 @@ export async function takeBreak(): Promise<null> {
 export async function endDuty(): Promise<null> {
   await inTurn(async () => {
     await collect()
-    await finishDuty()
+    await finishDuty(Date.now())
   })
   void syncNow()
   return null
@@ -175,9 +183,11 @@ export async function allowAlways(selfStart: boolean): Promise<boolean> {
 export async function continueDuty(): Promise<void> {
   await inTurn(async () => {
     await collect() // duty may have started by itself a moment ago
-    const { state } = await store.duty()
-    if (state === 'work') await beginUpdates()
-    else await stopUpdates(state === 'break', null)
+    const { state, endedAt } = await store.duty()
+    if (state === 'work') return beginUpdates()
+    if (state === 'break') native.pause()
+    else native.ended(endedAt, selfStartSeen) // the end may come from an older version, or from the server
+    await stopExpo()
   })
   native.watch() // Android may have forgotten it
 }

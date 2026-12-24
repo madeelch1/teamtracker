@@ -21,7 +21,9 @@ class WakeReceiver : BroadcastReceiver() {
 
   private fun goOn(context: Context, by: String) {
     Recorder.watchActivity(context) // Android forgets it
-    if (!Memory(context).working) return
+    val memory = Memory(context)
+    if (memory.endAskedAt != null) return Recorder.ring(context) // End duty was tapped just before
+    if (!memory.working) return
     if (!Recorder.mayUseLocationAlways(context) || !RideService.begin(context, by)) RideService.askToOpen(context)
   }
 
@@ -32,14 +34,11 @@ class WakeReceiver : BroadcastReceiver() {
       return
     }
     val now = System.currentTimeMillis()
+    if (memory.endAskedAt != null) return Recorder.ring(context)
     val driving = type == DetectedActivity.IN_VEHICLE
     if (!startsDuty(memory.state(), driving, now, Recorder.zoneMs(now)) || !Recorder.mayUseLocationAlways(context)) return
-    memory.selfStartedAt = now
-    memory.working = true
-    if (!RideService.begin(context, "driving")) {
-      memory.selfStartedAt = null
-      memory.working = false
-    }
+    memory.selfStart(now)
+    if (!RideService.begin(context, RideService.DRIVING)) memory.forgetStart()
   }
 
   @Suppress("DEPRECATION")

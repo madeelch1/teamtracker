@@ -13,16 +13,21 @@ export type Settings = {
 type Taken = {
   fixes: Fix[]; lastFix: number
   logs: { at: number; kind: string; detail: Record<string, unknown> }[]; lastLog: number
-  selfStartedAt: number | null; endAsked: boolean
+  selfStartedAt: number | null
+  /** Duty is over since then, by End duty in the notice or by itself. */
+  endAskedAt: number | null
 }
 type RideSense = {
-  addListener(name: 'ring', listener: () => void): unknown
   clock(): Pick<Reading, 'awakeMs' | 'boot'>
   sinceStart(): number
   isBatteryLimited(): boolean
   begin(): boolean
-  end(onBreak: boolean, at: number | null): void
-  take(fixesDone: number, logsDone: number): Taken
+  pause(): void
+  end(at: number): void
+  ended(at: number | null, selfStartSeen: number | null): void
+  take(): Taken
+  savedFixes(last: number): void
+  savedLogs(last: number): void
   rest(): void
   settings(): Settings
   setHours(ownerWants: boolean, from: number, to: number): void
@@ -45,10 +50,13 @@ function attempt<T>(work: (n: RideSense) => T): T | null {
 export const clock = () => attempt((n) => n.clock())
 export const sinceStart = () => attempt((n) => n.sinceStart())
 export const isBatteryLimited = () => attempt((n) => n.isBatteryLimited()) === true
-export const onRing = (listener: () => void) => void attempt((n) => n.addListener('ring', listener))
 export const begin = () => attempt((n) => n.begin()) === true
-export const end = (onBreak: boolean, at: number | null) => void attempt((n) => n.end(onBreak, at))
-export const take = (fixesDone: number, logsDone: number) => attempt((n) => n.take(fixesDone, logsDone))
+export const pause = () => void attempt((n) => n.pause())
+export const end = (at: number) => void attempt((n) => n.end(at))
+export const ended = (at: number | null, selfStartSeen: number | null) => void attempt((n) => n.ended(at, selfStartSeen))
+export const take = () => attempt((n) => n.take())
+export const savedFixes = (last: number) => void attempt((n) => n.savedFixes(last))
+export const savedLogs = (last: number) => void attempt((n) => n.savedLogs(last))
 export const rest = () => void attempt((n) => n.rest())
 export const settings = () => attempt((n) => n.settings())
 export const setHours = (s: { autoStart: boolean; dutyFrom: number; dutyTo: number }) => void attempt((n) => n.setHours(s.autoStart, s.dutyFrom, s.dutyTo))

@@ -12,8 +12,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.facebook.react.ReactApplication
+import com.facebook.react.ReactInstanceEventListener
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.bridge.WritableNativeMap
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
 import com.google.android.gms.location.ActivityRecognition
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
@@ -24,10 +30,7 @@ import java.util.TimeZone
 internal object Recorder {
   val fixes = Outbox<Map<String, Any?>>()
   val logs = Outbox<Map<String, Any?>>(limit = 300)
-  /** The rider tapped End duty in the notice, or the duty hours are over. JavaScript ends the duty. */
-  @Volatile var endAsked = false
-  /** Set while JavaScript is running. */
-  @Volatile var bell: (() -> Unit)? = null
+  private var startingAt: Long? = null
   private var awake: PowerManager.WakeLock? = null
 
   fun zoneMs(now: Long) = TimeZone.getDefault().getOffset(now).toLong()
@@ -35,17 +38,40 @@ internal object Recorder {
   fun log(kind: String, detail: Map<String, Any?> = emptyMap()) =
     logs.add(mapOf("at" to System.currentTimeMillis().toDouble(), "kind" to kind, "detail" to detail))
 
-  /** Wakes JavaScript, and starts it when Android started the app only for the recording. */
+  /**
+   * Has JavaScript collect what is waiting, and starts it when Android started the app only for the recording.
+   * It runs as a task of React Native, because without one its timers stand still while the screen is off.
+   */
   fun ring(context: Context) {
     stayAwake(context)
-    val ringing = bell
-    if (ringing != null) return ringing()
     Handler(Looper.getMainLooper()).post {
       try {
-        (context.applicationContext as? ReactApplication)?.reactHost?.start()
+        val host = (context.applicationContext as ReactApplication).reactHost ?: return@post
+        val running = host.currentReactContext
+        if (running != null) return@post collect(running)
+        val now = SystemClock.elapsedRealtime()
+        if (now - (startingAt ?: -START_AGAIN_MS) < START_AGAIN_MS) return@post
+        startingAt = now
+        host.addReactInstanceEventListener(object : ReactInstanceEventListener {
+          override fun onReactContextInitialized(context: ReactContext) {
+            startingAt = null
+            host.removeReactInstanceEventListener(this)
+            collect(context)
+          }
+        })
+        host.start()
       } catch (e: Exception) {
+        startingAt = null
         log("fault", mapOf("in" to "ring", "what" to e.javaClass.simpleName))
       }
+    }
+  }
+
+  private fun collect(running: ReactContext) {
+    try {
+      HeadlessJsTaskContext.getInstance(running).startTask(HeadlessJsTaskConfig(TASK, WritableNativeMap(), AWAKE_MS, true))
+    } catch (e: Exception) { // The app is just closing. The next ring tries again.
+      log("fault", mapOf("in" to "collect", "what" to e.javaClass.simpleName))
     }
   }
 
@@ -110,5 +136,7 @@ internal object Recorder {
     for (s in stops) log("stopped", mapOf("when" to s.timestamp.toDouble(), "reason" to s.reason, "status" to s.status, "importance" to s.importance))
   }
 
-  private const val AWAKE_MS = 20_000L
+  private const val TASK = "ride"
+  private const val START_AGAIN_MS = 60_000L
+  private const val AWAKE_MS = 30_000L // an upload gives up after 20
 }

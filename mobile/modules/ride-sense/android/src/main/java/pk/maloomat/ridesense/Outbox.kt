@@ -14,10 +14,13 @@ internal class Outbox<T>(private val limit: Int = 2_000) {
     if (waiting.size > limit) waiting.removeFirst()
   }
 
-  /** Forgets everything up to `done`, and returns the number of the last item with the items still waiting. */
+  /** The number of the last item, with everything still waiting. */
   @Synchronized
-  fun after(done: Int): Pair<Int, List<T>> {
-    while (waiting.isNotEmpty() && waiting.first().first <= done) waiting.removeFirst()
-    return number to waiting.map { it.second }
+  fun all(): Pair<Int, List<T>> = number to waiting.map { it.second }
+
+  /** Forgets everything up to `last`, because it is saved. */
+  @Synchronized
+  fun saved(last: Int) {
+    while (waiting.isNotEmpty() && waiting.first().first <= last) waiting.removeFirst()
   }
 }

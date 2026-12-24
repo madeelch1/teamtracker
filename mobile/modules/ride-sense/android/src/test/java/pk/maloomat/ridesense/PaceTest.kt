@@ -65,6 +65,11 @@ class PaceTest {
     assertEquals(listOf(0L), keep(at(0.0, 0.0), at(4.0, 300.0, accuracy = 250f), at(8.0, 0.0)))
   }
 
+  @Test fun `a weak first position does not delay the first good one`() {
+    assertEquals(listOf(2L), keep(at(0.0, 0.0, accuracy = 400f), at(2.0, 0.0, speed = 0f), at(4.0, 0.0, speed = 0f)))
+    assertEquals("nor a weak one after a minute", listOf(62L), keep(at(60.0, 0.0, accuracy = 400f), at(62.0, 0.0, speed = 0f)))
+  }
+
   @Test fun `two minutes in one place is parked, and driving off ends it`() {
     for (i in 0..59) pace.add(at(i * 2.0, (i % 2) * 10.0, speed = 0f))
     assertFalse(pace.parked)

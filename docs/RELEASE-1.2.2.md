@@ -34,6 +34,7 @@ Matching the route to roads is not in this version. It needs a map server.
 6. **Park for 10 minutes,** then drive on. The stop should show, and the line should go on soon after you leave.
 7. **Restart the phone during duty** and do not open the app. Recording should go on after you unlock the phone.
 8. **Swipe the app away** from the recent apps during duty. The notice should stay.
+   Then lock the phone, drive through a place without network, and check on the website that the ride goes on by itself afterwards.
 9. **Tap End duty,** then drive again. It must not start again the same day.
 10. **Watch the battery.** Write down the percentage at the start and the end, and how long you drove.
 
@@ -51,6 +52,7 @@ Only a real phone can show these:
 
 ## What cannot be solved in an app
 
+- Automatic start needs the moment when driving begins. A rider who is already driving when the duty hours begin must tap **Start duty**.
 - A phone that is off, or has location switched off, records nothing.
 - After **Force stop** in Android's settings, nothing runs until the app is opened again.
 - A passenger in a car looks the same as a driver.

@@ -25,16 +25,14 @@ internal class Pace {
   fun add(spot: Spot): List<Spot> {
     val before = seen
     if (before != null && spot.at <= before.at) return emptyList()
+    if (spot.accuracy > GOOD_M) return emptyList()
     val last = kept
-    val good = spot.accuracy <= GOOD_M
-    if (good) {
-      seen = spot
-      stay(spot)
-    }
+    seen = spot
+    stay(spot)
     if (last == null) return keep(spot)
     val waited = spot.at - last.at
     if (waited >= STILL_MS) return keep(spot)
-    if (!good || metres(last, spot) < MOVED_M) return emptyList()
+    if (metres(last, spot) < MOVED_M) return emptyList()
     if (before != null && turned(before, spot)) return if (before.at > last.at) keep(before, spot) else keep(spot)
     return if (waited >= STRAIGHT_MS) keep(spot) else emptyList()
   }
