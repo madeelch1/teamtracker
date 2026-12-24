@@ -38,6 +38,8 @@ internal class Memory(context: Context) {
   val selfStarts: Boolean
     get() = ownerWants && agreed == true
 
+  fun state() = DutyState(working, onBreak, ownerWants, agreed, hours, endedAt, selfStartedAt != null)
+
   /** Up to when the reasons why Android stopped the app were read. */
   var stopsReadAt: Long
     get() = saved.getLong("stopsReadAt", 0)

@@ -53,6 +53,15 @@ test('logs are sent once, kept until the server has them, and are not counted as
   assert.deepEqual((await store.nextBatch(200)).logs.map((l) => l.kind), ['pace'])
 })
 
+test('a phone with nothing but logs waiting sends them all', async () => {
+  for (let i = 0; i < 150; i++) await store.log(T0 + i, 'pace', {})
+  let sent = 0
+  const sync = createSync(store, async (b) => { sent += b.logs.length; return { status: 200, savedIds: b.logs.map((l) => l.id), rejectedIds: [] } })
+  assert.equal(await sync(), 'synced')
+  assert.equal(sent, 150)
+  assert.deepEqual((await store.nextBatch(200)).logs, [])
+})
+
 test('a phone that never gets online keeps only its newest thousand logs', async () => {
   for (let i = 0; i < 1005; i++) await store.log(T0 + i, 'pace', {})
   assert.equal(Number((await sql().all('SELECT COUNT(*) AS n FROM logs'))[0].n), 1000)

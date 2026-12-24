@@ -12,11 +12,13 @@ const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0
 let now = T0
 let api: Api
 let owner: string
+let store: ReturnType<typeof memoryStore>
 
 beforeEach(async () => {
   now = T0
+  store = memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' })
   api = createApi({
-    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }),
+    store,
     now: () => now,
     key: 'a-test-session-secret',
     // Stands in for Google: "google:adeel" is Adeel's valid token.
@@ -650,7 +652,7 @@ test('a sync tells the phone which app version is the newest', async () => {
 test('a phone with a test version is told about the newest test version, others only about the main one', async () => {
   const r = await joined('Falcon')
   const latest = async (app: unknown) => (await api.sync(r.token, { shifts: [], points: [], app })).body.latestApp
-  assert.equal(await latest('1.2.2'), LATEST_TEST_APP)
+  for (const app of ['1.2.1', '1.2.2', '1.2.10', '1.3.0']) assert.equal(await latest(app), LATEST_TEST_APP, app)
   for (const app of ['1.1.4', '1.0.0', undefined, 7, 'x']) assert.equal(await latest(app), LATEST_APP, String(app))
 })
 
@@ -692,13 +694,24 @@ test('a phone is asked to send more often only while its owner has that rider op
   assert.equal(await watched(), false)
 })
 
+test('watching counts by the day of the owner, also after midnight in Pakistan', async () => {
+  const r = await joined('Falcon')
+  now = Date.parse('2026-12-20T20:00:00Z')
+  await api.journey(owner, r.id, '2026-12-21', 'Asia/Karachi')
+  assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.watched, true)
+})
+
 test('logs from the phone are saved, and bad ones are dropped so they do not block the rest', async () => {
   const r = await joined('Falcon')
   const good = { id: uuid(1), at: T0 - 5, kind: 'start', detail: { firstScreenMs: 900 } }
   const bad = [{ ...good, id: uuid(2), at: 'x' }, { ...good, id: uuid(3), kind: 'a'.repeat(31) }, { ...good, id: uuid(4), detail: { a: 'x'.repeat(600) } }]
   const reply = (await api.sync(r.token, { shifts: [], points: [], logs: [good, ...bad] })).body
   assert.deepEqual([reply.savedIds, reply.rejectedIds], [[uuid(1)], [uuid(2), uuid(3), uuid(4)]])
+  assert.deepEqual(await store.logs(r.id), [{ ...good, detail: '{"firstScreenMs":900}' }])
   assert.equal((await api.sync(r.token, { shifts: [], points: [], logs: 'x' })).status, 200)
+  now += 31 * 24 * 60 * MIN
+  await api.sync(r.token, { shifts: [], points: [], logs: [{ ...good, id: uuid(9), at: now }] })
+  assert.deepEqual((await store.logs(r.id)).map((l) => l.id), [uuid(9)])
 })
 
 test('a base can be anywhere on earth, and nowhere else', async () => {

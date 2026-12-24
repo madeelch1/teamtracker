@@ -12,4 +12,4 @@ CREATE TABLE IF NOT EXISTS phone_logs (
   detail VARCHAR(500) NOT NULL COMMENT 'JSON. Never a place.',
   PRIMARY KEY (rider_id, at, id),
   CONSTRAINT phone_logs_rider_fk FOREIGN KEY (rider_id) REFERENCES riders (id) ON DELETE CASCADE
-) COMMENT='How the app ran on the phone: start-up time, battery, why it stopped. Kept for 30 days.';
+) COMMENT='How the app ran on the phone: start-up time, battery, why it stopped. Older than 30 days is deleted when newer ones arrive.';

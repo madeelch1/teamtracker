@@ -17,7 +17,9 @@ export function memoryStore(demo: Team): Store {
   // Keyed like the real table: the same id under another time is another point.
   const points = new Map<string, SyncPoint & { riderId: string }>()
   const pointKey = (riderId: string, p: SyncPoint) => `${riderId} ${p.recordedAt} ${p.id}`
+  // Keyed like the real table too
   const logs = new Map<string, Log & { riderId: string }>()
+  const logKey = (riderId: string, l: Log) => `${riderId} ${l.at} ${l.id}`
   const failed: { who: string; at: number }[] = []
 
   const find = (teamId: number, id: string) => riders.find((r) => r.id === id && r.teamId === teamId)
@@ -95,7 +97,7 @@ export function memoryStore(demo: Team): Store {
       shares = shares.filter((s) => s.riderId !== id)
       for (const s of shiftsOf(id)) shifts.delete(s.id)
       for (const p of pointsOf(id)) points.delete(pointKey(id, p))
-      for (const l of logs.values()) if (l.riderId === id) logs.delete(l.id)
+      for (const [k, l] of logs) if (l.riderId === id) logs.delete(k)
     },
     day: async (teamId, id, start, end) => {
       const r = find(teamId, id)
@@ -124,8 +126,9 @@ export function memoryStore(demo: Team): Store {
       return { id, dutyFrom, dutyTo, watchedAt, autoStart: teams.find((t) => t.id === r.teamId)?.autoStart ?? false }
     },
     saveLogs: async (riderId, fresh, now) => {
-      for (const l of fresh) if (!logs.has(l.id)) logs.set(l.id, { ...l, riderId })
-      for (const l of logs.values()) if (l.riderId === riderId && l.at < now - LOG_DAYS_MS) logs.delete(l.id)
+      if (!fresh.length) return
+      for (const l of fresh) if (!logs.has(logKey(riderId, l))) logs.set(logKey(riderId, l), { ...l, riderId })
+      for (const [k, l] of logs) if (l.riderId === riderId && l.at < now - LOG_DAYS_MS) logs.delete(k)
     },
     logs: async (riderId) => [...logs.values()].filter((l) => l.riderId === riderId).sort((a, b) => a.at - b.at)
       .map(({ id, at, kind, detail }) => ({ id, at, kind, detail })),

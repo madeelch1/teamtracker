@@ -67,7 +67,7 @@ export interface Store {
   /** Links a phone, unlinks the rider's old one and ends any open shift. Null when the codes are not valid. */
   claimCode(teamCode: string, codeHash: string, codeSealed: string, tokenHash: string): Promise<{ id: string; name: string; team: Team } | null>
   phone(tokenHash: string): Promise<Phone | null>
-  /** Logs older than 30 days are deleted. Saving the same one twice changes nothing. */
+  /** Also deletes this rider's logs older than 30 days. Without new logs nothing changes. Saving the same one twice changes nothing. */
   saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
   logs(riderId: string): Promise<Log[]>
   /** Saving the same item twice must change nothing. */

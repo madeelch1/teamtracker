@@ -32,8 +32,8 @@ class WakeReceiver : BroadcastReceiver() {
       return
     }
     val now = System.currentTimeMillis()
-    if (type != DetectedActivity.IN_VEHICLE || !memory.selfStarts || memory.onBreak) return
-    if (!memory.hours.mayStart(now, Recorder.zoneMs(now), memory.endedAt) || !Recorder.mayUseLocationAlways(context)) return
+    val driving = type == DetectedActivity.IN_VEHICLE
+    if (!startsDuty(memory.state(), driving, now, Recorder.zoneMs(now)) || !Recorder.mayUseLocationAlways(context)) return
     memory.selfStartedAt = now
     memory.working = true
     if (!RideService.begin(context, "driving")) {

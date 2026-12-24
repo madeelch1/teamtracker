@@ -146,3 +146,11 @@ test('the counter is kept for 5 years, whole, and boots up to a thousand million
   assert.deepEqual([kept({ awakeMs: years }).awakeMs, kept({ awakeMs: years + 1 }).awakeMs, kept({ awakeMs: 1000.4 }).awakeMs], [years, null, 1000])
   assert.deepEqual([kept({ boot: 1e9 }).boot, kept({ boot: 1e9 + 1 }).boot], [1e9, null])
 })
+
+test('a log must have a real time and stay short, and one from a clock ahead waits like a point', () => {
+  const log = (n: number, extra = {}) => ({ id: uuid(n), at: NOW, kind: 'start', detail: '', ...extra })
+  const r = parseSync({ shifts: [], points: [], logs: [
+    log(1, { detail: 'x'.repeat(498) }), log(2, { detail: 'x'.repeat(499) }), log(3, { at: 0 }), log(4, { at: NOW + 600_000 }), log(5, { at: NOW + 600_001 }),
+  ] }, NOW)
+  assert.deepEqual([r?.logs.map((l) => l.id), r?.rejectedIds], [[uuid(1), uuid(4)], [uuid(2), uuid(3)]])
+})

@@ -78,7 +78,7 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
     else batch.rejectedIds.push(p.id)
   }
   for (const l of Array.isArray(logs) ? logs.slice(0, MAX_LOGS) : []) {
-    if (!isId(l?.id)) continue
+    if (!isId(l?.id) || isAhead(l.at)) continue
     const detail = JSON.stringify(l.detail ?? null)
     if (isTime(l.at) && typeof l.kind === 'string' && /^[a-z-]{1,30}$/.test(l.kind) && detail.length <= MAX_DETAIL)
       batch.logs.push({ id: l.id, at: Math.round(l.at), kind: l.kind, detail })

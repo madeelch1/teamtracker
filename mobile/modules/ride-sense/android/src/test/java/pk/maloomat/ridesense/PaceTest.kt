@@ -29,7 +29,32 @@ class PaceTest {
   }
 
   @Test fun `the direction of a phone that hardly moves means nothing`() {
-    assertEquals(listOf(0L), keep(at(0.0, 0.0, bearing = 0f, speed = 0.3f), at(2.0, 1.0, bearing = 90f, speed = 0.3f), at(4.0, 2.0, bearing = 200f, speed = 0.3f)))
+    assertEquals(listOf(0L), keep(at(0.0, 0.0, bearing = 0f, speed = 0.3f), at(2.0, 12.0, bearing = 90f, speed = 0.3f)))
+    assertEquals("the same at walking speed is a turn", listOf(20L, 22L), Pace().let { p ->
+      listOf(at(20.0, 0.0, bearing = 0f, speed = 3f), at(22.0, 12.0, bearing = 90f, speed = 3f)).flatMap(p::add).map { it.at / 1000 }
+    })
+  }
+
+  private fun kept(vararg spots: Spot) = Pace().let { p -> spots.flatMap(p::add).map { it.at } }
+
+  @Test fun `a GPS that is a little early still gives one position in four seconds`() {
+    assertEquals(listOf(0L, 3_900L, 7_800L), kept(*listOf(0.0, 2.0, 3.9, 5.9, 7.8).map { at(it, it * 11, bearing = 0f) }.toTypedArray()))
+  }
+
+  @Test fun `the limits of a turn and of a move`() {
+    fun turn(degrees: Float) = kept(at(0.0, 0.0, bearing = 0f), at(2.0, 22.0, bearing = degrees)).size
+    assertEquals(listOf(1, 2), listOf(turn(11f), turn(13f)))
+    fun move(metres: Double) = kept(at(0.0, 0.0), at(4.0, metres)).size
+    assertEquals(listOf(1, 2), listOf(move(9.0), move(11.0)))
+  }
+
+  @Test fun `the limits of a place and of a good position`() {
+    fun parks(metres: Double) = Pace().let { p ->
+      for (i in 0..60) p.add(at(i * 2.0, if (i % 2 == 0) 0.0 else metres, speed = 0f))
+      p.parked
+    }
+    assertEquals(listOf(true, false), listOf(parks(34.0), parks(36.0)))
+    assertEquals(listOf(2, 1), listOf(100f, 101f).map { kept(at(0.0, 0.0), at(4.0, 300.0, accuracy = it)).size })
   }
 
   @Test fun `standing still wakes the app about once a minute`() {

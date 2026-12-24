@@ -117,8 +117,7 @@ class RideService : Service() {
       batteryLoggedAt = now
       Recorder.logBattery(this, pace.parked)
     }
-    // Duty that started by itself also ends by itself, so nobody is followed home after work.
-    if (memory.selfStartedAt != null && pace.parked && memory.hours.start(now, Recorder.zoneMs(now)) == null) {
+    if (endsDuty(memory.state(), pace.parked, now, Recorder.zoneMs(now))) {
       Recorder.endAsked = true
       kept = true
     }
@@ -130,8 +129,7 @@ class RideService : Service() {
 
   private fun describe(l: Location): Map<String, Any?> {
     val madeAt = l.elapsedRealtimeNanos / 1_000_000
-    // Android may hand over old positions. What the phone feels now does not belong to them.
-    val feels = if (SystemClock.elapsedRealtime() - madeAt <= JUST_NOW_MS) Senses.read(this)
+    val feels = if (feelsNow(madeAt, SystemClock.elapsedRealtime())) Senses.read(this)
       else mapOf("cadence" to null, "shake" to null, "satellites" to null, "charging" to null)
     @Suppress("DEPRECATION") val mocked = if (Build.VERSION.SDK_INT >= 31) l.isMock else l.isFromMockProvider
     return mapOf(
@@ -155,7 +153,6 @@ class RideService : Service() {
     private const val MOVING_MS = 2_000L
     private const val PARKED_MS = 60_000L
     private const val PARKED_BLIND_MS = 15_000L // no sensor to wake the GPS, so it must look more often
-    private const val JUST_NOW_MS = 5_000L
     private const val BATTERY_MS = 15 * 60_000L
 
     /** by: rider, driving or restart. False when Android refuses. */
