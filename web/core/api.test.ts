@@ -757,7 +757,7 @@ test('a phone with a wrong clock shows its duty, route and last place at the rea
   now = T0 + 10 * MIN
   const by = (at: number) => ({ awakeMs: 3_600_000 + at - T0, boot: 4 })
   const reply = await api.sync(r.token, {
-    clock: { ...by(now), duty: true },
+    clock: { ...by(now), boots: [{ boot: 4, bootedBy: T0 - 3_600_000 }] },
     shifts: [{ ...shift(1, T0 + ahead), startedBy: by(T0) }],
     points: ride(10, 41, uuid(1), T0).map((p) => ({ ...p, recordedAt: p.recordedAt + ahead, sense: by(p.recordedAt) })),
   })
@@ -770,19 +770,7 @@ test('a phone with a wrong clock shows its duty, route and last place at the rea
   assert.deepEqual([row.status, row.lastSeenAt, row.since], ['on_duty', now, T0])
 })
 
-test('the estimate of when a phone was switched on only gets better, and starts again after a restart', async () => {
+test('a sync tells the server’s time, so the phone can check its own', async () => {
   const r = await joined('Falcon')
-  const real = async (n: number, late: number, boot: number) => {
-    const at = now - 60_000
-    // The upload was on its way for `late` ms
-    await api.sync(r.token, { clock: { awakeMs: 1_000_000 + now - T0 - late, boot, duty: true }, shifts: [], points: [{ ...ride(n, 1, uuid(1), at + 9 * MIN)[0], sense: { awakeMs: 1_000_000 + at - T0, boot } }] })
-    return (await store.points(r.id, 0, Infinity)).find((p) => p.id === uuid(n))!.recordedAt - at
-  }
-  now = T0 + 5 * MIN
-  assert.equal(await real(1, 8000, 1), 8000)
-  now += MIN
-  assert.equal(await real(2, 1000, 1), 1000)
-  now += MIN
-  assert.equal(await real(3, 15_000, 1), 1000, 'a slow upload changes nothing')
-  assert.equal(await real(4, 3000, 2), 3000, 'switched on again')
+  assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.now, T0)
 })

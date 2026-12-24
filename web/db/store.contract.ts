@@ -100,12 +100,38 @@ export function storeContract(label: string, store: Store) {
     assert.equal((await row(r.id)).dutyEndedAt, T0 + 60_000)
   })
 
-  test(`${label}: remembers when a phone was switched on, and gives its names`, async () => {
+  test(`${label}: a duty that a new sign-in cut short gets its real end later, also with a wrong clock`, async () => {
     const r = await rider()
-    const phone = async () => (await store.phone(r.token))!
-    assert.deepEqual([(await phone()).name, (await phone()).teamName, (await phone()).boot, (await phone()).bootedBy], [r.name, r.team.name, null, null])
-    await store.setBoot(r.id, 12, T0)
-    assert.deepEqual([(await phone()).boot, (await phone()).bootedBy], [12, T0])
+    const H = 3_600_000
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0 + 5 * H, endedAt: null, trueStartedAt: T0 }
+    await store.save(r.id, [s], [{ ...point(s.id, T0 + 5 * H + 60_000), trueAt: T0 + 60_000 }])
+    await store.claimCode(r.team.code, r.code, 'sealed', hash())
+    assert.equal((await store.history(r.id))[0].endedAt, T0 + 60_000)
+    await store.save(r.id, [{ ...s, endedAt: T0 + 8 * H, trueEndedAt: T0 + 3 * H }], [])
+    assert.equal((await store.history(r.id))[0].endedAt, T0 + 3 * H)
+  })
+
+  test(`${label}: a start that could be corrected only later is corrected then`, async () => {
+    const r = await rider()
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0 + 3_600_000, endedAt: null }
+    await store.save(r.id, [s], [])
+    await store.save(r.id, [{ ...s, trueStartedAt: T0 }], [])
+    assert.equal((await store.history(r.id))[0].startedAt, T0)
+  })
+
+  test(`${label}: corrected and right positions come in their real order`, async () => {
+    const r = await rider()
+    const [id, H, MIN] = [randomUUID(), 3_600_000, 60_000]
+    const p = [{ ...point(id, T0 + 5 * H), trueAt: T0 }, point(id, T0 + MIN), { ...point(id, T0 - 5 * H), trueAt: T0 + 2 * MIN }]
+    await store.save(r.id, [{ id, kind: 'work', startedAt: T0, endedAt: null }], p)
+    assert.deepEqual((await store.points(r.id, T0, T0 + H)).map((x) => x.id), p.map((x) => x.id))
+    assert.equal((await row(r.id)).lastSeenAt, T0 + 2 * MIN)
+  })
+
+  test(`${label}: gives the names of a phone's rider and team`, async () => {
+    const r = await rider()
+    const phone = (await store.phone(r.token))!
+    assert.deepEqual([phone.name, phone.teamName], [r.name, r.team.name])
   })
 
   test(`${label}: shift stats are kept until new points arrive for that shift`, async () => {

@@ -27,22 +27,20 @@ type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; logs: Log[]; reject
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
 /** The phone's counter since it was switched on, which nobody can set. boot changes with every restart. */
-type Counter = { awakeMs?: unknown; boot?: unknown; duty?: unknown } | null | undefined
+type Counter = { awakeMs?: unknown; boot?: unknown; boots?: unknown } | null | undefined
 
 const MAX_AWAKE_MS = 5 * 365 * 24 * 3_600_000
-/** A smaller difference may be a slow upload. */
+/** The phone's own measurement can be some seconds off. */
 const WRONG_CLOCK_MS = 30_000
 
 /**
- * When this phone was switched on, by the server's clock: the time now less its counter. A slow upload makes it later,
- * so the earliest one of the same boot is kept. Null for older apps: their duty times have no counter, and correcting
- * only the positions would move them out of their duty.
+ * When the phone was switched on, by the server's clock, for its last few switch-ons. The phone measures it once and
+ * sends the same value each time, so a slow or repeated upload corrects nothing differently. Empty for older apps:
+ * their duty times have no counter, and correcting only the positions would move them out of their duty.
  */
-export function switchedOn(clock: unknown, known: { boot: number | null; bootedBy: number | null }, now: number): { boot: number; bootedBy: number } | null {
-  const c = clock as Counter
-  if (c?.duty !== true || !between(c.awakeMs, 0, MAX_AWAKE_MS) || !Number.isInteger(c.boot) || !between(c.boot, 0, 1e9)) return null
-  const bootedBy = now - Math.round(c.awakeMs)
-  return { boot: c.boot, bootedBy: known.boot === c.boot && known.bootedBy !== null ? Math.min(known.bootedBy, bootedBy) : bootedBy }
+function switchOns(clock: Counter): Map<number, number> {
+  const list = Array.isArray(clock?.boots) ? clock.boots.slice(0, 10) : []
+  return new Map(list.flatMap((b) => (Number.isInteger(b?.boot) && between(b.bootedBy, 1, Number.MAX_SAFE_INTEGER) ? [[b.boot, b.bootedBy] as const] : [])))
 }
 /** clock: the counter at the time of sending. The phone's own values are the same on every retry, only bootedBy is not. */
 function parseSense(raw: any, clock: Counter, now: number): Sense | null {
@@ -65,19 +63,25 @@ const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
  * Times are kept exactly as sent. A late upload looks the same as a wrong phone clock from here, and a retry
  * must carry the same times, because the database keeps a point once per id and time.
  */
-export function parseSync(body: unknown, now: number, bootedBy?: number): SyncBatch | null {
+export function parseSync(body: unknown, now: number): SyncBatch | null {
   const { points, shifts, logs, clock } = (body ?? {}) as { points?: unknown; shifts?: unknown; logs?: unknown; clock?: Counter }
   if (!Array.isArray(points) || !Array.isArray(shifts)) return null
   if (points.length > MAX_POINTS || shifts.length > MAX_SHIFTS) return null
 
   const isTime = (v: unknown): v is number => between(v, 1, now + CLOCK_TOLERANCE_MS)
   const isAhead = (v: unknown) => typeof v === 'number' && v > now + CLOCK_TOLERANCE_MS
-  const on = switchedOn(clock, { boot: null, bootedBy: null }, now)
-  /** The real time of something the phone counted, or null when the time it gave is right or cannot be checked. */
+  const boots = switchOns(clock)
+  /** The real time of something the phone counted, or null when that cannot be known. */
+  const realTime = (counter: Counter): number | null => {
+    const on = boots.get(counter?.boot as number)
+    if (on === undefined || !between(counter?.awakeMs, 0, MAX_AWAKE_MS)) return null
+    const real = Math.round(on + counter.awakeMs)
+    return real <= now + WRONG_CLOCK_MS ? real : null
+  }
+  /** The real time, only when the time the phone gave is wrong. */
   const trueTime = (given: unknown, counter: Counter): number | null => {
-    if (!on || typeof given !== 'number' || counter?.boot !== on.boot || !between(counter.awakeMs, 0, now - on.bootedBy)) return null
-    const real = (bootedBy ?? on.bootedBy) + Math.round(counter.awakeMs)
-    return Math.abs(given - real) > WRONG_CLOCK_MS ? real : null
+    const real = realTime(counter)
+    return real !== null && typeof given === 'number' && Math.abs(given - real) > WRONG_CLOCK_MS ? real : null
   }
   /** A time that can be saved, though it may be wrong. */
   const isGiven = (v: unknown, real: number | null): v is number => (real === null ? isTime(v) : between(v, 1, Number.MAX_SAFE_INTEGER))
@@ -86,11 +90,15 @@ export function parseSync(body: unknown, now: number, bootedBy?: number): SyncBa
   for (const s of shifts) {
     if (!isId(s?.id)) continue
     const endedAt = s.endedAt ?? null
-    const [trueStartedAt, trueEndedAt] = [trueTime(s.startedAt, s.startedBy), endedAt === null ? null : trueTime(endedAt, s.endedBy)]
+    const trueEndedAt = endedAt === null ? null : trueTime(endedAt, s.endedBy)
+    // A start that cannot be checked was as wrong as the end
+    const trueStartedAt = trueEndedAt !== null && realTime(s.startedBy) === null && typeof s.startedAt === 'number'
+      ? s.startedAt - (endedAt - trueEndedAt) : trueTime(s.startedAt, s.startedBy)
+    const corrected = trueStartedAt !== null || trueEndedAt !== null
     if ((trueStartedAt === null && isAhead(s.startedAt)) || (trueEndedAt === null && isAhead(endedAt))) continue
     const kind = s.kind ?? 'work' // the first app version sends no kind
     if ((kind === 'work' || kind === 'break') && isGiven(s.startedAt, trueStartedAt)
-      && (endedAt === null || (isGiven(endedAt, trueEndedAt) && (trueEndedAt ?? endedAt) >= (trueStartedAt ?? s.startedAt))))
+      && (endedAt === null || (isGiven(endedAt, trueEndedAt) && (corrected || endedAt >= s.startedAt)))) // the store puts a corrected end after its start
       batch.shifts.push({ id: s.id, kind, startedAt: s.startedAt, endedAt, trueStartedAt, trueEndedAt })
     else batch.rejectedIds.push(s.id)
   }

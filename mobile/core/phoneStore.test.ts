@@ -336,6 +336,20 @@ test('without a counter, duty works as before', async () => {
   assert.deepEqual([s.startedBy, s.endedBy], [null, null])
 })
 
+test('remembers the last switch-ons, the newest measurement of each', async () => {
+  for (let boot = 1; boot <= 7; boot++) await store.rememberBoot({ boot, bootedBy: boot * 10, measuredAt: 5 })
+  await store.rememberBoot({ boot: 7, bootedBy: 71, measuredAt: 6 })
+  assert.deepEqual((await store.boots()).map((b) => [b.boot, b.bootedBy, b.measuredAt]), [[7, 71, 6], [6, 60, 5], [5, 50, 5], [4, 40, 5], [3, 30, 5]])
+})
+
+test('a duty that is open during the update gets its counter then, and is sent again', async () => {
+  db = new DatabaseSync(':memory:')
+  for (const q of ["CREATE TABLE shifts (id TEXT PRIMARY KEY, started_at INTEGER NOT NULL, ended_at INTEGER, state INTEGER NOT NULL, last_fix TEXT, kind TEXT NOT NULL DEFAULT 'work', distance_m REAL NOT NULL DEFAULT 0, stops INTEGER NOT NULL DEFAULT 0)", `INSERT INTO shifts (id, started_at, ended_at, state) VALUES ('done', 1, 2, 0), ('open', ${T0}, NULL, 0)`, 'PRAGMA user_version = 4']) db.exec(q)
+  const updated = phoneStore(sql(), () => 'x', (at) => ({ awakeMs: at - T0 + 7, boot: 2 }))
+  await updated.setUp()
+  assert.deepEqual((await updated.nextBatch(10)).shifts.map((x) => [x.id, x.startedBy]), [['open', { awakeMs: 7, boot: 2 }]])
+})
+
 test('a duty from the version before keeps going after the update', async () => {
   const old = new DatabaseSync(':memory:')
   db = old

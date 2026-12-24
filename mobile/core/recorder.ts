@@ -21,7 +21,9 @@ export function shouldRecord(last: Fix | null, next: Fix): boolean {
   if (next.mocked) return false
   if (next.accuracy !== null && next.accuracy > MAX_ACCURACY_M) return false
   if (!last) return true
-  const waited = next.recordedAt - last.recordedAt
+  // By the phone's counter where there is one, because the clock may be set back during duty
+  const [a, b] = [last.sense, next.sense]
+  const waited = a && b && a.boot !== null && a.boot === b.boot ? b.awakeMs - a.awakeMs : next.recordedAt - last.recordedAt
   if (waited <= 0) return false
   if (waited < TRUST_GAP_MS && metresBetween(last, next) > MAX_SPEED_MS * (waited / 1000)) return false
   return waited >= STILL_HERE_MS || metresBetween(last, next) >= MIN_MOVE_M

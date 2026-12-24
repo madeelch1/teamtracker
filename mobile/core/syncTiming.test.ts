@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { syncEveryMs } from './syncTiming.ts'
+import { isDue, syncEveryMs } from './syncTiming.ts'
 
 const NOW = 10_000_000
 test('while nobody is watching, a moving rider is also sent about once a minute', () =>
@@ -16,4 +16,9 @@ test('only the last 30 seconds count, and more than two positions still mean mov
 test('while the owner is watching, a moving rider is sent every 5 seconds, a parked one is not', () => {
   assert.equal(syncEveryMs([NOW - 20_000, NOW - 5_000], NOW, true), 5_000)
   assert.equal(syncEveryMs([NOW - 25_000], NOW, true), 55_000)
+})
+test('an upload is due after its time, and at once when the clock was set back', () => {
+  assert.equal(isDue(NOW - 54_000, NOW, 55_000), false)
+  assert.equal(isDue(NOW - 55_000, NOW, 55_000), true)
+  assert.equal(isDue(NOW + 3_600_000, NOW, 55_000), true)
 })

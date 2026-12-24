@@ -3,11 +3,11 @@ import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
-import { counterAt } from '../core/clock.ts'
+import { counterAt, knowSwitchOn } from '../core/clock.ts'
 import { isOlder } from '../core/sense.ts'
 import { phoneStore } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
-import { syncEveryMs } from '../core/syncTiming.ts'
+import { isDue, syncEveryMs } from '../core/syncTiming.ts'
 import * as native from './native.ts'
 
 const SERVER: string = Constants.expoConfig?.extra?.serverUrl
@@ -104,21 +104,27 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
 async function rename(me: Member, { teamName, riderName }: Partial<Member>): Promise<void> {
   // Another rider may have joined on this phone while the answer was on its way
   if (!teamName || !riderName || member !== me || (me.teamName === teamName && me.riderName === riderName)) return
-  if (me.riderName !== riderName) await store.renamed(me.teamCode, riderName)
   const next = { ...me, teamName, riderName }
-  await SecureStore.setItemAsync('member', JSON.stringify(next))
   member = next
+  if (me.riderName !== riderName) await store.renamed(me.teamCode, riderName)
+  await SecureStore.setItemAsync('member', JSON.stringify(next))
 }
 
 const sync = createSync(store, async (batch): Promise<Reply> => {
   const me = await getMember()
   if (!me) return { status: 401, savedIds: [], rejectedIds: [] }
-  const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), duty: true }, app: VERSION }, me.token)
+  await knowSwitchOn(native.clock, await store.boots(), async () => {
+    const { status, body } = await post('/api/sync', { points: [], shifts: [], app: VERSION }, me.token)
+    if (status !== 200 && status !== 401) throw new Error('no answer')
+    return typeof body.now === 'number' ? body.now : null
+  }, store.rememberBoot)
+  const boots = (await store.boots()).map(({ boot, bootedBy }) => ({ boot, bootedBy }))
+  const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), boots }, app: VERSION }, me.token)
   if (r.status === 200) {
     newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null
     watched = r.body.watched === true
     if (r.body.settings) native.setHours(r.body.settings)
-    await rename(me, r.body)
+    await rename(me, r.body).catch(() => {}) // the upload itself is done
   }
   if (r.status === 401) native.setHours({ autoStart: false, dutyFrom: 420, dutyTo: 1320 }) // no longer in the team
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
@@ -159,5 +165,5 @@ export function noteSaved(at: number): void {
 export async function syncIfDue(): Promise<void> {
   // Android may hold back the timer above while the screen is off. Every position comes by here.
   if (sending && Date.now() - sending.since > TIMEOUT_MS + 5_000) sending.stop.abort()
-  if (Date.now() - lastTry >= syncEveryMs(savedTimes, Date.now(), watched)) await syncNow()
+  if (isDue(lastTry, Date.now(), syncEveryMs(savedTimes, Date.now(), watched))) await syncNow()
 }

@@ -6,7 +6,8 @@ const NOW = Date.parse('2026-12-20T10:00:00Z')
 
 test('status: on duty, no signal, off duty', () => {
   assert.equal(riderStatus({ onDuty: true, lastSeenAt: NOW - 30_000 }, NOW), 'on_duty')
-  assert.equal(riderStatus({ onDuty: true, lastSeenAt: NOW - 120_000 }, NOW), 'no_signal')
+  assert.equal(riderStatus({ onDuty: true, lastSeenAt: NOW - 180_000 }, NOW), 'no_signal')
+  assert.equal(riderStatus({ onDuty: true, lastSeenAt: NOW - 150_000 }, NOW), 'on_duty', 'one lost upload')
   assert.equal(riderStatus({ onDuty: true, lastSeenAt: null }, NOW), 'no_signal')
   assert.equal(riderStatus({ onDuty: false, lastSeenAt: NOW }, NOW), 'off_duty')
   assert.equal(riderStatus({ onDuty: true, onBreak: true, lastSeenAt: null }, NOW), 'on_break')

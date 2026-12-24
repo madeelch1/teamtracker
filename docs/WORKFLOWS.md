@@ -126,9 +126,9 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 | Status | Meaning |
 |---|---|
-| On duty | On duty, last update under 2 minutes ago |
+| On duty | On duty, last update under 3 minutes ago |
 | On a break | On duty, resting. Green ring at the last place. |
-| No signal | On duty, last update 2 minutes ago or more. Amber triangle at the last known place, with "Last seen 5:21 PM, 31 min ago". |
+| No signal | On duty, last update 3 minutes ago or more. Amber triangle at the last known place, with "Last seen 5:21 PM, 31 min ago". |
 | Off duty | Not on duty. No marker. The list shows "Duty ended at 5:45 PM". |
 
 The server cannot tell why a rider has no signal: no internet, phone off, GPS off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
@@ -173,7 +173,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Speed | What the phone measured, or for older positions the way between two of them. The fastest speed is one that three positions in a row reached, so one wrong position does not count. The average leaves out standing still. |
 | Wrong position | Left out if reaching it from the last good point would mean more than 120 km/h, whatever accuracy the phone claims. Positions from fake-GPS apps are never saved. |
 | Weak position | Worse than 30 m: left out of the line and the distance when better ones are around, without making a gap |
-| Time | Kept exactly as the phone recorded it, however late the upload arrives. From app 1.2.3, when the phone's clock is wrong by more than 30 seconds, the website shows the real time, worked out from a counter in the phone that nobody can set. The time the phone gave is kept beside it. With an older app, a phone whose clock is over 10 minutes ahead keeps its points until that time has come. |
+| Time | Kept exactly as the phone recorded it, however late the upload arrives. From app 1.2.3, when the phone's clock is wrong by more than 30 seconds, the website shows the real time, worked out from a counter in the phone that nobody can set. The phone compares that counter with the server once each time it is switched on, and then once in 12 hours. The time the phone gave is kept beside it. With an older app, a phone whose clock is over 10 minutes ahead keeps its points until that time has come. |
 | What the phone feels | From app 1.2.1, with each position: steps a second, how strongly the phone moves, charging, and satellites. Only collected for now. No label uses it until test rides show that it is right. |
 | Automatic start | From app 1.2.2, when the owner turned it on and the rider agreed. Duty starts when the phone notices driving within the duty hours, 7 AM to 10 PM unless the owner changes them. It ends by itself after the duty hours, once parked. After End duty it waits for the next duty hours, and it never ends a break. |
 | Recording | From app 1.2.2: every 4 seconds on a straight road, every 2 seconds in a turn, about once a minute when parked |

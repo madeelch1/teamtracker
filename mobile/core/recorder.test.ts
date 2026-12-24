@@ -65,3 +65,17 @@ test('a phone that always claims to stand still is still measured', () => {
   const m = ridden(Array.from({ length: 101 }, (_, i) => ({ ...fix(i * 5, i * 20), speed: 0 })))
   assert.ok(Math.abs(m - 2000) <= 60, String(m))
 })
+test('only drift is left out: under the standing speed and within 50 m', () => {
+  const wander = (speed: number | null, d: number) => ridden(Array.from({ length: 20 }, (_, i) => ({ ...fix(i * 5, i % 2 ? d : 0), speed })))
+  assert.equal(wander(0.3, 30), 0)
+  assert.equal(wander(0, 45), 0)
+  assert.ok(wander(2, 30) > 500)
+  assert.ok(wander(null, 30) > 500)
+})
+test('a clock that is set back during duty does not stop the recording', () => {
+  const felt = (awakeMs: number, boot = 3) => ({ cadence: null, shake: null, charging: null, satellites: null, awakeMs, boot })
+  const last = { ...fix(3600), sense: felt(100_000) }
+  assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(115_000) }), true)
+  assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(100_000) }), false, 'the same moment')
+  assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(500, 4) }), false, 'another switch-on cannot be compared')
+})

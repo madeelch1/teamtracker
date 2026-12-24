@@ -40,11 +40,11 @@ function toRider(r: Record<string, unknown>): RiderRow {
 
 export function sqlStore(run: Run): Store {
   async function pointsBetween(riderId: string, start: number, end: number): Promise<Point[]> {
-    // Two questions, so that each can use its index
-    const found = await Promise.all(['recorded_at', 'true_at'].map((time) => run(
-      `SELECT id, lat, lng, accuracy, speed, ${time} AS at, ${SENSED} FROM points
-       WHERE rider_id = ? AND ${time} >= ? AND ${time} < ? ${time === 'recorded_at' ? 'AND true_at IS NULL' : ''}`, [riderId, start, end])))
-    return found.flatMap((f) => f.rows).sort((a, b) => Number(a.at) - Number(b.at)).map((p) => ({
+    // Two questions, so that each uses its own index. Corrected points are left out of the first here and not in SQL,
+    // where it would tempt the database to read all of a rider's points.
+    const [given, corrected] = await Promise.all(['recorded_at', 'true_at'].map((time) => run(
+      `SELECT id, lat, lng, accuracy, speed, true_at, ${time} AS at, ${SENSED} FROM points WHERE rider_id = ? AND ${time} >= ? AND ${time} < ?`, [riderId, start, end])))
+    return [...given.rows.filter((p) => p.true_at === null), ...corrected.rows].sort((a, b) => Number(a.at) - Number(b.at)).map((p) => ({
       id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.at),
       sense: toSense(p),
     }))
@@ -206,25 +206,20 @@ export function sqlStore(run: Run): Store {
       // The code is checked again here, in case the owner replaced it in between.
       const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ?', [tokenHash, codeSealed, id, codeHash])
       if (claimed.affected !== 1) return null
-      const seen = num(r.last_seen_at) ?? 0
-      await run(`UPDATE shifts SET true_ended_at = IF(true_started_at IS NULL, NULL, GREATEST(true_started_at, ?)), ended_at = GREATEST(started_at, ?)
-                 WHERE rider_id = ? AND ended_at IS NULL`, [seen, seen, id])
+      // Not in true_ended_at, so that the phone can still send the real end
+      await run(`UPDATE shifts SET ended_at = GREATEST(${START}, ?) WHERE rider_id = ? AND ended_at IS NULL`, [num(r.last_seen_at) ?? 0, id])
       return { id, name: String(r.rider_name), team: toTeam(r) }
     },
 
     async phone(tokenHash) {
       const [r] = (await run(
-        `SELECT r.id, r.name, r.duty_from, r.duty_to, r.watched_at, r.boot, r.booted_by, t.auto_start, t.name AS team_name
+        `SELECT r.id, r.name, r.duty_from, r.duty_to, r.watched_at, t.auto_start, t.name AS team_name
          FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.token_hash = ?`, [tokenHash])).rows
       if (!r) return null
       return {
         id: String(r.id), name: String(r.name), teamName: String(r.team_name), dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to),
-        watchedAt: num(r.watched_at), autoStart: Number(r.auto_start) === 1, boot: num(r.boot), bootedBy: num(r.booted_by),
+        watchedAt: num(r.watched_at), autoStart: Number(r.auto_start) === 1,
       }
-    },
-
-    async setBoot(riderId, boot, bootedBy) {
-      await run('UPDATE riders SET boot = ?, booted_by = ? WHERE id = ?', [boot, bootedBy, riderId])
     },
 
     async saveLogs(riderId, logs, now) {
@@ -244,7 +239,8 @@ export function sqlStore(run: Run): Store {
         await run(
           // A corrected time never changes again, so the end of work and the start of the break after it stay the same
           `INSERT INTO shifts (id, rider_id, kind, started_at, ended_at, true_started_at, true_ended_at) VALUES ${marks(shifts.length, 7)}
-           ON DUPLICATE KEY UPDATE true_ended_at = IF(rider_id = VALUES(rider_id), COALESCE(true_ended_at, VALUES(true_ended_at)), true_ended_at),
+           ON DUPLICATE KEY UPDATE true_started_at = IF(rider_id = VALUES(rider_id), COALESCE(true_started_at, VALUES(true_started_at)), true_started_at),
+             true_ended_at = IF(rider_id = VALUES(rider_id), COALESCE(true_ended_at, VALUES(true_ended_at)), true_ended_at),
              ended_at = IF(rider_id = VALUES(rider_id), COALESCE(VALUES(ended_at), ended_at), ended_at)`,
           shifts.flatMap((s) => [s.id, riderId, s.kind, s.startedAt, s.endedAt, s.trueStartedAt ?? null, s.trueEndedAt ?? null]),
         )

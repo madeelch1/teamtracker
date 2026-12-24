@@ -1,7 +1,7 @@
 // Small rules shared by the API routes. Values: docs/WORKFLOWS.md
 import type { Kind, Shift } from './journey.ts'
 
-const SIGNAL_MS = 2 * 60_000
+const SIGNAL_MS = 3 * 60_000 // phones send about once a minute, so one lost upload is not yet a lost signal
 const DAY_MS = 24 * 3_600_000
 export const ATTEMPT_WINDOW_MS = 15 * 60_000
 const MAX_ATTEMPTS = 5

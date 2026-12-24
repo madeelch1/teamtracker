@@ -9,7 +9,7 @@ import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, we
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
 import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
-import { parseSync, switchedOn } from './sync.ts'
+import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
 export type Api = ReturnType<typeof createApi>
@@ -219,17 +219,15 @@ export function createApi(deps: {
     async sync(token: string | undefined, body: unknown): Promise<Reply> {
       const phone = token ? await store.phone(hashSecret(token, key)) : null
       if (!phone) return fail(401, 'This phone is not joined.')
-      const { app, clock } = (body ?? {}) as { app?: unknown; clock?: unknown }
-      const on = switchedOn(clock, phone, now())
-      const batch = parseSync(body, now(), on?.bootedBy)
+      const { app } = (body ?? {}) as { app?: unknown }
+      const batch = parseSync(body, now())
       if (!batch) return fail(400, 'Not a valid batch.')
-      if (on && (on.boot !== phone.boot || on.bootedBy !== phone.bootedBy)) await store.setBoot(phone.id, on.boot, on.bootedBy)
       await store.save(phone.id, batch.shifts, batch.points)
       await store.saveLogs(phone.id, batch.logs, now())
       const { autoStart, dutyFrom, dutyTo, watchedAt } = phone
       return ok({
         savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,
-        latestApp: latestFor(app), teamName: phone.teamName, riderName: phone.name,
+        latestApp: latestFor(app), now: now(), teamName: phone.teamName, riderName: phone.name,
         settings: { autoStart, dutyFrom, dutyTo }, watched: watchedAt !== null && now() - watchedAt < WATCHED_MS,
       })
     },

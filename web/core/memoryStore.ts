@@ -3,7 +3,7 @@ import type { LatLng } from './journey.ts'
 import { DAY_SHIFT, type DutyHours, type Log, type RiderRow, type Stats, type Store, type Team } from './store.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
-type Rider = DutyHours & { watchedAt: number | null; boot?: number; bootedBy?: number; id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null }
+type Rider = DutyHours & { watchedAt: number | null; id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null }
 const LOG_DAYS_MS = 30 * 86_400_000
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
@@ -123,19 +123,17 @@ export function memoryStore(demo: Team): Store {
       const seen = pointsOf(r.id).at(-1)?.recordedAt ?? 0
       for (const s of shifts.values()) {
         if (s.riderId !== r.id || s.endedAt !== null) continue
-        s.endedAt = Math.max(s.startedAt, seen)
-        if (s.trueStartedAt != null) s.trueEndedAt = Math.max(s.trueStartedAt, seen)
+        s.endedAt = Math.max(s.trueStartedAt ?? s.startedAt, seen) // not in trueEndedAt, so that the phone can still send the real end
       }
       return { id: r.id, name: r.name, team: { id: team.id, name: team.name, code: team.code } }
     },
     phone: async (tokenHash) => {
       const r = riders.find((x) => x.tokenHash === tokenHash)
       if (!r) return null
-      const { id, name, dutyFrom, dutyTo, watchedAt, boot = null, bootedBy = null } = r
+      const { id, name, dutyFrom, dutyTo, watchedAt } = r
       const team = teams.find((t) => t.id === r.teamId)!
-      return { id, name, teamName: team.name, dutyFrom, dutyTo, watchedAt, autoStart: team.autoStart ?? false, boot, bootedBy }
+      return { id, name, teamName: team.name, dutyFrom, dutyTo, watchedAt, autoStart: team.autoStart ?? false }
     },
-    setBoot: async (riderId, boot, bootedBy) => void Object.assign(riders.find((r) => r.id === riderId)!, { boot, bootedBy }),
     saveLogs: async (riderId, fresh, now) => {
       if (!fresh.length) return
       for (const l of fresh) if (!logs.has(logKey(riderId, l))) logs.set(logKey(riderId, l), { ...l, riderId })
@@ -147,7 +145,7 @@ export function memoryStore(demo: Team): Store {
       for (const s of newShifts) {
         const old = shifts.get(s.id)
         if (!old) shifts.set(s.id, { ...s, riderId })
-        else if (old.riderId === riderId) Object.assign(old, { endedAt: s.endedAt ?? old.endedAt, trueEndedAt: old.trueEndedAt ?? s.trueEndedAt })
+        else if (old.riderId === riderId) Object.assign(old, { endedAt: s.endedAt ?? old.endedAt, trueStartedAt: old.trueStartedAt ?? s.trueStartedAt, trueEndedAt: old.trueEndedAt ?? s.trueEndedAt })
       }
       for (const p of newPoints) {
         const k = pointKey(riderId, p)

@@ -155,17 +155,18 @@ test('a log must have a real time and stay short, and one from a clock ahead wai
   assert.deepEqual([r?.logs.map((l) => l.id), r?.rejectedIds], [[uuid(1), uuid(4)], [uuid(2), uuid(3)]])
 })
 
-// A phone whose clock is wrong, from app 1.2.3
+// A phone whose clock is wrong, from app 1.2.3. It measured itself when it was switched on, by the server's clock.
 const HOUR = 3_600_000
+const ON = NOW - HOUR
 const counted = (awakeMs: number, boot = 3) => ({ awakeMs, boot })
-const wrong = (aheadMs: number, extra = {}) => ({
-  clock: { ...counted(HOUR), duty: true },
+const wrong = (aheadMs: number, extra = {}, boots: unknown = [{ boot: 3, bootedBy: ON }]) => ({
+  clock: { ...counted(HOUR), boots },
   shifts: [{ ...shift, startedAt: NOW - 30 * 60_000 + aheadMs, startedBy: counted(HOUR - 30 * 60_000) }],
   points: [point(1, { recordedAt: NOW - 60_000 + aheadMs, sense: counted(HOUR - 60_000) })], ...extra,
 })
 
 test('a phone clock that is ahead or behind is corrected beside the time it gave, and nothing waits', () => {
-  for (const off of [20 * 60_000, -45 * 60_000, 400 * 24 * HOUR]) {
+  for (const off of [31_000, 20 * 60_000, -45 * 60_000, 400 * 24 * HOUR]) {
     const r = parseSync(wrong(off), NOW)!
     assert.deepEqual(r.rejectedIds, [])
     assert.equal(r.points[0].recordedAt, NOW - 60_000 + off, 'as the phone gave it')
@@ -174,27 +175,54 @@ test('a phone clock that is ahead or behind is corrected beside the time it gave
     assert.equal(r.shifts[0].trueStartedAt, NOW - 30 * 60_000)
   }
 })
-test('a difference of up to 30 seconds is left alone, because an upload can take that long', () => {
-  const r = parseSync(wrong(29_000), NOW)!
-  assert.equal(r.points[0].trueAt, null)
-  assert.equal(r.shifts[0].trueStartedAt, null)
+test('the end of a duty is corrected too', () => {
+  for (const off of [20 * 60_000, -45 * 60_000]) {
+    const s = { ...shift, startedAt: NOW - 30 * 60_000 + off, startedBy: counted(HOUR - 30 * 60_000), endedAt: NOW - 60_000 + off, endedBy: counted(HOUR - 60_000) }
+    const r = parseSync(wrong(off, { shifts: [s] }), NOW)!
+    assert.deepEqual([r.shifts[0].endedAt, r.shifts[0].trueEndedAt], [NOW - 60_000 + off, NOW - 60_000])
+  }
 })
-test('a better estimate of when the phone was switched on is used', () => {
-  assert.equal(parseSync(wrong(20 * 60_000), NOW, NOW - HOUR - 5000)!.points[0].trueAt, NOW - 65_000)
+test('a right clock is left alone, however late the upload arrives', () => {
+  const r = parseSync(wrong(0), NOW + 10 * 60_000)!
+  assert.deepEqual([r.points[0].trueAt, r.shifts[0].trueStartedAt], [null, null])
+  assert.equal(parseSync(wrong(29_000), NOW)!.points[0].trueAt, null, 'small differences too')
 })
-test('without the counter, from another switch-on, or from an older app, nothing is corrected', () => {
-  const p = (sense: object | null) => parseSync(wrong(-HOUR, { points: [point(1, { recordedAt: NOW - HOUR, sense })] }), NOW)!.points[0].trueAt
-  assert.equal(p(null), null)
-  assert.equal(p(counted(HOUR - 60_000, 2)), null)
-  assert.equal(p(counted(HOUR + 1)), null, 'later than the upload itself')
-  const old = parseSync({ ...wrong(-HOUR), clock: counted(HOUR) }, NOW)!
-  assert.equal(old.points[0].trueAt, null)
-  assert.equal(old.shifts[0].trueStartedAt, null)
+test('a late upload of a wrong clock gives the same times', () => {
+  assert.equal(parseSync(wrong(HOUR), NOW + 10 * 60_000)!.points[0].trueAt, NOW - 60_000)
 })
-test('a clock set back during duty does not lose the duty', () => {
-  const s = { ...shift, startedAt: NOW - 10 * 60_000 + 20 * 60_000, startedBy: counted(HOUR - 10 * 60_000), endedAt: NOW, endedBy: counted(HOUR) }
+test('positions from before a restart are corrected by their own switch-on', () => {
+  const boots = [{ boot: 3, bootedBy: ON }, { boot: 4, bootedBy: NOW - 1000 }]
+  const r = parseSync({ ...wrong(-HOUR, {}, boots), clock: { ...counted(1000, 4), boots } }, NOW)!
+  assert.equal(r.points[0].trueAt, NOW - 60_000)
+})
+test('without the counter, its switch-on, or from an older app, nothing is corrected', () => {
+  const at = (sense: object | null, boots?: unknown) => parseSync(wrong(-HOUR, { points: [point(1, { recordedAt: NOW - HOUR, sense })] }, boots), NOW)!.points[0].trueAt
+  const good = counted(HOUR - 60_000)
+  assert.equal(at(good), NOW - 60_000)
+  assert.equal(at(null), null)
+  assert.equal(at(counted(HOUR - 60_000, 2)), null)
+  assert.equal(at(counted(HOUR + 120_000)), null, 'still to come')
+  assert.equal(at(counted(-1)), null)
+  for (const boots of [null, 'x', [], [null], [{ boot: 3 }], [{ boot: 3, bootedBy: 'x' }], [{ boot: 3, bootedBy: -5 }]]) assert.equal(at(good, boots), null, JSON.stringify(boots))
+})
+test('a duty whose start cannot be checked gets the correction of its end, and is never lost', () => {
+  const [start, end] = [NOW - 30 * 60_000, NOW]
+  for (const off of [HOUR, -HOUR]) {
+    const s = { ...shift, startedAt: start + off, startedBy: counted(5000, 2), endedAt: end + off, endedBy: counted(HOUR) }
+    for (const startedBy of [counted(5000, 2), null]) {
+      const r = parseSync(wrong(off, { shifts: [{ ...s, startedBy }] }), NOW)!
+      assert.deepEqual([r.shifts[0].trueStartedAt, r.shifts[0].trueEndedAt], [start, end])
+    }
+  }
+})
+test('a clock that changes during duty does not lose the end', () => {
+  // Set right during duty
+  const s = { ...shift, startedAt: NOW + 10 * 60_000, startedBy: counted(HOUR - 10 * 60_000), endedAt: NOW, endedBy: counted(HOUR) }
   const r = parseSync(wrong(0, { shifts: [s] }), NOW)!
-  assert.equal(r.shifts.length, 1)
-  assert.equal(r.shifts[0].trueStartedAt, NOW - 10 * 60_000)
-  assert.equal(r.shifts[0].trueEndedAt, null)
+  assert.deepEqual([r.shifts[0].trueStartedAt, r.shifts[0].trueEndedAt], [NOW - 10 * 60_000, null])
+  // Restarted with a right clock: the phone keeps the later start as the end
+  const boots = [{ boot: 3, bootedBy: ON }, { boot: 4, bootedBy: NOW - 1000 }]
+  const t = { ...s, startedAt: NOW + 5 * HOUR, endedAt: NOW + 5 * HOUR, endedBy: counted(1000, 4) }
+  const q = parseSync(wrong(0, { shifts: [t] }, boots), NOW)!
+  assert.deepEqual([q.shifts[0].trueStartedAt, q.shifts[0].trueEndedAt], [NOW - 10 * 60_000, NOW])
 })

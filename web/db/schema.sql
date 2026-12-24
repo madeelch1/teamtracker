@@ -38,8 +38,6 @@ CREATE TABLE IF NOT EXISTS riders (
   duty_from SMALLINT NOT NULL DEFAULT 420 COMMENT 'Duty may start by itself from this minute of the day, by the clock of the phone',
   duty_to SMALLINT NOT NULL DEFAULT 1320 COMMENT 'Until this minute of the day. Smaller than duty_from for a night shift.',
   watched_at BIGINT NULL COMMENT 'When the owner last had this rider open, so the phone sends more often',
-  boot INT NULL COMMENT 'Which switch-on the phone last told us of. From app 1.2.3.',
-  booted_by BIGINT NULL COMMENT 'When that was, at the latest, by the server clock. Corrects a wrong phone clock.',
   UNIQUE KEY riders_name (team_id, name),
   UNIQUE KEY riders_code (code_hash),
   UNIQUE KEY riders_token (token_hash),

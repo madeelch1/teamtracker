@@ -11,8 +11,6 @@ export const DAY_SHIFT: DutyHours = { dutyFrom: 7 * 60, dutyTo: 22 * 60 }
 /** What a phone must know. watchedAt: when the owner last had this rider open. */
 export type Phone = DutyHours & {
   id: string; name: string; teamName: string; autoStart: boolean; watchedAt: number | null
-  /** Which switch-on the phone last told us of, and when that was, at the latest. */
-  boot: number | null; bootedBy: number | null
 }
 export type Log = { id: string; at: number; kind: string; detail: string }
 /** What one stretch of work came to. Worked out from its points, then kept. */
@@ -72,7 +70,6 @@ export interface Store {
   /** Links a phone, unlinks the rider's old one and ends any open shift. Null when the codes are not valid. */
   claimCode(teamCode: string, codeHash: string, codeSealed: string, tokenHash: string): Promise<{ id: string; name: string; team: Team } | null>
   phone(tokenHash: string): Promise<Phone | null>
-  setBoot(riderId: string, boot: number, bootedBy: number): Promise<void>
   /** Also deletes this rider's logs older than 30 days. Without new logs nothing changes. Saving the same one twice changes nothing. */
   saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
   logs(riderId: string): Promise<Log[]>

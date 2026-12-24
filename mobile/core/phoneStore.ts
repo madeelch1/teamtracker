@@ -1,5 +1,5 @@
 // Everything the phone must remember, in SQLite, so it survives closing the app or restarting the phone.
-import type { Counter } from './clock.ts'
+import type { Boot, Counter } from './clock.ts'
 import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
 import type { Batch, Kind, Outbox, SavedLog, SavedShift } from './sync.ts'
 
@@ -39,6 +39,9 @@ export type PhoneStore = Outbox & {
   record(fix: Fix): Promise<boolean>
   summary(now: number): Promise<Summary>
   waiting(): Promise<number>
+  /** The last switch-ons of this phone, newest first. */
+  boots(): Promise<Boot[]>
+  rememberBoot(b: Boot): Promise<void>
   /** How the app runs on this phone: start-up time, battery, why it stopped. Never a place. */
   log(at: number, kind: string, detail: SavedLog['detail']): Promise<void>
 }
@@ -92,6 +95,10 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0'], ['started_by', 'TEXT'], ['ended_by', 'TEXT']]) // the last two in 1.2.3
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
+      await sql.run('CREATE TABLE IF NOT EXISTS boots (boot INTEGER PRIMARY KEY, booted_by INTEGER NOT NULL, measured_at INTEGER NOT NULL)')
+      // A duty that was open during the update to 1.2.3 gets its counter now
+      for (const s of await sql.all('SELECT id, started_at FROM shifts WHERE ended_at IS NULL AND started_by IS NULL'))
+        await sql.run('UPDATE shifts SET started_by = ?, state = ? WHERE id = ?', [counted(Number(s.started_at)), CHANGED, String(s.id)])
       // Last, so a set-up that was cut short starts again. Without it the app only starts slower.
       await sql.run(`PRAGMA user_version = ${SET_UP}`).catch(() => {})
     },
@@ -211,6 +218,15 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
     async log(at, kind, detail) {
       await sql.run('INSERT INTO logs (id, at, kind, detail) VALUES (?, ?, ?, ?)', [newId(), at, kind, JSON.stringify(detail)])
       await sql.run('DELETE FROM logs WHERE rowid <= (SELECT MAX(rowid) FROM logs) - ?', [MAX_LOGS])
+    },
+
+    async boots() {
+      return (await sql.all('SELECT * FROM boots ORDER BY boot DESC')).map((b) => ({ boot: Number(b.boot), bootedBy: Number(b.booted_by), measuredAt: Number(b.measured_at) }))
+    },
+
+    async rememberBoot({ boot, bootedBy, measuredAt }) {
+      await sql.run('INSERT OR REPLACE INTO boots (boot, booted_by, measured_at) VALUES (?, ?, ?)', [boot, bootedBy, measuredAt])
+      await sql.run('DELETE FROM boots WHERE boot NOT IN (SELECT boot FROM boots ORDER BY boot DESC LIMIT 5)')
     },
 
     async waiting() {

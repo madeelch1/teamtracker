@@ -710,6 +710,7 @@ test('GPS drift while standing still adds no distance and is not drawn', () => {
 
 test('a phone that always claims to stand still is still measured', () => {
   near(buildJourney(every4(0, 600, (s) => [s * 10, 0]), []).distanceM, 6000, 60)
+  near(buildJourney(every4(0, 800, (s) => [(s <= 400 ? s : 800 - s) * 10, 0]), []).distanceM, 8000, 200)
 })
 
 test('two minutes at one place is a short stop, less is not, and a full stop is not also a short one', () => {
@@ -744,4 +745,11 @@ test('without the phone’s speed, it is worked out from the way, but not across
   const j = buildJourney([...track(0, 2, (m) => m * 600), ...track(3.5, 5, (m) => m * 600)], [], null, true)
   near(j.pace![0][2][1]!, 36, 0.5)
   assert.equal(j.pace![0][9][1], null)
+})
+
+test('drift is left out below the standing speed, before a full stop too, but a crawl is kept', () => {
+  const at = (kmh: number) => every4(0, 280, (s) => (s < 100 ? [s * 10, 36] : s <= 180 ? [1000 + (s % 8 ? 12 : 0), kmh] : [1000 + (s - 180) * 10, 36]))
+  near(buildJourney(at(1), []).distanceM, 2000, 15)
+  assert.ok(buildJourney(at(7), []).distanceM > 2150)
+  near(buildJourney(every4(0, 700, (s) => (s < 100 ? [s * 10, 36] : s <= 180 ? [1000 + (s % 8 ? 12 : 0), 0] : s < 280 ? [1000 + (s - 180) * 10, 36] : [2000, 0])), []).distanceM, 2000, 15)
 })
