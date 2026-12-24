@@ -34,6 +34,14 @@ test('storage that is already set up is ready after one question, so the app sta
   assert.equal(await counted.isWorking(), true)
 })
 
+test('storage that is set up still opens when nothing more can be written', async () => {
+  await store.startDuty(T0)
+  db.exec('PRAGMA user_version = 0')
+  const full = phoneStore({ all: sql().all, run: async (q, v) => { if (!q.includes('IF NOT EXISTS')) throw new Error('disk is full'); await sql().run(q, v) } }, () => 'x')
+  await full.setUp()
+  assert.equal((await full.duty()).state, 'work')
+})
+
 test('a set-up that was cut short is finished next time', async () => {
   db = new DatabaseSync(':memory:')
   const real = sql()
