@@ -3,7 +3,8 @@ import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import { AppRegistry, PermissionsAndroid, Platform } from 'react-native'
 import * as native from './native.ts'
-import { getMember, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
+import type { ChangeProblem } from '../core/changeTeam.ts'
+import { getMember, joinOther, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
 export type StartProblem = 'permission' | 'precise' | 'gps'
@@ -169,6 +170,15 @@ export async function endDuty(): Promise<null> {
   })
   void syncNow()
   return null
+}
+
+/** The recorder's last positions are saved first, so they go to the old team. */
+export async function joinOtherTeam(teamCode: string, riderCode: string, loseRefused: boolean): Promise<ChangeProblem | null> {
+  let problem: ChangeProblem | null = null
+  await inTurn(async () => {
+    problem = await joinOther(teamCode, riderCode, loseRefused, async () => { await collect(); return store.duty() })
+  })
+  return problem
 }
 
 /** Lets duty start by itself, and recording go on after a restart. False when Android did not allow it. */

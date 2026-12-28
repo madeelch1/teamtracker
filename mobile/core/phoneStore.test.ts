@@ -317,6 +317,32 @@ test('data from an app version that kept only the name is not lost', async () =>
   assert.equal(await store.waiting(), 0)
 })
 
+test('rides kept for one team never go out under another, also when the phone remembers only the name', async () => {
+  await sql().run('INSERT INTO rider (name) VALUES (?)', ['Falcon']) // joined with 1.0.2 or older
+  await store.startDuty(T0)
+  await store.record(fix(0))
+  await store.joinAs('LAH0RE', 'Falcon', [], { teamCode: 'K7MPQ4', riderName: 'Falcon' })
+  assert.equal(await store.waiting(), 0)
+})
+
+test('a change of team that was cut short does not carry rides over the next time', async () => {
+  const old = { teamCode: 'K7MPQ4', riderName: 'Falcon' }
+  await store.joinAs('LAH0RE', 'Falcon', [], old) // then the app was closed, so the phone still signs in as the old rider
+  await store.startDuty(T0)
+  await store.record(fix(0))
+  await store.joinAs('LAH0RE', 'Falcon', [], old)
+  assert.equal(await store.waiting(), 0)
+})
+
+test('after a change that was cut short, joining the old team again keeps the rides made for it', async () => {
+  const old = { teamCode: 'K7MPQ4', riderName: 'Falcon' }
+  await store.joinAs('LAH0RE', 'Falcon', [], old)
+  await store.startDuty(T0)
+  await store.record(fix(0))
+  await store.joinAs('K7MPQ4', 'Falcon', [], old)
+  assert.equal(await store.waiting(), 2)
+})
+
 test('duty times carry the phone’s own counter, and a break touches the work before it', async () => {
   const asked: number[] = []
   const counting = phoneStore(sql(), () => `c${n++}`, (at) => { asked.push(at); return { awakeMs: at - T0 + 500 + asked.length, boot: 3 } })

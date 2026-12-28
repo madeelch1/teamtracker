@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BackHandler, StatusBar, View } from 'react-native'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Duty } from '../core/phoneStore.ts'
@@ -10,13 +10,15 @@ import { firstScreen, getMember, ready, store, type Member } from './phone.ts'
 import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
-type Page = 'duty' | 'hours' | 'help'
+type Page = 'duty' | 'hours' | 'help' | 'team'
 
 function Pages() {
   const insets = useSafeAreaInsets()
   const [member, setMember] = useState<Member | null | undefined>()
   const [replaced, setReplaced] = useState(false)
   const [page, setPage] = useState<Page>('duty')
+  const changing = useRef(false)
+  const [moved, setMoved] = useState(false)
   const [state, setState] = useState<Duty['state']>('off')
 
   const load = useCallback(async () => {
@@ -31,6 +33,7 @@ function Pages() {
   }, [load])
   // The recorder must also know the duties from before the rider joined again
   const onJoined = () => void load().then(continueDuty).catch(() => {})
+  const onMoved = () => { setMoved(true); setPage('duty'); onJoined() }
   // The area behind the status bar follows the duty screen's colour
   useEffect(() => {
     const check = () => {
@@ -43,7 +46,10 @@ function Pages() {
   }, [])
   useEffect(() => {
     if (page === 'duty') return
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { setPage('duty'); return true })
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!changing.current) setPage('duty') // else a tap on Start duty could count for the new team
+      return true
+    })
     return () => back.remove()
   }, [page])
 
@@ -64,7 +70,9 @@ function Pages() {
       {!joined ? <JoinScreen replaced={replaced} onJoined={onJoined} />
         : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
         : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
-        : <DutyScreen member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')} />}
+        : page === 'team' ? <JoinScreen from={member.teamName} onCancel={() => setPage('duty')} onBusy={(b) => { changing.current = b }} onJoined={onMoved} />
+        : <DutyScreen key={member.token} member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')}
+            onChangeTeam={() => { setMoved(false); setPage('team') }} moved={moved} onMovedSeen={() => setMoved(false)} />}
     </View>
   )
 }

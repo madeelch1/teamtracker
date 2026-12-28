@@ -3,9 +3,10 @@ import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
+import { changeTeam, type ChangeProblem } from '../core/changeTeam.ts'
 import { counterAt, knowSwitchOn, type Boot } from '../core/clock.ts'
 import { isOlder } from '../core/sense.ts'
-import { phoneStore } from '../core/phoneStore.ts'
+import { phoneStore, type Duty } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
 import { isDue, syncEveryMs } from '../core/syncTiming.ts'
 import * as native from './native.ts'
@@ -82,6 +83,8 @@ async function post(path: string, body: object, token?: string) {
   }
 }
 
+const NO_SELF_START = { autoStart: false, dutyFrom: 420, dutyTo: 1320 }
+
 /** Returns what went wrong, or null when the phone has joined. */
 export async function join(teamCode: string, riderCode: string): Promise<string | null> {
   try {
@@ -89,15 +92,33 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
     if (r.status !== 200) return r.body.error ?? 'Try again.'
     await ready
     const { history, ...me } = r.body as Member & { history?: SavedShift[] }
-    await store.joinAs(me.teamCode, me.riderName, history)
+    await store.joinAs(me.teamCode, me.riderName, history, await getMember())
     await SecureStore.setItemAsync('member', JSON.stringify(me))
     member = me
     lastResult = 'waiting'
-    native.agree(null) // another team may have other rules, so the rider is asked again
+    // Another team may have other rules, so the rider is asked again
+    native.setHours(NO_SELF_START)
+    native.agree(null)
     return null
   } catch {
     return 'No internet. You need it once, to join.'
   }
+}
+
+let held = false // no uploads while the team changes
+/** Sends everything to the old team, then joins the new one. */
+export async function joinOther(teamCode: string, riderCode: string, loseRefused: boolean, duty: () => Promise<Duty>): Promise<ChangeProblem | null> {
+  await ready
+  const problem = await changeTeam({
+    duty,
+    waiting: store.waiting,
+    sync: () => sync(true),
+    hold: (on) => { held = on },
+    selfStart: { get: () => native.settings()?.agreed ?? null, set: native.agree },
+    join: () => join(teamCode, riderCode),
+  }, loseRefused)
+  if (!problem) await store.log(Date.now(), 'joined', { changedTeam: true }).catch(() => {})
+  return problem
 }
 
 /** The owner may have changed the names since this phone joined. */
@@ -135,7 +156,7 @@ const sync = createSync(store, async (batch): Promise<Reply> => {
     if (r.body.settings) native.setHours(r.body.settings)
     await rename(me, r.body).catch(() => {}) // the upload itself is done
   }
-  if (r.status === 401) native.setHours({ autoStart: false, dutyFrom: 420, dutyTo: 1320 }) // no longer in the team
+  if (r.status === 401) native.setHours(NO_SELF_START) // no longer in the team
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
 })
 
@@ -159,8 +180,10 @@ export const syncResult = () => lastResult
 
 /** ask: also when nothing is waiting, for news from the server. */
 export async function syncNow(ask = false): Promise<SyncResult> {
+  if (held) return lastResult
   lastTry = Date.now()
   await ready
+  if (held) return lastResult
   lastResult = await sync(ask)
   return lastResult
 }

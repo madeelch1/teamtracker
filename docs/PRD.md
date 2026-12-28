@@ -142,7 +142,7 @@ Riders join by code, for one rider or many, using two codes. No SMS, email or pa
 | Team code | The owner's team, same for every rider | Puts the rider in the right team |
 | Rider code | One rider | Says which rider this phone belongs to |
 
-The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
+The owner can always see both codes. A rider code keeps working until the owner makes a new one. Only the newest phone to join stays linked. Wrong attempts are limited so codes cannot be guessed. A rider who moves to another vendor uses **Change team** in the app. Rides not sent yet go to the old team first, and the new team never sees them. The steps are in [WORKFLOWS.md](WORKFLOWS.md).
 
 ## 8. Map
 

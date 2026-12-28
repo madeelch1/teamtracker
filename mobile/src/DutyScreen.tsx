@@ -18,9 +18,9 @@ const PROBLEMS: Record<StartProblem | 'failed', string> = {
 }
 
 type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean; settings: Settings | null }
-type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void }
+type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void; onChangeTeam: () => void; moved: boolean; onMovedSeen: () => void }
 
-export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
+export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, moved, onMovedSeen }: Props) {
   const [now, setNow] = useState<Now | null>(null)
   const [busy, setBusy] = useState(false)
   const [justEnded, setJustEnded] = useState(false)
@@ -92,7 +92,9 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
   // One notice at a time, the most useful first. None of them stops the work.
   const openSettings = () => void Linking.openSettings()
   const advice: { text: string; link?: string; onPress?: () => void } | null =
-    state === 'work' && !locationOff && weakGps({ since: duty.since, goodAt: lastGoodFix() }, now.time)
+    state === 'off' && moved
+      ? { text: `You are now in ${member.teamName}. Tap Start duty when you begin work.`, link: 'OK', onPress: onMovedSeen }
+    : state === 'work' && !locationOff && weakGps({ since: duty.since, goodAt: lastGoodFix() }, now.time)
       ? { text: 'The GPS signal is weak here, so your route may have a gap. It gets better outside.' }
     : state !== 'break' && now.batteryLimited
       ? { text: 'This phone may stop recording to save battery. In settings, tap Battery, then Unrestricted.', link: 'Open settings', onPress: openSettings }
@@ -169,7 +171,7 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
       <Stats look={look} items={stats} />
       <View style={styles.actions}>
         {state === 'off' && justEnded && <Button label="Done" onPress={() => setJustEnded(false)} />}
-        {state === 'off' && !justEnded && <Button label="Start duty" disabled={busy} onPress={() => void press(startDuty)} />}
+        {state === 'off' && !justEnded && <Button label="Start duty" disabled={busy} onPress={() => { onMovedSeen(); void press(startDuty) }} />}
         {state === 'work' && <Button label="Break" kind="onDark" disabled={busy} onPress={() => void press(takeBreak)} />}
         {state === 'break' && <Button label="Resume" disabled={busy} onPress={() => void press(resume)} />}
         {state !== 'off' && <Button label="End duty" kind="end" disabled={busy} onPress={askToEnd} />}
@@ -178,6 +180,7 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp }: Props) {
       <View>
         <View style={styles.footer}>
           <Pressable style={styles.link} accessibilityRole="button" onPress={onHours}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>My hours</Text></Pressable>
+          {state === 'off' && <Pressable style={styles.link} accessibilityRole="button" disabled={busy} onPress={onChangeTeam}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>Change team</Text></Pressable>}
           <Pressable style={styles.link} accessibilityRole="button" onPress={onHelp}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>Help</Text></Pressable>
         </View>
         <View style={styles.footer}>

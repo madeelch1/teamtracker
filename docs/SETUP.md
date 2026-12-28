@@ -88,6 +88,8 @@ Before a build, set the new version in [app.config.js](../mobile/app.config.js).
 3. Lock the phone and travel for 30 minutes, with one stop of more than 5 minutes and one break. Turn mobile data off for part of the way.
 4. Tap **End duty** and compare the dashboard with what really happened.
 
+To test **Change team**, add a rider in a second team. With mobile data off, end a short duty and try to change: the app must refuse. Turn data on and change. The old team must show the whole ride, and the new team none of it. Change back with the old codes, and the hours return.
+
 ## Build budget
 
 Vercel and GitHub build minutes are limited, so:

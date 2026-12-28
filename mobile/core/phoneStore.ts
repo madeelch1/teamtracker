@@ -24,8 +24,8 @@ export type Summary = {
 }
 export type PhoneStore = Outbox & {
   setUp(): Promise<void>
-  /** Keeps the data when the same rider joins again. History is what the server remembers. */
-  joinAs(teamCode: string, name: string, history?: SavedShift[]): Promise<void>
+  /** Keeps the data when the same rider joins again. History is what the server remembers. Last: whom the unsent rides belong to. */
+  joinAs(teamCode: string, name: string, history?: SavedShift[], last?: { teamCode: string; riderName: string } | null): Promise<void>
   /** The owner gave the rider another name. */
   renamed(teamCode: string, name: string): Promise<void>
   duty(): Promise<Duty>
@@ -103,10 +103,12 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       await sql.run(`PRAGMA user_version = ${SET_UP}`).catch(() => {})
     },
 
-    async joinAs(teamCode, name, history = []) {
+    async joinAs(teamCode, name, history = [], last = null) {
       const rider = `${teamCode}/${name}`
       const [old] = await sql.all('SELECT name FROM rider')
-      const same = old?.name === rider || old?.name === name // up to 1.0.2, only the name was kept
+      // Rides were sent as `last`, so that decides. What is saved here can be wrong after a join that was cut short.
+      const same = last?.teamCode ? last.teamCode === teamCode && last.riderName === name
+        : old?.name === rider || old?.name === name // up to 1.0.2, only the name was kept
       if (!same) for (const table of ['points', 'shifts', 'logs']) await sql.run(`DELETE FROM ${table}`)
       await sql.run('DELETE FROM rider')
       await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])

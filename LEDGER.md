@@ -355,3 +355,18 @@ Format:
 - **Request:** Fix points that were saved twice with wrong times.
 - **Action:** On 23 December four uploads took 48 to 72 seconds to arrive. The server took the delay for a wrong phone clock and moved their times. When the phone sent the same points again, they were saved as second copies, 14 in all. The server now keeps times exactly as the phone recorded them. When a phone's clock is more than 10 minutes ahead, the phone keeps its points and sends them later, where before they were refused and lost. The in-memory store used in tests now works like the real table, which is why no test had caught this. The 14 copies are removed after the deploy. One production deploy, no APK build.
 - **Why:** A slow connection must not change a rider's recorded times. The server cannot tell a slow upload from a wrong clock.
+
+## 2026-12-28 22:44 +0500 | Adeel
+- **Request:** A rider who leaves one vendor and joins another cannot change the team code in the app. Add this to the mobile app, and first show a mock screen.
+- **Action:** Showed a mock in the chat: a Change team link while off duty, a screen for the two new codes, the new team's screen, and the message when old rides are not sent yet. No code changed, no build.
+- **Why:** The join screen is reachable only on a phone that has no team, or was removed from one.
+
+## 2026-12-28 22:56 +0500 | Adeel
+- **Request:** Send everything to the database before a rider changes team, then stop updates to the old one. The new vendor never gets old rides. One vendor at a time, and going back needs the old codes again. Log this. Also: were there new sign-ups today, and how was SRDR's ride today with app 1.2.3?
+- **Action:** Built Change team in the app on the branch change-team, tests first. Not committed, no build. The data review found that in two rare cases old rides could go out under the new team, and two smaller problems. All are fixed with tests. The phone's own log now also notes a change of team, without the old team's name. Read the live database with SELECT only: no new owner since 23 December. SRDR's ride: 11.5 hours, about 75 km, no crash or restart, one gap of 10 minutes without a known cause.
+- **Why:** Riders change employers, and each vendor may see only the rides made for it.
+
+## 2026-12-28 23:45 +0500 | Adeel
+- **Request:** Make sure nothing is deleted in the database, run the tests, and commit.
+- **Action:** Checked every DELETE in the server code. Changing team deletes nothing in the database. The Remove button for riders, there before this change, does delete that rider's rides; left as it is until Adeel decides. 104 app tests and 296 website tests pass. Committed to the branch change-team, not pushed.
+- **Why:** An old vendor must keep the rides made for it.

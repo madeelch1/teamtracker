@@ -9,7 +9,8 @@ Approved by Adeel on 2026-12-20. Scope and reasons are in [PRD.md](PRD.md).
 | Screen | What is on it |
 |---|---|
 | Join | Team code, rider code, what is recorded, **I agree**, **Join** |
-| Off duty (white) | Hours today, this week and in total. **Start duty** |
+| Off duty (white) | Hours today, this week and in total. **Start duty**, and a **Change team** link |
+| Change team | The two codes of the new team, what happens to the old rides, **I agree**, **Cancel** and **Change team** |
 | On duty (green) | Time worked, distance, stops, breaks. **Break** and **End duty** |
 | On a break (light green) | Length of the break. **Resume** and **End duty** |
 | End of the day | Hours worked, distance, stops, breaks. **Done** |
@@ -59,7 +60,22 @@ sequenceDiagram
     end
 ```
 
-This is the only step that needs internet at the time.
+Only this step and changing team need internet at the time.
+
+### Rider moves to another team
+
+For a rider who leaves one vendor and joins another. A phone works with one team at a time.
+
+1. Off duty, the rider taps **Change team**, enters the two codes of the new team, ticks **I agree** and taps **Change team**. The link is hidden during duty and breaks.
+2. The app first sends everything still on the phone to the old team. If that fails, the rider stays in the old team and is told how much is not sent yet.
+3. Only then the phone joins the new team. From that moment nothing goes to the old team.
+
+- The old team keeps the rides made for it. The new team never gets them.
+- With a wrong code, or without internet, nothing changes.
+- The hours in the app start again. Automatic start is off until the new team wants it and the rider agrees.
+- To go back, the rider changes team again with the codes of the old team. Their hours there come back.
+- If the old team removed the rider or gave the code to another phone, its server takes nothing more from this phone. When rides are still unsent, the app says how many and asks before deleting them.
+- The old team is not told. The rider stays on its list, off duty, until the owner removes them. Removing a rider also deletes their rides from the database. Changing team deletes nothing there.
 
 ## 3. Rider works a shift
 
