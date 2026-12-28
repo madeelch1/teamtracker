@@ -47,7 +47,7 @@ const drift = () => (Math.random() - 0.5) * 0.00005
 
 export async function previewApi(): Promise<Api> {
   const api = createApi({
-    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret',
+    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret', testers: ['you@example.com'],
     verifyGoogle: async (c) => (c === 'preview' ? { sub: 'preview', email: 'you@example.com', name: 'Adeel Preview' } : null),
   })
   const session = (await api.signIn('preview')).body.session
@@ -104,6 +104,15 @@ export async function previewApi(): Promise<Api> {
     { road: f3, minutes: 18 }, { silent: 4, road: f4 }, { rest: 20 }, { road: f5, minutes: 30 },
     { wait: 3 }, { road: f6, minutes: 28 },
   ], true)
+  // What the phone noticed: four floors up at the first stop, a time without internet, and a battery that runs low
+  const began = now - 255 * MIN
+  const log = (minute: number, kind: string, detail: object) => ({ id: randomUUID(), at: began + minute * MIN, kind, detail })
+  const logs = [
+    log(0, 'internet', { on: true, by: 'mobile' }), log(50, 'internet', { on: false, by: null }), log(57, 'internet', { on: true, by: 'mobile' }),
+    log(150, 'battery-low', { percent: 20, charging: false }), log(200, 'battery', { percent: 12, charging: true }),
+    ...Array.from({ length: 200 }, (_, m) => log(m, 'air', { hPa: Array(6).fill(m >= 16 && m < 28 ? 1008.5 : 1010) })),
+  ]
+  for (let i = 0; i < logs.length; i += 100) await api.sync(falcon, { shifts: [], points: [], logs: logs.slice(i, i + 100) })
   const markhor = await rider('Markhor', now - 40 * MIN, [{ road: ROADS.markhor[0], minutes: 30 }, { road: ROADS.markhor[1], minutes: 10 }], false)
   await rider('Chinar', now - 76 * MIN, [{ road: ROADS.chinar[0], minutes: 45 }], false)
   await rider('Eagle', now - 62 * MIN, [{ road: ROADS.eagle[0], minutes: 20 }, { wait: 12 }, { road: ROADS.eagle[1], minutes: 30 }], false)

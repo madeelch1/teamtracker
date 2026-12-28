@@ -9,6 +9,7 @@ import { call, copy } from './client.ts'
 import { RideList } from './RideList.tsx'
 import { SpeedView } from './SpeedView.tsx'
 import { StatusTag } from './StatusTag.tsx'
+import { TestReadings } from './TestReadings.tsx'
 import type { Day, Rider } from './types.ts'
 
 const WORDS = { start: 'Start duty', resume: 'Resumed', end: 'End duty', latest: 'Latest update' }
@@ -82,9 +83,11 @@ type Props = {
   teamId: number
   onShared: () => void
   onBase: () => void
+  /** Where the test readings are, for a tester only. */
+  readings: string | null
 }
 
-export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, part, onPart, teamId, onShared, onBase }: Props) {
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, part, onPart, teamId, onShared, onBase, readings }: Props) {
   const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
@@ -113,6 +116,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, pa
           <ol className="timeline">
             {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} journey={day.journey} />)}
           </ol>
+          {readings && <TestReadings url={readings} />}
           <p className="note">Times are in your time zone.</p>
         </>
       )}

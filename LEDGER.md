@@ -380,3 +380,8 @@ Format:
 - **Request:** Commit the soft delete once it is reviewed. List every feature of the Kotlin app, and which other sensors to add.
 - **Action:** The review found that TiDB does not accept one line of the upgrade, now fixed. Committed to the branch change-team, not pushed. Until the upgrade has run and the new website is live, Remove on the live site still deletes. Explained the Kotlin recorder in the chat and suggested sensors, without building any.
 - **Why:** To choose the next steps for the app.
+
+## 2026-12-29 00:10 +0500 | Adeel
+- **Request:** Record a low battery, loss of internet or GPS, and possible hard braking, without showing the braking. Record the air pressure and tell the floor from it. Show it only to Adeel's own sign-in while testing. Then push. Also show the Vercel analytics.
+- **Action:** The Kotlin recorder logs these on duty only, for app 1.2.4. The website estimates floors, and shows the readings under a rider's day only to owners named in the new setting `TEST_OWNERS`. Braking is collected and shown nowhere. No table changes for this. The privacy page names the new readings. Pushed to the branch change-team, not merged, no APK, no deploy. Vercel asked for a sign-in in the built-in browser, so the analytics were not read.
+- **Why:** To learn from real rides first which readings can be trusted.

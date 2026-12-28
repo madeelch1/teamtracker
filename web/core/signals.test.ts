@@ -1,0 +1,102 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { signalsOf } from './signals.ts'
+import type { Log } from './store.ts'
+
+const T0 = Date.parse('2026-12-20T04:00:00Z')
+const S = 1000
+const MIN = 60 * S
+let n = 0
+const log = (at: number, kind: string, detail: unknown): Log => ({ id: String(++n), at, kind, detail: JSON.stringify(detail) })
+/** The pressure at a height, with the ground at 1010 hPa and weather that moves it by `drift` hPa an hour. */
+const at = (metres: number, t = T0, drift = 0) => (1010 + (drift * (t - T0)) / (60 * MIN)) * (1 - metres / 44330) ** 5.255
+/** Air logs for a whole time, one a minute with six values. */
+function air(minutes: number, height: (minute: number) => number, drift = 0): Log[] {
+  return Array.from({ length: minutes }, (_, m) => log(T0 + m * MIN, 'air', {
+    hPa: Array.from({ length: 6 }, (_, i) => {
+      const t = T0 + m * MIN + i * 10 * S
+      return Math.round((at(height(m + i / 6), t, drift) + (i % 2 ? 0.02 : -0.02)) * 100) / 100
+    }),
+  }))
+}
+const stop = (from: number, to: number, leaves = true) => ({ number: 1, start: T0 + from * MIN, end: T0 + to * MIN, leaves })
+const floors = (logs: Log[], s: ReturnType<typeof stop>) => signalsOf(logs, [s], true).floors[0].visits
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) <= 40 * S, `${(a - T0) / MIN} is not about ${(b - T0) / MIN}`)
+
+test('a visit to the fourth floor is found, with its times', () => {
+  const visits = floors(air(30, (m) => (m > 12 && m < 18 ? 4 * 3.2 : 0)), stop(10, 20))!
+  assert.deepEqual(visits.map((v) => v.floor), [4])
+  near(visits[0].start, T0 + 12 * MIN)
+  near(visits[0].end, T0 + 18 * MIN)
+})
+test('a basement is below zero, and two visits stay apart', () => {
+  const height = (m: number) => (m > 12 && m < 15 ? -3.2 : m > 17 && m < 21 ? 6.4 : 0)
+  assert.deepEqual(floors(air(35, height), stop(10, 25))!.map((v) => v.floor), [-1, 2])
+})
+test('staying on the ground is no floor, also when the weather changes for hours', () => {
+  for (const drift of [-0.8, 0.8]) assert.deepEqual(floors(air(200, () => 0, drift), stop(10, 190)), [], String(drift))
+})
+test('a floor is right while the weather changes', () => {
+  assert.deepEqual(floors(air(130, (m) => (m > 60 && m < 80 ? 9.6 : 0), 0.8), stop(10, 120))!.map((v) => v.floor), [3])
+})
+test('floors passed on the way up are not visits', () => {
+  const lift = (m: number) => Math.max(0, Math.min(32, (m - 12) * 32))
+  assert.deepEqual(floors(air(30, (m) => (m < 18 ? lift(m) : lift(31 - m))), stop(10, 25))!.map((v) => v.floor), [10])
+})
+test('without a way back to the ground only the first half hour is judged', () => {
+  assert.deepEqual(floors(air(200, () => 0, -0.3), stop(10, 200, false)), [])
+  assert.deepEqual(floors(air(40, (m) => (m > 14 ? 6.4 : 0)), stop(10, 40, false))!.map((v) => v.floor), [2])
+})
+test('unknown without enough readings at the start, or without a barometer', () => {
+  assert.equal(floors(air(30, () => 0).slice(12), stop(10, 20)), null)
+  const none = signalsOf([], [stop(10, 20)], true)
+  assert.deepEqual([none.air, none.floors[0].visits], [null, null])
+})
+test('readings with a long gap between them are not one visit', () => {
+  const logs = air(30, (m) => (m > 12 && m < 18 ? 6.4 : 0)).filter((l) => l.at !== T0 + 14 * MIN && l.at !== T0 + 15 * MIN)
+  assert.deepEqual(floors(logs, stop(10, 20))!.map((v) => v.floor), [2, 2])
+})
+
+test('the latest, lowest and highest air pressure', () => {
+  const s = signalsOf([log(T0, 'air', { hPa: [1010, null, 1008.5] }), log(T0 + MIN, 'air', { hPa: [1009] })], [], true)
+  assert.deepEqual(s.air, { hPa: 1009, at: T0 + MIN, lowest: 1008.5, highest: 1010 })
+})
+
+const online = (t: number, on: boolean) => log(T0 + t, 'internet', { on, by: on ? 'mobile' : null })
+test('times without internet, but not the blink when the network changes', () => {
+  const s = signalsOf([online(0, true), online(MIN, false), online(5 * MIN, true), online(9 * MIN, false), online(9 * MIN + 5 * S, true)], [], true)
+  assert.deepEqual(s.offline, [{ start: T0 + MIN, end: T0 + 5 * MIN }])
+})
+test('repeated news of the same kind does not cut a time short', () => {
+  assert.deepEqual(signalsOf([online(0, false), online(MIN, false), online(3 * MIN, true)], [], true).offline, [{ start: T0, end: T0 + 3 * MIN }])
+})
+test('what is still going on has no end on duty, and ends with the last log off duty', () => {
+  const logs = [online(MIN, false), log(T0 + 8 * MIN, 'battery', { percent: 40, charging: false })]
+  assert.deepEqual(signalsOf(logs, [], true).offline, [{ start: T0 + MIN, end: null }])
+  assert.deepEqual(signalsOf(logs, [], false).offline, [{ start: T0 + MIN, end: T0 + 8 * MIN }])
+})
+test('a new start of recording ends what was open before it', () => {
+  const logs = [online(MIN, false), log(T0 + 4 * MIN, 'battery', { percent: 40 }), log(T0 + 60 * MIN, 'recording', {}), online(60 * MIN + 1, true)]
+  assert.deepEqual(signalsOf(logs, [], true).offline, [{ start: T0 + MIN, end: T0 + 4 * MIN }])
+})
+test('location switched off, and weak GPS from its last good position', () => {
+  const s = signalsOf([
+    log(T0, 'location', { on: false }), log(T0 + 2 * MIN, 'location', { on: true }),
+    log(T0 + 10 * MIN, 'gps', { good: false, since: T0 + 7 * MIN }), log(T0 + 12 * MIN, 'gps', { good: true }),
+  ], [], true)
+  assert.deepEqual(s.locationOff, [{ start: T0, end: T0 + 2 * MIN }])
+  assert.deepEqual(s.weakGps, [{ start: T0 + 7 * MIN, end: T0 + 12 * MIN }])
+})
+test('the latest battery level, and when it became low', () => {
+  const s = signalsOf([log(T0, 'battery', { percent: 30, charging: false }), log(T0 + MIN, 'battery-low', { percent: 20, charging: false })], [], true)
+  assert.deepEqual(s.battery, { percent: 20, charging: false, at: T0 + MIN })
+  assert.deepEqual(s.lowBattery, [{ percent: 20, at: T0 + MIN }])
+})
+test('nonsense from a phone is left out', () => {
+  const s = signalsOf([
+    log(T0, 'air', { hPa: 'x' }), log(T0, 'air', null), log(T0, 'air', { hPa: [5, '1010', 9999, null] }), log(T0, 'battery', { percent: 'full' }),
+    log(T0, 'internet', { on: 'no' }), log(T0, 'gps', { good: false, since: 'x' }), { ...log(T0, 'air', 1), detail: '{' },
+  ], [], true)
+  assert.deepEqual([s.air, s.battery, s.offline], [null, null, []])
+  assert.deepEqual(s.weakGps, [{ start: T0, end: null }])
+})

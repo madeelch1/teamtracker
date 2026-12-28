@@ -93,6 +93,12 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .timeline :is(.resume, .latest)::after { background: var(--live); }
 .timeline .end::after { border-radius: 3px; }
 .timeline .end:not(:last-child) { padding-bottom: 24px; }
+.readings { border-top: 1px solid var(--line); margin-top: 14px; padding: 6px 0; font-size: 14px; }
+.readings summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.readings dl, .readings dl > div { display: grid; grid-template-columns: 96px 1fr; gap: 8px 12px; }
+.readings dl > div { grid-column: 1 / -1; }
+.readings dt { color: var(--muted); }
+.readings dd, .readings dd p { margin: 0; }
 
 /* Route or speed, for the owner only */
 .switch.view { position: absolute; z-index: 6; top: 16px; left: calc(50% - 24px); transform: translateX(-50%); width: 180px; background: #fff; border: 1px solid var(--line); }

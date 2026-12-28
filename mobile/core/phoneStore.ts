@@ -53,7 +53,7 @@ const SENDING = 2
 
 /** Raise it when setUp changes, so that phones already set up do it once more. */
 const SET_UP = 6
-const MAX_LOGS = 1000
+const MAX_LOGS = 3000 // some days without internet, at one air log a minute
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
 

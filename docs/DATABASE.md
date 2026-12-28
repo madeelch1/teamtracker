@@ -25,7 +25,7 @@ The same tables as drawn by SchemaSpy:
 | `shifts` | One stretch of work or break | Falcon, work, 08:55 to 10:40, 24.4 km, 3 stops. When the phone's clock was wrong, the real times are in `true_started_at` and `true_ended_at`, beside the ones it gave. |
 | `points` | One GPS reading | Falcon, 09:14:30, 24.8607, 67.0011, accurate to 8 m, 9.2 m/s. From app 1.2.1 also steps a second, shaking, charging, satellites, and a counter since the phone was switched on, to recognise a wrong clock. The real time is then in `true_at`. |
 | `shares` | One live location link | Falcon, ends at 18:20 |
-| `phone_logs` | One thing that happened to the app on a phone, from app 1.2.2 | Falcon, 09:15, battery 82%. Also that the phone came from another team, without its name. Never a place. Kept for 30 days. |
+| `phone_logs` | One thing that happened to the app on a phone, from app 1.2.2 | Falcon, 09:15, battery 82%. Also that the phone came from another team, without its name. From app 1.2.4 also a low battery, internet and location on or off, weak GPS, the air pressure once a minute, and possible hard braking. Never a place. Kept for 30 days. |
 | `failed_attempts` | One wrong code | Kept for one day, to stop guessing |
 
 ## What is not stored

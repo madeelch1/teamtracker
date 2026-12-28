@@ -62,9 +62,9 @@ test('a phone with nothing but logs waiting sends them all', async () => {
   assert.deepEqual((await store.nextBatch(200)).logs, [])
 })
 
-test('a phone that never gets online keeps only its newest thousand logs', async () => {
-  for (let i = 0; i < 1005; i++) await store.log(T0 + i, 'pace', {})
-  assert.equal(Number((await sql().all('SELECT COUNT(*) AS n FROM logs'))[0].n), 1000)
+test('a phone that never gets online keeps only its newest three thousand logs', async () => {
+  for (let i = 0; i < 3005; i++) await store.log(T0 + i, 'pace', {})
+  assert.equal(Number((await sql().all('SELECT COUNT(*) AS n FROM logs'))[0].n), 3000)
   assert.equal(Number((await sql().all('SELECT MIN(at) AS t FROM logs'))[0].t), T0 + 5)
 })
 

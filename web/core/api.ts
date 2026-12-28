@@ -9,6 +9,7 @@ import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, we
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
 import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
+import { signalsOf } from './signals.ts'
 import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
@@ -37,8 +38,13 @@ const cleanName = (v: unknown, max: number) => {
 
 export function createApi(deps: {
   store: Store; now: () => number; key: string; verifyGoogle: (token: unknown) => Promise<Person | null>
+  /** Emails of the owners who also see what is still being tested. */
+  testers?: string[]
 }) {
   const { store, now, key, verifyGoogle } = deps
+  const plain = (email: string) => email.trim().toLowerCase()
+  const testers = new Set((deps.testers ?? []).map(plain).filter(Boolean))
+  const isTester = (team: OwnedTeam) => testers.has(plain(team.email))
 
   const ownerOf = (who: Session) => readSession(typeof who === 'object' ? who.session : who, key, now())
   /** Runs an action for one of the signed-in owner's teams. */
@@ -194,6 +200,18 @@ export function createApi(deps: {
     })
   }
 
+  /** What the phone noticed besides its place. Braking is only collected, so it is not in here. */
+  async function signalsFor(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
+    if (!isTester(team)) return fail(404, 'Not found.')
+    const range = dayRange(date, zone)
+    if (!range) return fail(400, 'Not a valid date or time zone.')
+    const day = await store.day(team.id, riderId, range.start, range.end)
+    if (!day) return NO_RIDER
+    const { segments } = buildJourney(day.points, day.shifts, team.base, true)
+    const stops = segments.flatMap((s, i) => (s.type === 'stop' ? [{ number: s.stopNumber ?? 0, start: s.start, end: s.end, leaves: segments[i + 1]?.type === 'trip' }] : []))
+    return ok(signalsOf(await store.logs(riderId, range.start, range.end), stops, day.shifts.at(-1)?.endedAt === null))
+  }
+
   return {
     // For the rider's phone
 
@@ -257,6 +275,8 @@ export function createApi(deps: {
     riders: (session: Session, zone = 'UTC') => forOwner(session, (team) => ridersOf(team, zone)),
     journey: (session: Session, riderId: string, date: string, zone: string) =>
       forOwner(session, (team) => journeyOf(team, riderId, date, zone)),
+    signals: (session: Session, riderId: string, date: string, zone: string) =>
+      forOwner(session, (team) => signalsFor(team, riderId, date, zone)),
 
     /** Hours, distance, stops and breaks of every rider: today, this week or this month. */
     summary: (session: Session, name: string, zone: string) => forOwner(session, (team) => summaryOf(team, name, zone)),
@@ -284,7 +304,7 @@ export function createApi(deps: {
         const riders = (await store.riders(team.id)).map((r) => ({
           id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key), dutyFrom: r.dutyFrom, dutyTo: r.dutyTo,
         }))
-        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, autoStart: team.autoStart, teams, riders })
+        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, autoStart: team.autoStart, teams, riders, tester: isTester(team) })
       }),
 
     renameTeam: (session: Session, rawName: unknown) =>

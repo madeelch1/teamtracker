@@ -22,6 +22,8 @@ export type Ride = {
 export type DemoRider = Pick<Rider, 'id' | 'name' | 'status' | 'lastSeenAt' | 'position'> & { teamName: string }
 export type Team = {
   teamId: number; teamName: string; teamCode: string; email: string; isPublic: boolean; autoStart: boolean
+  /** Also sees what is still being tested. */
+  tester: boolean
   teams: { id: number; name: string }[]
   riders: { id: string; name: string; joined: boolean; riderCode: string | null; dutyFrom: number; dutyTo: number }[]
 }

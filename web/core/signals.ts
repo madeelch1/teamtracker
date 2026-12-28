@@ -1,0 +1,116 @@
+// What the phone noticed on duty besides its place, from its logs. Only testers see it, until real rides show that it is right.
+import type { Log } from './store.ts'
+
+const S = 1000
+/** Without a way back to the ground, the weather could look like a floor after this. */
+const SURE_MS = 30 * 60 * S
+/** One value of an air log covers ten seconds. */
+const PART_MS = 10 * S
+const FLOOR_M = 3.2
+/** Shorter than this is a network change, or a floor passed on the way. */
+const BLINK_MS = 20 * S
+const VISIT_MS = 40 * S
+const GAP_MS = 60 * S
+
+/** end: null while it goes on. */
+export type Span = { start: number; end: number | null }
+/** floor: how many above (or below) the place where the rider stopped. An estimate. */
+export type Visit = { floor: number; start: number; end: number }
+/** leaves: the rider drove on afterwards, so they were back on the ground. */
+export type StopTime = { number: number; start: number; end: number; leaves: boolean }
+type Air = { at: number; hPa: number }
+export type Signals = {
+  battery: { percent: number; charging: boolean | null; at: number } | null
+  lowBattery: { percent: number; at: number }[]
+  offline: Span[]; locationOff: Span[]; weakGps: Span[]
+  air: { hPa: number; at: number; lowest: number; highest: number } | null
+  /** visits: null when there are not enough readings to tell. */
+  floors: { number: number; start: number; visits: Visit[] | null }[]
+}
+type Detail = Record<string, unknown>
+type Note = { at: number; kind: string; detail: Detail }
+
+const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
+const median = (list: number[]) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
+
+function read(l: Log): Note[] {
+  try {
+    const detail = JSON.parse(l.detail)
+    return [{ at: l.at, kind: l.kind, detail: detail && typeof detail === 'object' ? detail : {} }]
+  } catch {
+    return []
+  }
+}
+
+/** The times in which something was missing. Recording that starts anew closes them, because nothing was seen in between. */
+function spans(notes: Note[], kind: string, isGood: (d: Detail) => unknown, onDuty: boolean): Span[] {
+  const out: Span[] = []
+  let start: number | null = null
+  let before = 0
+  const close = (end: number) => {
+    if (start !== null && end - start >= BLINK_MS) out.push({ start, end })
+    start = null
+  }
+  for (const n of notes) {
+    if (n.kind === 'recording') close(before)
+    const good = n.kind === kind ? isGood(n.detail) : null
+    if (good === false) start ??= between(n.detail.since, 1, n.at) ? n.detail.since : n.at
+    if (good === true) close(n.at)
+    before = n.at
+  }
+  if (start !== null && onDuty) out.push({ start, end: null })
+  else close(before)
+  return out
+}
+
+const airOf = (n: Note): Air[] =>
+  n.kind === 'air' && Array.isArray(n.detail.hPa)
+    ? n.detail.hPa.slice(0, 12).flatMap((v, i) => (between(v, 300, 1100) ? [{ at: n.at + i * PART_MS, hPa: v }] : [])) : []
+
+/**
+ * Air gets thinner with height: about 0.4 hPa a floor. The weather changes it too, but slowly, so each stop is compared
+ * with its own beginning, and with its end when the rider drove on.
+ */
+function visitsOf(air: Air[], stop: StopTime): Visit[] | null {
+  const level = (from: number, to: number) => {
+    const near = air.filter((a) => a.at >= from && a.at <= to).map((a) => a.hPa)
+    return near.length >= 3 ? median(near) : null
+  }
+  const ground = level(stop.start - 60 * S, stop.start + 30 * S)
+  if (ground === null) return null
+  const back = stop.leaves ? level(stop.end - 30 * S, stop.end + 60 * S) : null
+  const until = back === null ? Math.min(stop.end, stop.start + SURE_MS) : stop.end
+  const inside = air.filter((a) => a.at >= stop.start && a.at <= until)
+  const floors = inside.map((a, i) => {
+    const hPa = median(inside.slice(Math.max(0, i - 1), i + 2).map((x) => x.hPa))
+    const below = back === null ? ground : ground + ((back - ground) * (a.at - stop.start)) / (stop.end - stop.start || 1)
+    return { at: a.at, floor: Math.round((44_330 * (1 - (hPa / below) ** (1 / 5.255))) / FLOOR_M) }
+  })
+  const out: Visit[] = []
+  for (const f of floors) {
+    const last = out.at(-1)
+    if (last && last.floor === f.floor && f.at - last.end <= GAP_MS) last.end = f.at + PART_MS
+    else out.push({ floor: f.floor, start: f.at, end: f.at + PART_MS })
+  }
+  return out.filter((v) => v.floor !== 0 && v.end - v.start >= VISIT_MS)
+}
+
+/** logs: in order of time. onDuty: whether the rider is still recording. */
+export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean): Signals {
+  const notes = logs.flatMap(read)
+  const levels = notes.filter((n) => (n.kind === 'battery' || n.kind === 'battery-low') && between(n.detail.percent, 0, 100))
+    .map((n) => ({ low: n.kind === 'battery-low', percent: n.detail.percent as number, charging: typeof n.detail.charging === 'boolean' ? n.detail.charging : null, at: n.at }))
+  const latest = levels.at(-1)
+  const air = notes.flatMap(airOf)
+  const now = air.at(-1)
+  const isOn = (d: Detail) => d.on
+  return {
+    battery: latest ? { percent: latest.percent, charging: latest.charging, at: latest.at } : null,
+    lowBattery: levels.filter((l) => l.low).map(({ percent, at }) => ({ percent, at })),
+    offline: spans(notes, 'internet', isOn, onDuty),
+    locationOff: spans(notes, 'location', isOn, onDuty),
+    weakGps: spans(notes, 'gps', (d) => d.good, onDuty),
+    air: now ? { hPa: now.hPa, at: now.at, lowest: air.reduce((a, b) => Math.min(a, b.hPa), 1100), highest: air.reduce((a, b) => Math.max(a, b.hPa), 0) } : null,
+    floors: stops.map((s) => ({ number: s.number, start: s.start, visits: visitsOf(air, s) })),
+  }
+}

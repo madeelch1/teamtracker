@@ -137,7 +137,7 @@ export function memoryStore(demo: Team): Store {
       for (const l of fresh) if (!logs.has(logKey(riderId, l))) logs.set(logKey(riderId, l), { ...l, riderId })
       for (const [k, l] of logs) if (l.riderId === riderId && l.at < now - LOG_DAYS_MS) logs.delete(k)
     },
-    logs: async (riderId) => [...logs.values()].filter((l) => l.riderId === riderId).sort((a, b) => a.at - b.at)
+    logs: async (riderId, start = 0, end = Infinity) => [...logs.values()].filter((l) => l.riderId === riderId && l.at >= start && l.at < end).sort((a, b) => a.at - b.at)
       .map(({ id, at, kind, detail }) => ({ id, at, kind, detail })),
     save: async (riderId, newShifts, newPoints) => {
       for (const s of newShifts) {

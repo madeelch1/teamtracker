@@ -13,18 +13,33 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
 import android.provider.Settings
+import kotlin.math.sqrt
 
-/** What the phone feels while on duty: steps, charging, satellites, and a clock nobody can set. */
+/** What the phone feels while on duty: steps, charging, satellites, air pressure, hard braking, and a clock nobody can set. */
 internal object Senses {
   private val rhythm = StepRhythm()
+  private val brakes = Brakes()
+  private val air = AirLog()
   private var thread: HandlerThread? = null
+  private var turning = false
   private var satellites: Int? = null
   private var satellitesAt = 0L
 
   private val movement = object : SensorEventListener {
-    override fun onSensorChanged(e: SensorEvent) = synchronized(rhythm) {
-      rhythm.add(e.timestamp / 1_000_000, e.values[0], e.values[1], e.values[2])
+    override fun onSensorChanged(e: SensorEvent) {
+      val at = e.timestamp / 1_000_000
+      synchronized(rhythm) { rhythm.add(at, e.values[0], e.values[1], e.values[2]) }
+      brakes.feel(at, e.values[0], e.values[1], e.values[2])
     }
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+  }
+  private val turns = object : SensorEventListener {
+    override fun onSensorChanged(e: SensorEvent) =
+      brakes.turn(e.timestamp / 1_000_000, sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]))
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+  }
+  private val pressure = object : SensorEventListener {
+    override fun onSensorChanged(e: SensorEvent) = synchronized(air) { log(air.add(e.timestamp / 1_000_000, e.values[0])) }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
   }
   private val sky = object : GnssStatus.Callback() {
@@ -54,6 +69,32 @@ internal object Senses {
     "boot" to Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 },
   )
 
+  /** The speed of a position. Logs what may have been hard braking, some seconds later. */
+  fun speed(at: Long, speed: Float?) {
+    if (speed != null) brakes.speed(at, speed)
+    val b = brakes.take(SystemClock.elapsedRealtime()) ?: return
+    Recorder.log("brake", mapOf(
+      "by" to b.by, "before" to b.before, "after" to b.after, "peak" to b.peak, "jolt" to b.jolt, "turn" to b.turn, "shape" to b.shape,
+    ), clockTime(b.at))
+  }
+
+  /** The gyroscope takes more battery than the others, so it rests while parked. */
+  @Synchronized
+  fun moving(context: Context, yes: Boolean) {
+    val worker = thread ?: return
+    if (yes == turning) return
+    val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+    turning = yes
+    if (!yes) return sensors.unregisterListener(turns)
+    sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(turns, it, READING_US, TOGETHER_US, Handler(worker.looper)) }
+  }
+
+  private fun log(done: Air?) {
+    if (done != null) Recorder.log("air", mapOf("hPa" to done.hPa), clockTime(done.at))
+  }
+  /** The time on the phone's clock when its counter was at `awakeMs`. */
+  private fun clockTime(awakeMs: Long) = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - awakeMs)
+
   @SuppressLint("MissingPermission") // The app starts this only after the rider allowed location. If not, it is caught.
   @Synchronized
   fun start(context: Context) {
@@ -66,6 +107,7 @@ internal object Senses {
       // The sensor collects a few seconds by itself and hands them over together, which saves battery.
       sensors.registerListener(movement, it, READING_US, TOGETHER_US, handler)
     }
+    sensors?.getDefaultSensor(Sensor.TYPE_PRESSURE)?.let { sensors.registerListener(pressure, it, AIR_US, AIR_TOGETHER_US, handler) }
     try {
       (context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.registerGnssStatusCallback(sky, handler)
     } catch (_: SecurityException) {
@@ -77,9 +119,13 @@ internal object Senses {
   fun stop(context: Context) {
     val worker = thread ?: return
     thread = null
-    (context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.unregisterListener(movement)
+    val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    for (listener in listOf(movement, turns, pressure)) sensors?.unregisterListener(listener)
+    turning = false
     (context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)?.unregisterGnssStatusCallback(sky)
     worker.quitSafely()
+    synchronized(air) { log(air.take()) }
+    brakes.clear()
     synchronized(rhythm) {
       rhythm.clear()
       satellites = null
@@ -88,5 +134,7 @@ internal object Senses {
 
   private const val READING_US = 20_000 // 50 a second, so an engine is not mistaken for steps
   private const val TOGETHER_US = 2_000_000
+  private const val AIR_US = 1_000_000
+  private const val AIR_TOGETHER_US = 20_000_000
   private const val FRESH_MS = 15_000L
 }

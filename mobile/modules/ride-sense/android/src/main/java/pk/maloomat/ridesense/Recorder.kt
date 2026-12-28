@@ -35,8 +35,8 @@ internal object Recorder {
 
   fun zoneMs(now: Long) = TimeZone.getDefault().getOffset(now).toLong()
 
-  fun log(kind: String, detail: Map<String, Any?> = emptyMap()) =
-    logs.add(mapOf("at" to System.currentTimeMillis().toDouble(), "kind" to kind, "detail" to detail))
+  fun log(kind: String, detail: Map<String, Any?> = emptyMap(), at: Long = System.currentTimeMillis()) =
+    logs.add(mapOf("at" to at.toDouble(), "kind" to kind, "detail" to detail))
 
   /**
    * Has JavaScript collect what is waiting, and starts it when Android started the app only for the recording.

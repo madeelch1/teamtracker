@@ -227,8 +227,8 @@ export function sqlStore(run: Run): Store {
       await run('DELETE FROM phone_logs WHERE rider_id = ? AND at < ?', [riderId, now - 30 * DAY_MS])
     },
 
-    async logs(riderId) {
-      const { rows } = await run('SELECT id, at, kind, detail FROM phone_logs WHERE rider_id = ? ORDER BY at', [riderId])
+    async logs(riderId, start = 0, end = Number.MAX_SAFE_INTEGER) {
+      const { rows } = await run('SELECT id, at, kind, detail FROM phone_logs WHERE rider_id = ? AND at >= ? AND at < ? ORDER BY at', [riderId, start, end])
       return rows.map((l) => ({ id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: String(l.detail) }))
     },
 

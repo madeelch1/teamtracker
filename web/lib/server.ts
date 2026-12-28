@@ -21,7 +21,8 @@ async function start(): Promise<Api> {
     const r = await connect({ url }).execute(sql, values, { fullResult: true })
     return { rows: (r.rows ?? []) as Record<string, unknown>[], affected: r.rowsAffected ?? 0 }
   })
-  return createApi({ store, now: Date.now, key, verifyGoogle: googleVerifier(GOOGLE_CLIENT_ID, googleKeys(), Date.now) })
+  const testers = process.env.TEST_OWNERS?.split(',')
+  return createApi({ store, now: Date.now, key, testers, verifyGoogle: googleVerifier(GOOGLE_CLIENT_ID, googleKeys(), Date.now) })
 }
 
 /** Runs one API action and turns its result into a web response. */

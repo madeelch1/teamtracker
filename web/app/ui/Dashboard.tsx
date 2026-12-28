@@ -81,7 +81,8 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} speed={bySpeed ? speed : null} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})} />
+            onDate={setChosenDate} speed={bySpeed ? speed : null} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
+            readings={owner.tester && date ? `/api/riders/${rider.id}/signals?date=${date}&${common}` : null} />
         )}
       </main>
     </div>

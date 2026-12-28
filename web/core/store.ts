@@ -73,7 +73,8 @@ export interface Store {
   phone(tokenHash: string): Promise<Phone | null>
   /** Also deletes this rider's logs older than 30 days. Without new logs nothing changes. Saving the same one twice changes nothing. */
   saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
-  logs(riderId: string): Promise<Log[]>
+  /** In order of time, from `start` and before `end`. All of them without these. */
+  logs(riderId: string, start?: number, end?: number): Promise<Log[]>
   /** Saving the same item twice must change nothing. */
   save(riderId: string, shifts: SyncShift[], points: SyncPoint[]): Promise<void>
   /** The rider's shifts, oldest first. */

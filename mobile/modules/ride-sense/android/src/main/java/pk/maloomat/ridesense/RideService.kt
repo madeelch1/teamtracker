@@ -44,6 +44,7 @@ class RideService : Service() {
       if (askedParked == null) follow() // Android refused before, so ask again
       val now = SystemClock.elapsedRealtime()
       // Indoors there may be no position to show that the phone is parked
+      if (Memory(this@RideService).working) Surroundings.look(this@RideService, goodAt)
       endIfOver(pace.parked || now - goodAt >= QUIET_MS)
       clock.postDelayed(this, CHECK_MS)
     }
@@ -93,11 +94,15 @@ class RideService : Service() {
       since = SystemClock.elapsedRealtime()
       goodAt = since
       Recorder.log("recording", mapOf("by" to (intent?.getStringExtra(BY) ?: "android")))
-      Senses.start(this)
       Recorder.watchActivity(this)
       clock.post(check)
     }
-    if (askedParked == null) follow()
+    Senses.start(this) // nothing happens when they run already
+    Surroundings.start(this)
+    if (askedParked == null) {
+      goodAt = SystemClock.elapsedRealtime() // the time off duty was not weak GPS
+      follow()
+    }
     Recorder.ring(this)
     return START_STICKY // Android starts it again if it had to stop it
   }
@@ -109,6 +114,7 @@ class RideService : Service() {
     val parked = pace.parked
     if (askedParked != null) Recorder.log("pace", mapOf("parked" to parked))
     askedParked = parked
+    Senses.moving(this, !parked)
     val sensor = motion
     val every = if (!parked) MOVING_MS else if (sensor != null) PARKED_MS else PARKED_BLIND_MS
     val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, every).setMinUpdateIntervalMillis(MOVING_MS).build()
@@ -138,9 +144,11 @@ class RideService : Service() {
         kept = true
       }
       known.keys.removeAll { it < spot.at - KNOWN_MS }
+      Senses.speed(l.elapsedRealtimeNanos / 1_000_000, l.speed.takeIf { l.hasSpeed() })
       if (l.hasAccuracy() && l.accuracy <= 100) goodAt = SystemClock.elapsedRealtime()
     }
     follow()
+    Surroundings.look(this, goodAt)
     val now = System.currentTimeMillis()
     if (now - batteryLoggedAt >= BATTERY_MS || now < batteryLoggedAt) {
       batteryLoggedAt = now
@@ -165,6 +173,8 @@ class RideService : Service() {
     memory.end(System.currentTimeMillis())
     gps.removeLocationUpdates(positions)
     askedParked = null
+    Senses.stop(this) // nothing is felt off duty
+    Surroundings.stop(this)
     Recorder.ring(this)
   }
 
@@ -189,6 +199,7 @@ class RideService : Service() {
     gps.removeLocationUpdates(positions)
     motion?.let { sensors?.cancelTriggerSensor(moved, it) }
     Senses.stop(this)
+    Surroundings.stop(this)
     super.onDestroy()
   }
 

@@ -461,6 +461,13 @@ export function storeContract(label: string, store: Store) {
     assert.equal((await store.logs(other.id)).length, 2, 'old logs of others stay')
   })
 
+  test(`${label}: logs of a part of the time, with its start and without its end`, async () => {
+    const r = await rider()
+    const logs = [0, 1, 2, 3].map((i) => ({ id: randomUUID(), at: T0 + i, kind: 'start', detail: '{}' }))
+    await store.saveLogs(r.id, logs, T0)
+    assert.deepEqual(await store.logs(r.id, T0 + 1, T0 + 3), logs.slice(1, 3))
+  })
+
   test(`${label}: failed attempts are counted per person and since a time`, async () => {
     const who = hash()
     await store.addFailure(who, T0)

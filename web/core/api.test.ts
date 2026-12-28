@@ -21,6 +21,7 @@ beforeEach(async () => {
     store,
     now: () => now,
     key: 'a-test-session-secret',
+    testers: [' Tester@Example.com'],
     // Stands in for Google: "google:adeel" is Adeel's valid token.
     verifyGoogle: async (c) => {
       const who = typeof c === 'string' && c.startsWith('google:') ? c.slice(7) : null
@@ -719,6 +720,32 @@ test('logs from the phone are saved, and bad ones are dropped so they do not blo
   now += 31 * 24 * 60 * MIN
   await api.sync(r.token, { shifts: [], points: [], logs: [{ ...good, id: uuid(9), at: now }] })
   assert.deepEqual((await store.logs(r.id)).map((l) => l.id), [uuid(9)])
+})
+
+test('only a tester sees what the phone felt, and only of their own riders', async () => {
+  const tester = await signIn('tester')
+  const [mine, other] = [await joined('Falcon', tester), await joined('Eagle')]
+  const logs = [
+    { id: uuid(1), at: T0 - 10 * MIN, kind: 'battery-low', detail: { percent: 10, charging: false } },
+    { id: uuid(2), at: T0 - 10 * MIN, kind: 'brake', detail: { peak: 6 } },
+    { id: uuid(3), at: T0 - 24 * 60 * MIN, kind: 'battery-low', detail: { percent: 20, charging: false } },
+  ]
+  for (const r of [mine, other]) await api.sync(r.token, { shifts: [shift(5, T0 - 20 * MIN)], points: [], logs })
+  const signals = (session: string | undefined, id: string, date = '2026-12-20') => api.signals(session, id, date, 'Asia/Karachi')
+  const seen = await signals(tester, mine.id)
+  assert.equal(seen.status, 200)
+  assert.deepEqual(seen.body.lowBattery, [{ at: T0 - 10 * MIN, percent: 10 }], 'of that day only')
+  assert.doesNotMatch(JSON.stringify(seen.body), /brak|peak/, 'braking is only collected')
+  assert.equal((await signals(tester, other.id)).status, 404)
+  assert.equal((await signals(owner, other.id)).status, 404, 'an owner who is no tester')
+  assert.equal((await signals(undefined, mine.id)).status, 401)
+  assert.equal((await signals(tester, mine.id, 'x')).status, 400)
+  assert.deepEqual([(await api.teamView(tester)).body.tester, (await api.teamView(owner)).body.tester], [true, false])
+})
+
+test('without testers nobody is one', async () => {
+  const plain = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
+  assert.equal((await plain.teamView(owner)).body.tester, false)
 })
 
 test('a base can be anywhere on earth, and nowhere else', async () => {
