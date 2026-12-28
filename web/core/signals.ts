@@ -2,8 +2,9 @@
 import type { Log } from './store.ts'
 
 const S = 1000
-/** Without a way back to the ground, the weather could look like a floor after this. */
-const SURE_MS = 30 * 60 * S
+/** Without a way back to the ground, the weather could look like one floor after the first time, and like two after the second. */
+const ONE_SURE_MS = 10 * 60 * S
+const TWO_SURE_MS = 30 * 60 * S
 /** One value of an air log covers ten seconds. */
 const PART_MS = 10 * S
 const FLOOR_M = 3.2
@@ -79,12 +80,14 @@ function visitsOf(air: Air[], stop: StopTime): Visit[] | null {
   const ground = level(stop.start - 60 * S, stop.start + 30 * S)
   if (ground === null) return null
   const back = stop.leaves ? level(stop.end - 30 * S, stop.end + 60 * S) : null
-  const until = back === null ? Math.min(stop.end, stop.start + SURE_MS) : stop.end
+  const until = back === null ? Math.min(stop.end, stop.start + TWO_SURE_MS) : stop.end
   const inside = air.filter((a) => a.at >= stop.start && a.at <= until)
   const floors = inside.map((a, i) => {
     const hPa = median(inside.slice(Math.max(0, i - 1), i + 2).map((x) => x.hPa))
     const below = back === null ? ground : ground + ((back - ground) * (a.at - stop.start)) / (stop.end - stop.start || 1)
-    return { at: a.at, floor: Math.round((44_330 * (1 - (hPa / below) ** (1 / 5.255))) / FLOOR_M) }
+    const floor = Math.round((44_330 * (1 - (hPa / below) ** (1 / 5.255))) / FLOOR_M)
+    const isWeather = back === null && Math.abs(floor) === 1 && a.at - stop.start > ONE_SURE_MS
+    return { at: a.at, floor: isWeather ? 0 : floor }
   })
   const out: Visit[] = []
   for (const f of floors) {
@@ -95,22 +98,32 @@ function visitsOf(air: Air[], stop: StopTime): Visit[] | null {
   return out.filter((v) => v.floor !== 0 && v.end - v.start >= VISIT_MS)
 }
 
-/** logs: in order of time. onDuty: whether the rider is still recording. */
-export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean): Signals {
+/**
+ * logs: in order of time. They may begin before the day and go on after it, so that a time over midnight is known.
+ * onDuty: whether the rider is still recording.
+ */
+export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day = { start: 0, end: Infinity }, now = 0): Signals {
+  const today = (x: { at: number }) => x.at >= day.start && x.at < day.end
+  /** The part of these times that is in the day. */
+  const cut = (list: Span[]) => list.flatMap((s) => {
+    const end = s.end ?? (day.end <= now ? day.end : null)
+    return s.start < day.end && (end ?? Infinity) > day.start ? [{ start: Math.max(s.start, day.start), end: end && Math.min(end, day.end) }] : []
+  })
   const notes = logs.flatMap(read)
-  const levels = notes.filter((n) => (n.kind === 'battery' || n.kind === 'battery-low') && between(n.detail.percent, 0, 100))
+  const levels = notes.filter((n) => (n.kind === 'battery' || n.kind === 'battery-low') && between(n.detail.percent, 0, 100) && today(n))
     .map((n) => ({ low: n.kind === 'battery-low', percent: n.detail.percent as number, charging: typeof n.detail.charging === 'boolean' ? n.detail.charging : null, at: n.at }))
   const latest = levels.at(-1)
   const air = notes.flatMap(airOf)
-  const now = air.at(-1)
+  const own = air.filter(today)
+  const last = own.at(-1)
   const isOn = (d: Detail) => d.on
   return {
     battery: latest ? { percent: latest.percent, charging: latest.charging, at: latest.at } : null,
     lowBattery: levels.filter((l) => l.low).map(({ percent, at }) => ({ percent, at })),
-    offline: spans(notes, 'internet', isOn, onDuty),
-    locationOff: spans(notes, 'location', isOn, onDuty),
-    weakGps: spans(notes, 'gps', (d) => d.good, onDuty),
-    air: now ? { hPa: now.hPa, at: now.at, lowest: air.reduce((a, b) => Math.min(a, b.hPa), 1100), highest: air.reduce((a, b) => Math.max(a, b.hPa), 0) } : null,
+    offline: cut(spans(notes, 'internet', isOn, onDuty)),
+    locationOff: cut(spans(notes, 'location', isOn, onDuty)),
+    weakGps: cut(spans(notes, 'gps', (d) => d.good, onDuty)),
+    air: last ? { hPa: last.hPa, at: last.at, lowest: own.reduce((a, b) => Math.min(a, b.hPa), 1100), highest: own.reduce((a, b) => Math.max(a, b.hPa), 0) } : null,
     floors: stops.map((s) => ({ number: s.number, start: s.start, visits: visitsOf(air, s) })),
   }
 }

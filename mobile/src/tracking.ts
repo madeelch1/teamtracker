@@ -154,6 +154,7 @@ export async function takeBreak(): Promise<null> {
     await collect()
     if (!(await store.isWorking())) return // it ended a moment ago
     native.pause()
+    await collect() // the last logs of this stretch of work
     await store.takeBreak(Date.now())
     await stopExpo()
   })

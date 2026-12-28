@@ -743,6 +743,19 @@ test('only a tester sees what the phone felt, and only of their own riders', asy
   assert.deepEqual([(await api.teamView(tester)).body.tester, (await api.teamView(owner)).body.tester], [true, false])
 })
 
+test('test readings: a break ends them, and midnight does not hide them', async () => {
+  const tester = await signIn('tester')
+  const r = await joined('Falcon', tester)
+  const midnight = Date.parse('2026-12-19T19:00:00Z')
+  const net = (n: number, at: number, on: boolean) => ({ id: uuid(n), at, kind: 'internet', detail: { on } })
+  await api.sync(r.token, { points: [], shifts: [shift(5, midnight - 60 * MIN)], logs: [net(1, midnight - 10 * MIN, false), net(2, midnight + 60 * MIN, true), net(3, T0 - 20 * MIN, false)] })
+  const offline = async (date: string) => (await api.signals(tester, r.id, date, 'Asia/Karachi')).body.offline
+  assert.deepEqual(await offline('2026-12-19'), [{ start: midnight - 10 * MIN, end: midnight }])
+  assert.deepEqual(await offline('2026-12-20'), [{ start: midnight, end: midnight + 60 * MIN }, { start: T0 - 20 * MIN, end: null }])
+  await api.sync(r.token, { points: [], logs: [{ id: uuid(4), at: T0 - 16 * MIN, kind: 'battery', detail: {} }], shifts: [shift(5, midnight - 60 * MIN, T0 - 15 * MIN), { ...shift(6, T0 - 15 * MIN), kind: 'break' }] })
+  assert.deepEqual((await offline('2026-12-20')).at(-1), { start: T0 - 20 * MIN, end: T0 - 16 * MIN })
+})
+
 test('without testers nobody is one', async () => {
   const plain = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
   assert.equal((await plain.teamView(owner)).body.tester, false)

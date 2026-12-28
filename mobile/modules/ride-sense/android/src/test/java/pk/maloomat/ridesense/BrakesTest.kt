@@ -62,6 +62,11 @@ class BrakesTest {
     assertEquals(emptyList<Brake>(), ride({ 0.5 }, pushed))
   }
 
+  @Test fun `a phone handled at a red light does not hide the braking after it`() {
+    val b = ride({ t -> if (t < 14) 0.0 else stopping(t) }, { t -> if (t in 8.0..9.5) 6.0 else pushed(t) }).single()
+    assertEquals(20_000.0, b.at.toDouble(), 700.0)
+  }
+
   @Test fun `found by the speed alone when the phone felt nothing`() {
     assertEquals("speed", ride(stopping).single().by)
   }

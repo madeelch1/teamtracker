@@ -96,8 +96,11 @@ internal class Brakes {
     val it = found ?: return null
     if (now - it.at < READY_MS) return null
     found = null
-    val before = speeds.lastOrNull { s -> s.at <= it.at && it.at - s.at <= NEAR_MS }?.speed ?: return null
-    if (before < RIDING) return null // a phone picked up while standing
+    val before = speedBefore(it.at)
+    if (before == null || before < RIDING) {
+      foundAt = null // it was none, so it hides nothing
+      return null
+    }
     val near = parts.filter { p -> p.at >= it.at - BEFORE_MS - PART_MS && p.at <= it.at + AFTER_MS }
     val first = (it.at - BEFORE_MS) / PART_MS
     return Brake(
@@ -119,7 +122,10 @@ internal class Brakes {
     foundAt = null
   }
 
+  private fun speedBefore(at: Long) = speeds.lastOrNull { it.at <= at && at - it.at <= NEAR_MS }?.speed
+
   private fun note(at: Long, by: String) {
+    if ((speedBefore(at) ?: RIDING) < RIDING) return // a phone picked up while standing
     if (at - (foundAt ?: -REST_MS) < REST_MS) return
     foundAt = at
     found = Found(at, by)

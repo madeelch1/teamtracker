@@ -93,12 +93,11 @@ class RideService : Service() {
     if (since == 0L) {
       since = SystemClock.elapsedRealtime()
       goodAt = since
-      Recorder.log("recording", mapOf("by" to (intent?.getStringExtra(BY) ?: "android")))
       Recorder.watchActivity(this)
       clock.post(check)
     }
     Senses.start(this) // nothing happens when they run already
-    Surroundings.start(this)
+    Surroundings.start(this, intent?.getStringExtra(BY) ?: "android")
     if (askedParked == null) {
       goodAt = SystemClock.elapsedRealtime() // the time off duty was not weak GPS
       follow()
@@ -173,8 +172,7 @@ class RideService : Service() {
     memory.end(System.currentTimeMillis())
     gps.removeLocationUpdates(positions)
     askedParked = null
-    Senses.stop(this) // nothing is felt off duty
-    Surroundings.stop(this)
+    quiet(this)
     Recorder.ring(this)
   }
 
@@ -198,8 +196,7 @@ class RideService : Service() {
     clock.removeCallbacks(check)
     gps.removeLocationUpdates(positions)
     motion?.let { sensors?.cancelTriggerSensor(moved, it) }
-    Senses.stop(this)
-    Surroundings.stop(this)
+    quiet(this)
     super.onDestroy()
   }
 
@@ -225,6 +222,12 @@ class RideService : Service() {
     } catch (e: Exception) {
       Recorder.log("fault", mapOf("in" to "begin", "by" to by, "what" to e.javaClass.simpleName))
       false
+    }
+
+    /** Nothing is felt on a break or off duty. What was felt until now is logged. */
+    internal fun quiet(context: Context) {
+      Senses.stop(context)
+      Surroundings.stop(context)
     }
 
     /** One that is only just starting sees by itself that duty is over. Stopping it too early would crash the app. */

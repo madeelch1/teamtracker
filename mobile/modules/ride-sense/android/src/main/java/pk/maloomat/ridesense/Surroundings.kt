@@ -22,9 +22,11 @@ internal object Surroundings {
   private var network: ConnectivityManager.NetworkCallback? = null
   private var switched: BroadcastReceiver? = null
 
+  /** Nothing happens while it runs. by: who started the recording. */
   @Synchronized
-  fun start(context: Context) {
+  fun start(context: Context, by: String) {
     if (switched != null) return
+    Recorder.log("recording", mapOf("by" to by)) // first, because the website ends older news here
     val app = context.applicationContext
     listOf(internet, location, gps).forEach { it.forget() }
     gps.to(true) // good until it was weak for a while

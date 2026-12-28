@@ -38,11 +38,15 @@ class RideSenseModule : Module() {
     /** Stops recording for a break. */
     Function("pause") {
       Memory(context).pause()
+      RideService.quiet(context)
       RideService.end()
     }
 
     /** Stops recording. Remembered until ended() says that the app has saved it. */
-    Function("end") { at: Double -> Memory(context).end(at.toLong()) }
+    Function("end") { at: Double ->
+      Memory(context).end(at.toLong())
+      RideService.quiet(context)
+    }
 
     /** Nothing happens when duty has started by itself since JavaScript last looked. */
     Function("ended") { at: Double?, selfStartSeen: Double? ->

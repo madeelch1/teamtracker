@@ -21,6 +21,8 @@ export const SESSION_MS = 30 * 24 * 3_600_000
 /** The page asks again every 15 seconds, so this ends soon after it is closed. */
 const WATCHED_MS = 45_000
 const SHARE_MS = 4 * 3_600_000
+/** Logs this long before and after a day tell what was going on at midnight. */
+const AROUND_MS = 12 * 3_600_000
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
 const AT_ONCE = 8
@@ -209,7 +211,9 @@ export function createApi(deps: {
     if (!day) return NO_RIDER
     const { segments } = buildJourney(day.points, day.shifts, team.base, true)
     const stops = segments.flatMap((s, i) => (s.type === 'stop' ? [{ number: s.stopNumber ?? 0, start: s.start, end: s.end, leaves: segments[i + 1]?.type === 'trip' }] : []))
-    return ok(signalsOf(await store.logs(riderId, range.start, range.end), stops, day.shifts.at(-1)?.endedAt === null))
+    const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
+    const latest = day.shifts.at(-1)
+    return ok(signalsOf(logs, stops, latest?.endedAt === null && latest.kind !== 'break', range, now()))
   }
 
   return {

@@ -47,6 +47,10 @@ test('without a way back to the ground only the first half hour is judged', () =
   assert.deepEqual(floors(air(200, () => 0, -0.3), stop(10, 200, false)), [])
   assert.deepEqual(floors(air(40, (m) => (m > 14 ? 6.4 : 0)), stop(10, 40, false))!.map((v) => v.floor), [2])
 })
+test('weather is no floor for a rider who has not driven on, but a clear height is', () => {
+  for (const drift of [-0.8, 0.8]) assert.deepEqual(floors(air(100, () => 0, drift), stop(10, 100, false)), [], String(drift))
+  assert.deepEqual(floors(air(17, (m) => (m > 12 ? 3.2 : 0)), stop(10, 17, false))!.map((v) => v.floor), [1], 'one floor counts in the first minutes')
+})
 test('unknown without enough readings at the start, or without a barometer', () => {
   assert.equal(floors(air(30, () => 0).slice(12), stop(10, 20)), null)
   const none = signalsOf([], [stop(10, 20)], true)
@@ -91,6 +95,20 @@ test('the latest battery level, and when it became low', () => {
   const s = signalsOf([log(T0, 'battery', { percent: 30, charging: false }), log(T0 + MIN, 'battery-low', { percent: 20, charging: false })], [], true)
   assert.deepEqual(s.battery, { percent: 20, charging: false, at: T0 + MIN })
   assert.deepEqual(s.lowBattery, [{ percent: 20, at: T0 + MIN }])
+})
+test('a time over midnight is in both days, cut at midnight', () => {
+  const midnight = T0 + 10 * MIN
+  const logs = [online(8 * MIN, false), log(T0 + 9 * MIN, 'battery-low', { percent: 20 }), log(T0 + 9 * MIN, 'air', { hPa: [1000] }), online(30 * MIN, true), log(T0 + 31 * MIN, 'air', { hPa: [1010] })]
+  const first = signalsOf(logs, [], true, { start: T0, end: midnight })
+  const second = signalsOf(logs, [], true, { start: midnight, end: T0 + 60 * MIN })
+  assert.deepEqual([first.offline, second.offline], [[{ start: T0 + 8 * MIN, end: midnight }], [{ start: midnight, end: T0 + 30 * MIN }]])
+  assert.deepEqual([first.lowBattery.length, second.lowBattery.length, first.air?.highest, second.air?.lowest], [1, 0, 1000, 1010])
+  assert.deepEqual(signalsOf(logs, [], true, { start: T0 + 40 * MIN, end: T0 + 60 * MIN }).offline, [])
+})
+test('a time that still goes on ends with a day that is over', () => {
+  const logs = [online(MIN, false)]
+  assert.deepEqual(signalsOf(logs, [], true, { start: T0, end: T0 + 10 * MIN }, T0 + 50 * MIN).offline, [{ start: T0 + MIN, end: T0 + 10 * MIN }])
+  assert.deepEqual(signalsOf(logs, [], true, { start: T0, end: T0 + 60 * MIN }, T0 + 50 * MIN).offline, [{ start: T0 + MIN, end: null }])
 })
 test('nonsense from a phone is left out', () => {
   const s = signalsOf([
