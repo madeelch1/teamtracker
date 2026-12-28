@@ -410,3 +410,13 @@ Format:
 - **Request:** Use the picture with the green background on the sign-in page.
 - **Action:** New picture of the on duty screen of 1.2.4, with made-up names. Change team is not on it, because the app shows that link only off duty. The website with hard braking for testers went live before this, and the 1.2.4 test build was started on GitHub. Hard braking is placed by the clock of the positions, since a phone's own clock may be off.
 - **Why:** He likes the green screen better.
+
+## 2026-12-29 01:02 +0500 | Adeel
+- **Request:** Explain which location blending the app uses, what happens without internet, and whether direct GPS was considered. Nothing to build.
+- **Action:** Answered only: Google's fused location at high accuracy, positions kept on the phone without internet, direct GPS only worth it as a backup. The 1.2.4 build finished as a test version, signed with the same key as 1.2.3. The main download stays 1.2.3.
+- **Why:** To understand the recorder while testing.
+
+## 2026-12-29 01:06 +0500 | Adeel
+- **Request:** Give 1.2.4 to all riders, and use it everywhere.
+- **Action:** 1.2.4 becomes the main download on GitHub and on the website, and phones with an older app are told about it. Documents changed to match. It was not tried on a real phone before this.
+- **Why:** It records the same way as 1.2.3, and lets riders change the team.

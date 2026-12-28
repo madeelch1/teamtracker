@@ -1,10 +1,17 @@
-# Team Tracker 1.2.4: test version
+# Team Tracker 1.2.4: the app for everyone
 
 **Download:** https://github.com/madeelch1/teamtracker/releases/download/v1.2.4/teamtracker-1.2.4.apk
 
-For testing first. Riders keep 1.2.3 and are not told about this one until the test is done. It installs over 1.2.3 and keeps the rider joined. Update off duty, when the app says **All synced**. An older version cannot be put back over it without uninstalling first.
+It replaces 1.2.3, goes over every older version, and keeps the rider joined. Update off duty, when the app says **All synced**.
+
+- **With 1.2.2 or 1.2.3:** open the app off duty and update from the notice inside it.
+- **With 1.1.x or older:** download the file from the website and install it once. Later updates come inside the app.
+
+An older version cannot be put back over it without uninstalling first.
 
 ## What is new since 1.2.3
+
+What came before, such as wrong clocks and fewer uploads, is in [the 1.2.3 notes](RELEASE-1.2.3.md).
 
 | What | How it works |
 |---|---|
