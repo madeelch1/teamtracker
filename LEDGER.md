@@ -405,3 +405,8 @@ Format:
 - **Request:** Show possible hard braking with its position to Adeel's sign-in too, for testing. Build 1.2.4. Put a picture of the newest app, with Change team, on the sign-in page.
 - **Action:** Testers see possible hard braking in the test readings and on the map. The place comes from the positions around that time, so the logs still hold none. New picture of the off duty screen of 1.2.4 with made-up names. Version set to 1.2.4, release notes written. The APK is built on GitHub as a test version, and riders are not told about it yet.
 - **Why:** To test the app end to end on a real phone.
+
+## 2026-12-29 00:57 +0500 | Adeel
+- **Request:** Use the picture with the green background on the sign-in page.
+- **Action:** New picture of the on duty screen of 1.2.4, with made-up names. Change team is not on it, because the app shows that link only off duty. The website with hard braking for testers went live before this, and the 1.2.4 test build was started on GitHub. Hard braking is placed by the clock of the positions, since a phone's own clock may be off.
+- **Why:** He likes the green screen better.
