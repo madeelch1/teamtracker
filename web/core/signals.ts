@@ -109,7 +109,8 @@ export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day =
     const end = s.end ?? (day.end <= now ? day.end : null)
     return s.start < day.end && (end ?? Infinity) > day.start ? [{ start: Math.max(s.start, day.start), end: end && Math.min(end, day.end) }] : []
   })
-  const notes = logs.flatMap(read)
+  // The database gives logs of the same millisecond in any order, and recording starts before anything else is noticed
+  const notes = logs.flatMap(read).sort((a, b) => a.at - b.at || Number(b.kind === 'recording') - Number(a.kind === 'recording'))
   const levels = notes.filter((n) => (n.kind === 'battery' || n.kind === 'battery-low') && between(n.detail.percent, 0, 100) && today(n))
     .map((n) => ({ low: n.kind === 'battery-low', percent: n.detail.percent as number, charging: typeof n.detail.charging === 'boolean' ? n.detail.charging : null, at: n.at }))
   const latest = levels.at(-1)

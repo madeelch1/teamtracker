@@ -385,3 +385,8 @@ Format:
 - **Request:** Record a low battery, loss of internet or GPS, and possible hard braking, without showing the braking. Record the air pressure and tell the floor from it. Show it only to Adeel's own sign-in while testing. Then push. Also show the Vercel analytics.
 - **Action:** The Kotlin recorder logs these on duty only, for app 1.2.4. The website estimates floors, and shows the readings under a rider's day only to owners named in the new setting `TEST_OWNERS`. Braking is collected and shown nowhere. No table changes for this. The privacy page names the new readings. Pushed to the branch change-team, not merged, no APK, no deploy. Vercel asked for a sign-in in the built-in browser, so the analytics were not read.
 - **Why:** To learn from real rides first which readings can be trusted.
+
+## 2026-12-29 00:21 +0500 | Adeel
+- **Request:** Show the Vercel analytics, read in Adeel's Chrome.
+- **Action:** Read only, nothing changed. Counted since 22 December: 65 visitors and 224 page views. Correction to the entry before: pushing the branch also made a Vercel preview deployment by itself. The live site did not change.
+- **Why:** To see how many people use the website.

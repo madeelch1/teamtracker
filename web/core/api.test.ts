@@ -756,6 +756,35 @@ test('test readings: a break ends them, and midnight does not hide them', async 
   assert.deepEqual((await offline('2026-12-20')).at(-1), { start: T0 - 20 * MIN, end: T0 - 16 * MIN })
 })
 
+test('test readings: one floor up is told after the rider drove on, and not while the weather could be the reason', async () => {
+  const tester = await signIn('tester')
+  const start = T0 - 60 * MIN
+  const floorsOf = async (name: string, rides: boolean) => {
+    const r = await joined(name, tester)
+    const n = rides ? 1000 : 5000
+    const there = ride(n + 1, 40, uuid(n), start)
+    const place = there.at(-1)!
+    const stays = Array.from({ length: 100 }, (_, i) => ({ ...place, id: uuid(n + 100 + i), speed: 0, recordedAt: place.recordedAt + (i + 1) * 15_000 }))
+    const on = Array.from({ length: 40 }, (_, i) => ({ ...place, id: uuid(n + 300 + i), lat: place.lat + (i + 1) * 0.001, recordedAt: stays.at(-1)!.recordedAt + (i + 1) * 15_000 }))
+    const logs = Array.from({ length: 46 }, (_, m) => ({ id: uuid(n + 400 + m), at: start + m * MIN, kind: 'air', detail: { hPa: Array(6).fill(m >= 24 && m < 29 ? 1009.62 : 1010) } }))
+    const reply = await api.sync(r.token, { shifts: [shift(n, start)], points: [...there, ...stays, ...(rides ? on : [])], logs })
+    assert.deepEqual(reply.body.rejectedIds, [])
+    const { floors } = (await api.signals(tester, r.id, '2026-12-20', 'Asia/Karachi')).body
+    assert.equal(floors.length, 1)
+    return floors[0].visits.map((v: { floor: number }) => v.floor)
+  }
+  assert.deepEqual(await floorsOf('Falcon', true), [1])
+  assert.deepEqual(await floorsOf('Eagle', false), [])
+})
+
+test('test readings: what was going on ends with End duty', async () => {
+  const tester = await signIn('tester')
+  const r = await joined('Falcon', tester)
+  const log = (n: number, at: number, kind: string, detail: object) => ({ id: uuid(n), at, kind, detail })
+  await api.sync(r.token, { points: [], shifts: [shift(5, T0 - 60 * MIN, T0 - 10 * MIN)], logs: [log(1, T0 - 30 * MIN, 'internet', { on: false }), log(2, T0 - 12 * MIN, 'battery', { percent: 50 })] })
+  assert.deepEqual((await api.signals(tester, r.id, '2026-12-20', 'Asia/Karachi')).body.offline, [{ start: T0 - 30 * MIN, end: T0 - 12 * MIN }])
+})
+
 test('without testers nobody is one', async () => {
   const plain = createApi({ store, now: () => now, key: 'a-test-session-secret', verifyGoogle: async () => null })
   assert.equal((await plain.teamView(owner)).body.tester, false)

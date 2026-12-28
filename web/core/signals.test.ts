@@ -83,6 +83,10 @@ test('a new start of recording ends what was open before it', () => {
   const logs = [online(MIN, false), log(T0 + 4 * MIN, 'battery', { percent: 40 }), log(T0 + 60 * MIN, 'recording', {}), online(60 * MIN + 1, true)]
   assert.deepEqual(signalsOf(logs, [], true).offline, [{ start: T0 + MIN, end: T0 + 4 * MIN }])
 })
+test('the start of recording comes first when the database returns another order for the same moment', () => {
+  const logs = [log(T0, 'location', { on: false }), log(T0, 'recording', {}), log(T0 + 5 * MIN, 'location', { on: true })]
+  assert.deepEqual(signalsOf(logs, [], true).locationOff, [{ start: T0, end: T0 + 5 * MIN }])
+})
 test('location switched off, and weak GPS from its last good position', () => {
   const s = signalsOf([
     log(T0, 'location', { on: false }), log(T0 + 2 * MIN, 'location', { on: true }),
