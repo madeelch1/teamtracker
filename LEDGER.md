@@ -390,3 +390,8 @@ Format:
 - **Request:** Show the Vercel analytics, read in Adeel's Chrome.
 - **Action:** Read only, nothing changed. Counted since 22 December: 65 visitors and 224 page views. Correction to the entry before: pushing the branch also made a Vercel preview deployment by itself. The live site did not change.
 - **Why:** To see how many people use the website.
+
+## 2026-12-29 00:35 +0500 | Adeel
+- **Request:** Go live.
+- **Action:** Ran the upgrade 2026-12-28-keep-removed-riders.sql on the live TiDB, with the same number of rows before and after. Merged change-team to main, which deploys the website: soft remove, test readings for owners in `TEST_OWNERS`, and the privacy page. No APK. The reviews found one more fault, logs of the same millisecond in the wrong order, fixed before the merge. Correction to the entry before: Vercel skipped the branch, so there was no preview deployment.
+- **Why:** So that Remove no longer deletes rides.
