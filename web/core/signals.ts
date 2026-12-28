@@ -24,7 +24,7 @@ export type Visit = { floor: number; start: number; end: number }
 /** leaves: the rider drove on afterwards, so they were back on the ground. */
 export type StopTime = { number: number; start: number; end: number; leaves: boolean }
 type Air = { at: number; hPa: number }
-/** What may have been hard braking. Speeds in m/s, peak in m/s². place: null when no position is near in time. */
+/** What may have been hard braking. Speeds in m/s, peak in m/s². place: null when no position is near in time. The phone also sends the time on the clock of its positions, since its own may be off. */
 export type Braking = { at: number; before: number; after: number | null; peak: number; by: string; place: LatLng | null }
 type Placed = Pick<Point, 'lat' | 'lng' | 'recordedAt' | 'accuracy'>
 export type Signals = {
@@ -147,6 +147,6 @@ export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day =
     air: last ? { hPa: last.hPa, at: last.at, lowest: own.reduce((a, b) => Math.min(a, b.hPa), 1100), highest: own.reduce((a, b) => Math.max(a, b.hPa), 0) } : null,
     floors: stops.map((s) => ({ number: s.number, start: s.start, visits: visitsOf(air, s) })),
     brakes: notes.flatMap(({ at, kind, detail: d }) => (kind === 'brake' && today({ at }) && between(d.before, 0, 100) && between(d.peak, 0, 200)
-      ? [{ at, before: d.before, after: between(d.after, 0, 100) ? d.after : null, peak: d.peak, by: d.by === 'felt' ? 'felt' : 'speed', place: placeAt(points, at) }] : [])),
+      ? [{ at, before: d.before, after: between(d.after, 0, 100) ? d.after : null, peak: d.peak, by: d.by === 'felt' ? 'felt' : 'speed', place: placeAt(points, between(d.gpsAt, 0, Number.MAX_SAFE_INTEGER) ? d.gpsAt : at) }] : [])),
   }
 }

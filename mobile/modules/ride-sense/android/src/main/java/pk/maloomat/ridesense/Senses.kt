@@ -69,12 +69,16 @@ internal object Senses {
     "boot" to Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1).takeIf { it >= 0 },
   )
 
-  /** The speed of a position. Logs what may have been hard braking, some seconds later. */
-  fun speed(at: Long, speed: Float?) {
+  /**
+   * The speed of a position. Logs what may have been hard braking, some seconds later.
+   * time: when the position was made, by its own clock. The clock of the phone may differ from it, so the log gets both.
+   */
+  fun speed(at: Long, speed: Float?, time: Long) {
     if (speed != null) brakes.speed(at, speed)
     val b = brakes.take(SystemClock.elapsedRealtime()) ?: return
     Recorder.log("brake", mapOf(
       "by" to b.by, "before" to b.before, "after" to b.after, "peak" to b.peak, "jolt" to b.jolt, "turn" to b.turn, "shape" to b.shape,
+      "gpsAt" to (time - (at - b.at)).toDouble(),
     ), clockTime(b.at))
   }
 

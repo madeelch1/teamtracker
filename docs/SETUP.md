@@ -100,7 +100,7 @@ Vercel and GitHub build minutes are limited, so:
 - Every push that changes code runs [Checks](../.github/workflows/checks.yml) on GitHub: all tests, types, the website build, the SQL on a real TiDB, and a search for emails and keys. Merge to `main` only when they pass.
 - A deploy is finished when Vercel's status says "Deployment has completed". "Canceled by Ignored Build Step" is also reported as a success, but nothing was deployed.
 - A push that changes the Kotlin code in `mobile/modules` also runs [Kotlin](../.github/workflows/kotlin.yml), which compiles and tests it without building an APK. No Android tools are needed on your computer.
-- Every test release also needs `LATEST_TEST_APP` in [appVersion.ts](../web/core/appVersion.ts), so phones with 1.2.2 or later can update from inside the app.
+- Every test release also needs `LATEST_TEST_APP` in [appVersion.ts](../web/core/appVersion.ts), so phones with 1.2.2 or later can update from inside the app. Leave it for a build that only the team tries first, such as 1.2.4.
 - For Google Play, remove `REQUEST_INSTALL_PACKAGES` and the update inside the app, and declare the use of location in the background.
 - From 1.2.3 there is one app for everyone, with our Kotlin module. The `app-1.1` branch, the same app without it, is no longer built.
 - When the database changes, run the new script from [web/db/upgrades](../web/db/upgrades) before the deploy.

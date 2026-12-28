@@ -139,6 +139,12 @@ test('possible hard braking, with its speeds and its place', () => {
     { at: T0 + 50 * S, before: 12, after: null, peak: 5.1, by: 'speed', place: null },
   ])
 })
+test('braking is placed by the time of the positions, also when the clock of the phone is wrong', () => {
+  const brake = (gpsAt: unknown) => log(T0 + 8 * S, 'brake', { by: 'felt', before: 12, after: 1, peak: 5, gpsAt })
+  const places = (gpsAt: unknown) => signalsOf([brake(gpsAt)], [], true, undefined, 0, [spot(0, 24), spot(4, 25), spot(8, 26)]).brakes.map((b) => [b.at, b.place?.lat])
+  assert.deepEqual(places(T0 + 1 * S), [[T0 + 8 * S, 24.25]])
+  assert.deepEqual(places('x'), [[T0 + 8 * S, 26]], 'nonsense: the time of the log counts')
+})
 test('nonsense from a phone is left out', () => {
   const s = signalsOf([
     log(T0, 'air', { hPa: 'x' }), log(T0, 'air', null), log(T0, 'air', { hPa: [5, '1010', 9999, null] }), log(T0, 'battery', { percent: 'full' }),

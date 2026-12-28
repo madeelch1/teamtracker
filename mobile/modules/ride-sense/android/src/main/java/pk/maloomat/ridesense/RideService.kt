@@ -143,7 +143,7 @@ class RideService : Service() {
         kept = true
       }
       known.keys.removeAll { it < spot.at - KNOWN_MS }
-      Senses.speed(l.elapsedRealtimeNanos / 1_000_000, l.speed.takeIf { l.hasSpeed() })
+      Senses.speed(l.elapsedRealtimeNanos / 1_000_000, l.speed.takeIf { l.hasSpeed() }, l.time)
       if (l.hasAccuracy() && l.accuracy <= 100) goodAt = SystemClock.elapsedRealtime()
     }
     follow()
