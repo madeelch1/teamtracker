@@ -63,7 +63,8 @@ export interface Store {
   setHours(teamId: number, id: string, from: number, to: number): Promise<boolean>
   /** The owner has this rider open. */
   watch(teamId: number, id: string, now: number): Promise<void>
-  removeRider(teamId: number, id: string): Promise<void>
+  /** Only marks the rider as removed. They are hidden and their phone stops, but nothing is deleted. */
+  removeRider(teamId: number, id: string, now: number): Promise<void>
   /** Null when the team has no such rider. */
   day(teamId: number, riderId: string, start: number, end: number): Promise<{ name: string; shifts: Shift[]; points: Point[] } | null>
 

@@ -190,7 +190,7 @@ export function storeContract(label: string, store: Store) {
     assert.equal(await store.setCode(other, r.id, hash(), 'x'), false)
     assert.equal(await store.day(other, r.id, 0, T0), null)
     assert.equal(await store.addShare(hash(), other, r.id, T0), false)
-    await store.removeRider(other, r.id)
+    await store.removeRider(other, r.id, T0)
     assert.ok(await row(r.id))
   })
 
@@ -284,9 +284,6 @@ export function storeContract(label: string, store: Store) {
     const lats = async (id: string) => (await store.points(id, T0, T0 + 1)).map((x) => x.lat).sort()
     assert.deepEqual(await lats(a.id), [24.86, 24.87])
     assert.deepEqual(await lats(b.id), [24.9])
-    await store.removeRider(a.team.id, a.id)
-    assert.deepEqual(await lats(a.id), [])
-    assert.deepEqual(await lats(b.id), [24.9])
   })
 
   test(`${label}: points come back with the phone's speed and accuracy, or null`, async () => {
@@ -370,14 +367,42 @@ export function storeContract(label: string, store: Store) {
     assert.equal((await store.day(r.team.id, r.id, T0, T0 + 500))?.points.length, 500)
   })
 
-  test(`${label}: removing a rider removes everything about them`, async () => {
-    const r = await rider()
-    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: null }
+  test(`${label}: removing a rider hides them and stops their phone, but deletes nothing`, async () => {
+    const [r, stays] = [await rider(), await rider()]
+    const s = { id: randomUUID(), kind: 'work' as const, startedAt: T0, endedAt: T0 + 5 }
     await store.save(r.id, [s], [point(s.id, T0)])
-    await store.removeRider(r.team.id, r.id)
+    await store.saveLogs(r.id, [{ id: randomUUID(), at: T0, kind: 'battery', detail: '{}' }], T0)
+    const link = hash()
+    assert.equal(await store.addShare(link, r.team.id, r.id, T0 + 100), true)
+    await store.removeRider(r.team.id, r.id, T0 + 10)
+
     assert.equal(await row(r.id), undefined)
     assert.equal(await store.day(r.team.id, r.id, T0 - 1, T0 + 1), null)
+    assert.ok(!(await store.teamShifts(r.team.id, T0 - 1, T0 + 10)).some((x) => x.riderId === r.id))
     assert.equal(await store.phone(r.token), null)
+    assert.equal(await store.claimCode(r.team.code, r.code, 'sealed', hash()), null, 'the old codes stop working')
+    assert.equal(await store.sharedRider(link, T0), null)
+    assert.equal(await store.setCode(r.team.id, r.id, hash(), 'x'), false)
+    assert.equal(await store.setHours(r.team.id, r.id, 0, 60), false)
+    assert.equal(await store.addShare(hash(), r.team.id, r.id, T0 + 100), false)
+
+    assert.deepEqual(await store.history(r.id), [s])
+    assert.equal((await store.points(r.id, T0, T0 + 1)).length, 1)
+    assert.equal((await store.logs(r.id)).length, 1)
+    assert.ok(await row(stays.id))
+    assert.ok(await store.phone(stays.token))
+  })
+
+  test(`${label}: the name of a removed rider can be used again, for someone who starts with nothing`, async () => {
+    const first = await rider()
+    await store.save(first.id, [{ id: randomUUID(), kind: 'work', startedAt: T0, endedAt: T0 + 5 }], [])
+    await store.removeRider(first.team.id, first.id, T0 + 10)
+    const second = await rider(first.name)
+    assert.deepEqual(await store.history(second.id), [])
+    assert.equal(await store.addRider(first.team.id, randomUUID(), first.name, hash(), 'x'), false, 'taken again')
+    await store.removeRider(second.team.id, second.id, T0 + 20)
+    assert.equal((await store.history(first.id)).length, 1)
+    await rider(first.name)
   })
 
   test(`${label}: duty hours start at 7 to 22, and change for one rider of the team only`, async () => {
@@ -434,8 +459,6 @@ export function storeContract(label: string, store: Store) {
     await store.saveLogs(r.id, [log(T0 + 40 * day)], T0 + 40 * day)
     assert.equal((await store.logs(r.id)).length, 1)
     assert.equal((await store.logs(other.id)).length, 2, 'old logs of others stay')
-    await store.removeRider(r.team.id, r.id)
-    assert.deepEqual(await store.logs(r.id), [])
   })
 
   test(`${label}: failed attempts are counted per person and since a time`, async () => {

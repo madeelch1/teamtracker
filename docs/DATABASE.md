@@ -44,7 +44,7 @@ Scripts in [web/db/upgrades](../web/db/upgrades) change an older database withou
 
 ## Deleting
 
-Removing a rider deletes their shifts and points too.
+Removing a rider deletes nothing. It fills `removed_at`, which hides the rider, stops their phone and codes, and frees the name. Their shifts, points and logs stay. Data is deleted by hand, when someone asks for it.
 
 ## Update the SchemaSpy pages
 

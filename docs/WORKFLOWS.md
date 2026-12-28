@@ -75,7 +75,7 @@ For a rider who leaves one vendor and joins another. A phone works with one team
 - The hours in the app start again. Automatic start is off until the new team wants it and the rider agrees.
 - To go back, the rider changes team again with the codes of the old team. Their hours there come back.
 - If the old team removed the rider or gave the code to another phone, its server takes nothing more from this phone. When rides are still unsent, the app says how many and asks before deleting them.
-- The old team is not told. The rider stays on its list, off duty, until the owner removes them. Removing a rider also deletes their rides from the database. Changing team deletes nothing there.
+- The old team is not told. The rider stays on its list, off duty, until the owner removes them. Neither changing team nor removing a rider deletes rides from the database.
 
 ## 3. Rider works a shift
 
@@ -171,7 +171,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 ## 5. Owner changes or removes a rider
 
 - **New code:** only needed if someone else has seen the code. A code keeps working, also after a reinstall or on a new phone. The newest phone to join wins, and the old one stops. Past journeys and hours stay.
-- **Remove:** the rider disappears from the dashboard, their phone stops sending, and their journey data is deleted.
+- **Remove:** the rider disappears from the dashboard, their phone stops sending and their codes stop working. Nothing is deleted: the journeys stay in the database, but are no longer shown. A new rider with the same name starts with nothing.
 
 ## Rules
 

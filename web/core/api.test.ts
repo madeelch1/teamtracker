@@ -352,12 +352,18 @@ test('joining on a new phone ends a shift the old phone left open', async () => 
   assert.equal(r.dutyEndedAt, T0 + 19 * 15_000)
 })
 
-test('removing a rider deletes the journey and stops the phone', async () => {
+test('removing a rider hides the journey and stops the phone', async () => {
   const { id, token } = await joined('Falcon')
   assert.equal((await api.removeRider(owner, id)).status, 200)
   assert.deepEqual((await api.riders(owner)).body.riders, [])
   assert.equal((await api.sync(token, { shifts: [], points: [] })).status, 401)
   assert.equal((await api.journey(owner, id, '2026-12-20', 'Asia/Karachi')).status, 404)
+})
+
+test('a removed rider cannot join with the old codes', async () => {
+  const { id, riderCode, teamCode } = await joined('Falcon')
+  await api.removeRider(owner, id)
+  assert.equal((await api.join({ teamCode, riderCode }, 'ip')).status, 400)
 })
 
 test('one rider cannot change another rider\'s shift', async () => {

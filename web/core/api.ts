@@ -351,7 +351,7 @@ export function createApi(deps: {
 
     removeRider: (session: Session, id: string) =>
       forOwner(session, async (team) => {
-        await store.removeRider(team.id, id)
+        await store.removeRider(team.id, id, now())
         return ok({})
       }),
 

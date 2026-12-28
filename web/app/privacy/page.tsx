@@ -35,7 +35,7 @@ export default function Page() {
       <p>In a TiDB Cloud database in Singapore, behind our website on Vercel. Until it is sent, a journey is kept on the rider&apos;s phone. Maps come from OpenFreeMap, which sees which area a viewer looks at, but not the riders.</p>
 
       <h2>Deleting it</h2>
-      <p>An owner can remove a rider, which deletes the rider&apos;s journeys and logs at once. To delete an owner account, write to the support address shown when you sign in with Google, or open an issue on the <a href="https://github.com/madeelch1/teamtracker/issues">project page</a>.</p>
+      <p>An owner can remove a rider. The rider&apos;s phone then stops sending, and their journeys are no longer shown, but they stay in our database. To have a rider&apos;s data or an owner account deleted, write to the support address shown when you sign in with Google, or open an issue on the <a href="https://github.com/madeelch1/teamtracker/issues">project page</a>.</p>
     </main>
   )
 }

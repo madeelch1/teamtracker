@@ -370,3 +370,13 @@ Format:
 - **Request:** Make sure nothing is deleted in the database, run the tests, and commit.
 - **Action:** Checked every DELETE in the server code. Changing team deletes nothing in the database. The Remove button for riders, there before this change, does delete that rider's rides; left as it is until Adeel decides. 104 app tests and 296 website tests pass. Committed to the branch change-team, not pushed.
 - **Why:** An old vendor must keep the rides made for it.
+
+## 2026-12-28 23:54 +0500 | Adeel
+- **Request:** Remove must be a soft delete: only change the status in the database, and nothing else. Also explain refused rides, charging, other sensors and satellites.
+- **Action:** Remove now fills `removed_at` on the rider and deletes nothing. The rider is hidden, their phone and codes stop, and the name can be used again. Tests first: 298 website tests pass. Added the upgrade 2026-12-28-keep-removed-riders.sql, not run on the live database. Changed the question on the Riders page, the privacy page and the docs. On the branch change-team, not committed. The SQL still needs the Database check on GitHub.
+- **Why:** A vendor must not lose rides when a rider leaves.
+
+## 2026-12-28 23:56 +0500 | Adeel
+- **Request:** Commit the soft delete once it is reviewed. List every feature of the Kotlin app, and which other sensors to add.
+- **Action:** The review found that TiDB does not accept one line of the upgrade, now fixed. Committed to the branch change-team, not pushed. Until the upgrade has run and the new website is live, Remove on the live site still deletes. Explained the Kotlin recorder in the chat and suggested sensors, without building any.
+- **Why:** To choose the next steps for the app.

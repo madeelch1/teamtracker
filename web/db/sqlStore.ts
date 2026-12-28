@@ -50,14 +50,14 @@ export function sqlStore(run: Run): Store {
     }))
   }
   const inTeam = async (teamId: number, riderId: string) =>
-    (await run('SELECT name FROM riders WHERE id = ? AND team_id = ?', [riderId, teamId])).rows[0]
+    (await run('SELECT name FROM riders WHERE id = ? AND team_id = ? AND removed_at = 0', [riderId, teamId])).rows[0]
   /**
    * Riders with their newest shift and the end of their last shared link.
    * Three plain queries, because TiDB Cloud's planner fails on one that joins them all.
    */
   async function ridersWhere(where: 'r.team_id = ?' | 'r.id = ?', value: string | number): Promise<RiderRow[]> {
     const [riders, shifts, shares] = await Promise.all([
-      run(`SELECT r.* FROM riders r WHERE ${where} ORDER BY r.name`, [value]),
+      run(`SELECT r.* FROM riders r WHERE ${where} AND r.removed_at = 0 ORDER BY r.name`, [value]),
       run(`SELECT s.rider_id, ${SHIFT} FROM shifts s
            JOIN (SELECT x.rider_id, MAX(${START}) AS newest FROM shifts x JOIN riders r ON r.id = x.rider_id WHERE ${where} GROUP BY x.rider_id) n
              ON n.rider_id = s.rider_id AND n.newest = ${START}`, [value]),
@@ -143,7 +143,7 @@ export function sqlStore(run: Run): Store {
     async teamShifts(teamId, since, until) {
       const { rows } = await run(
         `SELECT * FROM (SELECT s.id, s.rider_id, ${SHIFT}, s.distance_m, s.riding_ms, s.stop_ms, s.stops
-         FROM shifts s JOIN riders r ON r.id = s.rider_id WHERE r.team_id = ?) t
+         FROM shifts s JOIN riders r ON r.id = s.rider_id WHERE r.team_id = ? AND r.removed_at = 0) t
          WHERE started_at < ? AND (ended_at IS NULL OR ended_at > ?)`, [teamId, until, since])
       return rows.map((s) => ({
         id: String(s.id), riderId: String(s.rider_id), ...toShift(s),
@@ -164,7 +164,7 @@ export function sqlStore(run: Run): Store {
     },
 
     async setCode(teamId, id, codeHash, codeSealed) {
-      return (await run('UPDATE riders SET code_hash = ?, code_sealed = ? WHERE id = ? AND team_id = ?', [codeHash, codeSealed, id, teamId])).affected === 1
+      return (await run('UPDATE riders SET code_hash = ?, code_sealed = ? WHERE id = ? AND team_id = ? AND removed_at = 0', [codeHash, codeSealed, id, teamId])).affected === 1
     },
 
     async setHours(teamId, id, from, to) {
@@ -177,10 +177,8 @@ export function sqlStore(run: Run): Store {
       await run('UPDATE riders SET watched_at = ? WHERE id = ? AND team_id = ?', [now, id, teamId])
     },
 
-    async removeRider(teamId, id) {
-      if (!(await inTeam(teamId, id))) return
-      for (const table of ['points', 'shifts', 'shares', 'phone_logs']) await run(`DELETE FROM ${table} WHERE rider_id = ?`, [id])
-      await run('DELETE FROM riders WHERE id = ?', [id])
+    async removeRider(teamId, id, now) {
+      await run('UPDATE riders SET removed_at = ? WHERE id = ? AND team_id = ? AND removed_at = 0', [now, id, teamId])
     },
 
     async day(teamId, id, start, end) {
@@ -200,11 +198,11 @@ export function sqlStore(run: Run): Store {
     async claimCode(teamCode, codeHash, codeSealed, tokenHash) {
       const [r] = (await run(
         `SELECT r.id AS rider_id, r.name AS rider_name, r.last_seen_at, t.id, t.name, t.code
-         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.code_hash = ? AND t.code = ?`, [codeHash, teamCode])).rows
+         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.code_hash = ? AND t.code = ? AND r.removed_at = 0`, [codeHash, teamCode])).rows
       if (!r) return null
       const id = String(r.rider_id)
       // The code is checked again here, in case the owner replaced it in between.
-      const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ?', [tokenHash, codeSealed, id, codeHash])
+      const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ? AND removed_at = 0', [tokenHash, codeSealed, id, codeHash])
       if (claimed.affected !== 1) return null
       // Not in true_ended_at, so that the phone can still send the real end
       await run(`UPDATE shifts SET ended_at = GREATEST(${START}, ?) WHERE rider_id = ? AND ended_at IS NULL`, [num(r.last_seen_at) ?? 0, id])
@@ -214,7 +212,7 @@ export function sqlStore(run: Run): Store {
     async phone(tokenHash) {
       const [r] = (await run(
         `SELECT r.id, r.name, r.duty_from, r.duty_to, r.watched_at, t.auto_start, t.name AS team_name
-         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.token_hash = ?`, [tokenHash])).rows
+         FROM riders r JOIN teams t ON t.id = r.team_id WHERE r.token_hash = ? AND r.removed_at = 0`, [tokenHash])).rows
       if (!r) return null
       return {
         id: String(r.id), name: String(r.name), teamName: String(r.team_name), dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to),

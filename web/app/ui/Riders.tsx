@@ -104,12 +104,12 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
                 </form>
               ) : asking?.id === r.id ? (
                 <span className="buttons">
-                  <span>{asking.about === 'code' ? 'The old code stops working.' : `Delete ${r.name} and all journeys?`}</span>
+                  <span>{asking.about === 'code' ? 'The old code stops working.' : `Remove ${r.name}? Their phone stops sending. Their journeys are kept, but no longer shown.`}</span>
                   <button type="button" onClick={() => setAsking(null)}>Cancel</button>
                   <button type="button" className="danger" disabled={busy} onClick={() => void act(
                     asking.about === 'code' ? call('POST', `riders/${r.id}/code${query}`) : call('DELETE', `riders/${r.id}${query}`),
-                    asking.about === 'code' ? `${r.name} has a new code.` : `${r.name} was deleted.`)}>
-                    {asking.about === 'code' ? 'Make new code' : 'Delete'}
+                    asking.about === 'code' ? `${r.name} has a new code.` : `${r.name} was removed.`)}>
+                    {asking.about === 'code' ? 'Make new code' : 'Remove'}
                   </button>
                 </span>
               ) : (

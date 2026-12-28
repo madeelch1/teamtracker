@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS riders (
   duty_from SMALLINT NOT NULL DEFAULT 420 COMMENT 'Duty may start by itself from this minute of the day, by the clock of the phone',
   duty_to SMALLINT NOT NULL DEFAULT 1320 COMMENT 'Until this minute of the day. Smaller than duty_from for a night shift.',
   watched_at BIGINT NULL COMMENT 'When the owner last had this rider open, so the phone sends more often',
-  UNIQUE KEY riders_name (team_id, name),
+  removed_at BIGINT NOT NULL DEFAULT 0 COMMENT 'When the owner removed the rider, 0 for never. Removed riders are hidden, and everything about them is kept.',
+  UNIQUE KEY riders_present_name (team_id, name, removed_at),
   UNIQUE KEY riders_code (code_hash),
   UNIQUE KEY riders_token (token_hash),
   CONSTRAINT riders_team FOREIGN KEY (team_id) REFERENCES teams (id)
