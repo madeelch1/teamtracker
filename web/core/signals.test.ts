@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { signalsOf } from './signals.ts'
+import { placeAt, signalsOf } from './signals.ts'
 import type { Log } from './store.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
@@ -113,6 +113,31 @@ test('a time that still goes on ends with a day that is over', () => {
   const logs = [online(MIN, false)]
   assert.deepEqual(signalsOf(logs, [], true, { start: T0, end: T0 + 10 * MIN }, T0 + 50 * MIN).offline, [{ start: T0 + MIN, end: T0 + 10 * MIN }])
   assert.deepEqual(signalsOf(logs, [], true, { start: T0, end: T0 + 60 * MIN }, T0 + 50 * MIN).offline, [{ start: T0 + MIN, end: null }])
+})
+const spot = (s: number, lat: number, accuracy: number | null = 8) => ({ recordedAt: T0 + s * S, lat, lng: 67, accuracy })
+test('a place between two positions, by the time', () => {
+  const line = [spot(0, 24), spot(4, 25), spot(100, 30)]
+  assert.deepEqual(placeAt(line, T0 + 1 * S), { lat: 24.25, lng: 67 })
+  assert.deepEqual(placeAt(line, T0 + 4 * S), { lat: 25, lng: 67 })
+})
+test('in a gap the nearest position counts, but only for ten seconds', () => {
+  const line = [spot(0, 24), spot(100, 30)]
+  assert.deepEqual([9, 50, 91, 109, 111].map((s) => placeAt(line, T0 + s * S)?.lat ?? null), [24, null, 30, 30, null])
+  assert.equal(placeAt([], T0), null)
+})
+test('a bad position gives no place', () => {
+  assert.equal(placeAt([spot(0, 24, 80)], T0), null)
+  assert.deepEqual(placeAt([spot(0, 24), spot(2, 99, 80), spot(4, 25)], T0 + 2 * S), { lat: 24.5, lng: 67 })
+  assert.equal(placeAt([spot(0, 24, null)], T0)?.lat, 24, 'one that does not know its accuracy counts')
+})
+test('possible hard braking, with its speeds and its place', () => {
+  const brake = (at: number, detail: object) => log(at, 'brake', { by: 'felt', before: 12, after: 1.5, peak: 5.1, jolt: 20, shape: [0, 5.1], ...detail })
+  const logs = [brake(T0 + 1 * S, {}), brake(T0 + 50 * S, { after: null, by: 'speed' }), brake(T0 + 2 * MIN, { before: 'x' }), brake(T0 + 20 * MIN, {})]
+  const { brakes } = signalsOf(logs, [], true, { start: T0, end: T0 + 10 * MIN }, 0, [spot(0, 24), spot(4, 25)])
+  assert.deepEqual(brakes, [
+    { at: T0 + 1 * S, before: 12, after: 1.5, peak: 5.1, by: 'felt', place: { lat: 24.25, lng: 67 } },
+    { at: T0 + 50 * S, before: 12, after: null, peak: 5.1, by: 'speed', place: null },
+  ])
 })
 test('nonsense from a phone is left out', () => {
   const s = signalsOf([

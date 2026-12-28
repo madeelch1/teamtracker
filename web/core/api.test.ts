@@ -727,15 +727,17 @@ test('only a tester sees what the phone felt, and only of their own riders', asy
   const [mine, other] = [await joined('Falcon', tester), await joined('Eagle')]
   const logs = [
     { id: uuid(1), at: T0 - 10 * MIN, kind: 'battery-low', detail: { percent: 10, charging: false } },
-    { id: uuid(2), at: T0 - 10 * MIN, kind: 'brake', detail: { peak: 6 } },
+    { id: uuid(2), at: T0 - 10 * MIN, kind: 'brake', detail: { by: 'felt', before: 10, after: 0, peak: 6 } },
     { id: uuid(3), at: T0 - 24 * 60 * MIN, kind: 'battery-low', detail: { percent: 20, charging: false } },
   ]
-  for (const r of [mine, other]) await api.sync(r.token, { shifts: [shift(5, T0 - 20 * MIN)], points: [], logs })
+  for (const [i, r] of [mine, other].entries())
+    await api.sync(r.token, { shifts: [shift(5 + i, T0 - 20 * MIN)], points: ride(50 + i * 10, 3, uuid(5 + i), T0 - 10 * MIN), logs })
   const signals = (session: string | undefined, id: string, date = '2026-12-20') => api.signals(session, id, date, 'Asia/Karachi')
   const seen = await signals(tester, mine.id)
   assert.equal(seen.status, 200)
   assert.deepEqual(seen.body.lowBattery, [{ at: T0 - 10 * MIN, percent: 10 }], 'of that day only')
-  assert.doesNotMatch(JSON.stringify(seen.body), /brak|peak/, 'braking is only collected')
+  assert.deepEqual(seen.body.brakes, [{ at: T0 - 10 * MIN, by: 'felt', before: 10, after: 0, peak: 6, place: { lat: 24.86, lng: 67.01 } }])
+  assert.doesNotMatch(JSON.stringify((await api.journey(owner, other.id, '2026-12-20', 'Asia/Karachi')).body), /brak|peak/, 'others never get it')
   assert.equal((await signals(tester, other.id)).status, 404)
   assert.equal((await signals(owner, other.id)).status, 404, 'an owner who is no tester')
   assert.equal((await signals(undefined, mine.id)).status, 401)

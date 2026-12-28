@@ -43,7 +43,7 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           <figcaption>The owner&apos;s website</figcaption>
           <img src="/sign-in-website.webp" width={1500} height={896} alt="A map with a rider's route, three stops and the list of riders" />
         </figure>
-        <img className="phone" src="/sign-in-app.webp" width={560} height={1120} alt="The rider's app on duty, with hours, distance, stops and breaks" />
+        <img className="phone" src="/sign-in-app.webp" width={560} height={1120} alt="The rider's app off duty, with the hours worked, Start duty and Change team" />
         <p className="about"><b>The rider&apos;s app</b><br />Sample data. Map © OpenMapTiles, OpenStreetMap</p>
       </div>
       <section>

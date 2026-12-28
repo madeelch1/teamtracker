@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
+import type { Signals } from '../../core/signals.ts'
 import { speedOf } from '../../core/speed.ts'
 import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
@@ -47,17 +48,28 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   }, [key])
   useRefresh(loadDay, onResult)
   const day = loaded?.key === key ? loaded.day : null
+  // Test readings, only for a tester. Others never ask for them, and the server would refuse.
+  const testUrl = owner.tester && rider && date ? `/api/riders/${rider.id}/signals?date=${date}&${common}` : null
+  const [readings, setReadings] = useState<{ url: string; signals: Signals } | null>(null)
+  const [readingsFailed, setReadingsFailed] = useState(false)
+  const loadReadings = useCallback(async (signal?: AbortSignal) => {
+    if (testUrl) setReadings({ url: testUrl, signals: await load(testUrl, signal) })
+  }, [testUrl])
+  const onReadings = useCallback((problem: unknown) => setReadingsFailed(!!problem), [])
+  useRefresh(loadReadings, onReadings)
+  const signals = readings?.url === testUrl ? readings.signals : null
   const [part, setPart] = useState<number | null>(null)
   useEffect(() => setPart(null), [rider?.id, date])
   const [bySpeed, setBySpeed] = useState(false)
   const shown = useMemo(() => rideOfDay(day, part), [day, part])
+  const brakes = useMemo(() => signals?.brakes.filter((b) => shown?.shifts.some((s) => b.at >= s.startedAt && b.at <= (s.endedAt ?? Infinity))), [signals, shown])
   const speed = useMemo(() => shown && speedOf(shown.journey), [shown])
 
   return (
     <div className="shell">
       <Nav page="map" owner={owner} />
       <main className="stage">
-        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={shown} speed={bySpeed ? speed : null} clicks={clicks} onSelect={choose} />
+        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={shown} speed={bySpeed ? speed : null} brakes={brakes} clicks={clicks} onSelect={choose} />
         {speed && (
           <div className="switch view" role="group" aria-label="What the route shows">
             <button type="button" aria-pressed={!bySpeed} onClick={() => setBySpeed(false)}>Route</button>
@@ -82,7 +94,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
             onDate={setChosenDate} speed={bySpeed ? speed : null} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
-            readings={owner.tester && date ? `/api/riders/${rider.id}/signals?date=${date}&${common}` : null} />
+            readings={testUrl ? { signals, failed: readingsFailed } : null} />
         )}
       </main>
     </div>

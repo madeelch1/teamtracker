@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
 import type { Journey } from '../../core/journey.ts'
 import type { Speed } from '../../core/speed.ts'
+import type { Signals } from '../../core/signals.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { Base } from './Base.tsx'
 import { call, copy } from './client.ts'
@@ -83,8 +84,8 @@ type Props = {
   teamId: number
   onShared: () => void
   onBase: () => void
-  /** Where the test readings are, for a tester only. */
-  readings: string | null
+  /** For a tester only. signals: null while they load. */
+  readings: { signals: Signals | null; failed: boolean } | null
 }
 
 export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, part, onPart, teamId, onShared, onBase, readings }: Props) {
@@ -116,7 +117,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, pa
           <ol className="timeline">
             {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} journey={day.journey} />)}
           </ol>
-          {readings && <TestReadings url={readings} />}
+          {readings && <TestReadings {...readings} />}
           <p className="note">Times are in your time zone.</p>
         </>
       )}

@@ -31,7 +31,7 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - Riders join with a team code and a rider code. Owners can always see both.
 - A rider works with one vendor (team) at a time. Changing team sends everything to the old team first, then stops. The new vendor never gets old rides. The only way back is to change team again with the old codes. Decided by Adeel on 28 December 2026.
 - Removing a rider is a soft delete: it only marks the rider in the database. No ride is ever deleted by a button. Decided by Adeel on 28 December 2026.
-- New sensor readings are first only recorded. Floors, battery, internet and GPS readings show only to the owners in `TEST_OWNERS`, and possible hard braking shows nowhere, until real rides show what can be trusted. Decided by Adeel on 29 December 2026.
+- New sensor readings are first only recorded. Floors, battery, internet and GPS readings show only to the owners in `TEST_OWNERS`, and so does possible hard braking, with its place (changed the same day, it was hidden first), until real rides show what can be trusted. Decided by Adeel on 29 December 2026.
 - Tracking runs only between Start duty and End duty, not on breaks. Sync is about every 30 seconds, or later when offline.
 - The rider app stays very simple: team name and code at the top, one main button.
 - Look: green and white, logo idea A. Show Adeel mock screens before changing the UI.

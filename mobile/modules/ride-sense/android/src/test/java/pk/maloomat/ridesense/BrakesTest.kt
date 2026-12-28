@@ -108,4 +108,24 @@ class BrakesTest {
     for (ms in 58_000L..76_000L step 2_000) brakes.speed(ms, 10f)
     assertNull(brakes.take(80_000))
   }
+
+  @Test fun `also after a short sleep, when the phone lies differently`() {
+    val brakes = Brakes()
+    for (ms in 0L..10_000L step 20) brakes.feel(ms, 0f, 0f, 9.81f)
+    for (ms in 13_000L..25_000L step 20) brakes.feel(ms, 9.81f, 0f, 0f)
+    for (ms in 8_000L..30_000L step 2_000) brakes.speed(ms, 10f)
+    assertNull(brakes.take(30_000))
+  }
+
+  @Test fun `the gyroscope may hand over its readings two seconds late`() {
+    val brakes = Brakes()
+    for (ms in 0L..30_000L step 20) {
+      val t = ms / 1000.0
+      brakes.feel(ms, pushed(t).toFloat(), 0f, 9.81f)
+      val late = ms - 2_000
+      if (late >= 0) brakes.turn(late, if (late in 20_400L..20_600L) 2.5f else 0.1f)
+      if (ms % 2_000 == 0L) brakes.speed(ms, stopping(t).toFloat())
+    }
+    assertEquals(2.5, brakes.take(30_000)!!.turn!!, 0.01)
+  }
 }

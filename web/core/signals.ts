@@ -1,4 +1,5 @@
 // What the phone noticed on duty besides its place, from its logs. Only testers see it, until real rides show that it is right.
+import type { LatLng, Point } from './journey.ts'
 import type { Log } from './store.ts'
 
 const S = 1000
@@ -11,6 +12,9 @@ const FLOOR_M = 3.2
 /** Shorter than this is a network change, or a floor passed on the way. */
 const BLINK_MS = 20 * S
 const VISIT_MS = 40 * S
+/** A moving phone saves a position every 2 to 4 seconds. */
+const NEAR_MS = 10 * S
+const GOOD_M = 50
 const GAP_MS = 60 * S
 
 /** end: null while it goes on. */
@@ -20,6 +24,9 @@ export type Visit = { floor: number; start: number; end: number }
 /** leaves: the rider drove on afterwards, so they were back on the ground. */
 export type StopTime = { number: number; start: number; end: number; leaves: boolean }
 type Air = { at: number; hPa: number }
+/** What may have been hard braking. Speeds in m/s, peak in m/s². place: null when no position is near in time. */
+export type Braking = { at: number; before: number; after: number | null; peak: number; by: string; place: LatLng | null }
+type Placed = Pick<Point, 'lat' | 'lng' | 'recordedAt' | 'accuracy'>
 export type Signals = {
   battery: { percent: number; charging: boolean | null; at: number } | null
   lowBattery: { percent: number; at: number }[]
@@ -27,6 +34,7 @@ export type Signals = {
   air: { hPa: number; at: number; lowest: number; highest: number } | null
   /** visits: null when there are not enough readings to tell. */
   floors: { number: number; start: number; visits: Visit[] | null }[]
+  brakes: Braking[]
 }
 type Detail = Record<string, unknown>
 type Note = { at: number; kind: string; detail: Detail }
@@ -98,11 +106,23 @@ function visitsOf(air: Air[], stop: StopTime): Visit[] | null {
   return out.filter((v) => v.floor !== 0 && v.end - v.start >= VISIT_MS)
 }
 
+/** Where the rider was at a time, from the positions around it, in order of time. The logs themselves hold no place. */
+export function placeAt(points: Placed[], at: number): LatLng | null {
+  const good = points.filter((p) => (p.accuracy ?? 0) <= GOOD_M && Math.abs(p.recordedAt - at) <= NEAR_MS)
+  const before = good.findLast((p) => p.recordedAt <= at)
+  const after = good.find((p) => p.recordedAt >= at)
+  const one = before ?? after
+  if (!one) return null
+  if (!before || !after || before.recordedAt === after.recordedAt) return { lat: one.lat, lng: one.lng }
+  const share = (at - before.recordedAt) / (after.recordedAt - before.recordedAt)
+  return { lat: before.lat + (after.lat - before.lat) * share, lng: before.lng + (after.lng - before.lng) * share }
+}
+
 /**
  * logs: in order of time. They may begin before the day and go on after it, so that a time over midnight is known.
- * onDuty: whether the rider is still recording.
+ * onDuty: whether the rider is still recording. points: the rider's positions of the day, in order of time.
  */
-export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day = { start: 0, end: Infinity }, now = 0): Signals {
+export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day = { start: 0, end: Infinity }, now = 0, points: Placed[] = []): Signals {
   const today = (x: { at: number }) => x.at >= day.start && x.at < day.end
   /** The part of these times that is in the day. */
   const cut = (list: Span[]) => list.flatMap((s) => {
@@ -126,5 +146,7 @@ export function signalsOf(logs: Log[], stops: StopTime[], onDuty: boolean, day =
     weakGps: cut(spans(notes, 'gps', (d) => d.good, onDuty)),
     air: last ? { hPa: last.hPa, at: last.at, lowest: own.reduce((a, b) => Math.min(a, b.hPa), 1100), highest: own.reduce((a, b) => Math.max(a, b.hPa), 0) } : null,
     floors: stops.map((s) => ({ number: s.number, start: s.start, visits: visitsOf(air, s) })),
+    brakes: notes.flatMap(({ at, kind, detail: d }) => (kind === 'brake' && today({ at }) && between(d.before, 0, 100) && between(d.peak, 0, 200)
+      ? [{ at, before: d.before, after: between(d.after, 0, 100) ? d.after : null, peak: d.peak, by: d.by === 'felt' ? 'felt' : 'speed', place: placeAt(points, at) }] : [])),
   }
 }

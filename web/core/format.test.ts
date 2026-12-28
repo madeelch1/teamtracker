@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, kilometres, miles, clock, hours, today, statusNote, stopWords, minuteOfDay } from './format.ts'
+import { duration, kilometres, miles, clock, hours, today, statusNote, stopWords, minuteOfDay, brakeWords } from './format.ts'
 
 const PK = 'Asia/Karachi'
 const NOW = Date.parse('2026-12-20T12:52:00Z') // 17:52 in Pakistan
@@ -68,4 +68,9 @@ test('a stop says what is known about it, and never more', () => {
 
 test('a minute of the day reads like a clock', () => {
   assert.deepEqual([0, 420, 720, 1320, 1439].map(minuteOfDay), ['12 AM', '7 AM', '12 PM', '10 PM', '11:59 PM'])
+})
+
+test('possible hard braking says it may be wrong, and its speeds', () => {
+  assert.equal(brakeWords({ before: 12, after: 1.5 }), 'Hard braking? 43 to 5 km/h')
+  assert.equal(brakeWords({ before: 12, after: null }), 'Hard braking? From 43 km/h')
 })

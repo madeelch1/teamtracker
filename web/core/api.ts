@@ -202,7 +202,7 @@ export function createApi(deps: {
     })
   }
 
-  /** What the phone noticed besides its place. Braking is only collected, so it is not in here. */
+  /** What the phone noticed besides its place, for testers. */
   async function signalsFor(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
     if (!isTester(team)) return fail(404, 'Not found.')
     const range = dayRange(date, zone)
@@ -213,7 +213,7 @@ export function createApi(deps: {
     const stops = segments.flatMap((s, i) => (s.type === 'stop' ? [{ number: s.stopNumber ?? 0, start: s.start, end: s.end, leaves: segments[i + 1]?.type === 'trip' }] : []))
     const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
     const latest = day.shifts.at(-1)
-    return ok(signalsOf(logs, stops, latest?.endedAt === null && latest.kind !== 'break', range, now()))
+    return ok(signalsOf(logs, stops, latest?.endedAt === null && latest.kind !== 'break', range, now(), day.points))
   }
 
   return {

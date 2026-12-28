@@ -49,6 +49,12 @@ export function statusNote(
   return today(r.lastSeenAt, timeZone) === today(now, timeZone) ? `Last seen ${when(r.lastSeenAt)}, ${duration(age)} ago` : `Last seen ${when(r.lastSeenAt)}`
 }
 
+/** Speeds in m/s. The question mark stays until real rides show which ones are right. */
+export function brakeWords(b: { before: number; after: number | null }): string {
+  const kmh = (v: number) => Math.round(v * 3.6)
+  return b.after === null ? `Hard braking? From ${kmh(b.before)} km/h` : `Hard braking? ${kmh(b.before)} to ${kmh(b.after)} km/h`
+}
+
 /** What is known about a stop. Walking is a guess from the GPS, so it says possible. */
 export function stopWords(s: { start: number; end: number; onFoot?: boolean; atBase?: boolean }): string {
   const long = duration(s.end - s.start)

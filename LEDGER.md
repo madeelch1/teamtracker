@@ -395,3 +395,13 @@ Format:
 - **Request:** Go live.
 - **Action:** Ran the upgrade 2026-12-28-keep-removed-riders.sql on the live TiDB, with the same number of rows before and after. Merged change-team to main, which deploys the website: soft remove, test readings for owners in `TEST_OWNERS`, and the privacy page. No APK. The reviews found one more fault, logs of the same millisecond in the wrong order, fixed before the merge. Correction to the entry before: Vercel skipped the branch, so there was no preview deployment.
 - **Why:** So that Remove no longer deletes rides.
+
+## 2026-12-29 00:42 +0500 | Adeel
+- **Request:** Say what 1.2.4 contains before building it. Add Adeel's sign-in to `TEST_OWNERS` on Vercel.
+- **Action:** Listed the contents in the chat, nothing built. Added the setting for Production. The redeploy that makes it work waits for Adeel, because Vercel asks for a code sent by email.
+- **Why:** To see the test readings on the website.
+
+## 2026-12-29 00:46 +0500 | Adeel
+- **Request:** Show possible hard braking with its position to Adeel's sign-in too, for testing. Build 1.2.4. Put a picture of the newest app, with Change team, on the sign-in page.
+- **Action:** Testers see possible hard braking in the test readings and on the map. The place comes from the positions around that time, so the logs still hold none. New picture of the off duty screen of 1.2.4 with made-up names. Version set to 1.2.4, release notes written. The APK is built on GitHub as a test version, and riders are not told about it yet.
+- **Why:** To test the app end to end on a real phone.

@@ -109,6 +109,7 @@ export async function previewApi(): Promise<Api> {
   const log = (minute: number, kind: string, detail: object) => ({ id: randomUUID(), at: began + minute * MIN, kind, detail })
   const logs = [
     log(0, 'internet', { on: true, by: 'mobile' }), log(50, 'internet', { on: false, by: null }), log(57, 'internet', { on: true, by: 'mobile' }),
+    log(37, 'brake', { by: 'felt', before: 11.8, after: 1.2, peak: 5.6 }), log(200, 'brake', { by: 'speed', before: 13, after: 4, peak: 1.1 }),
     log(150, 'battery-low', { percent: 20, charging: false }), log(200, 'battery', { percent: 12, charging: true }),
     ...Array.from({ length: 200 }, (_, m) => log(m, 'air', { hPa: Array(6).fill(m >= 16 && m < 28 ? 1008.5 : 1010) })),
   ]

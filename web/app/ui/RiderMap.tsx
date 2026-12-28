@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { clock, count, duration, stopWords } from '../../core/format.ts'
+import { brakeWords, clock, count, duration, stopWords } from '../../core/format.ts'
 import { rideEnds } from '../../core/journey.ts'
+import type { Braking } from '../../core/signals.ts'
 import { BANDS, type Speed } from '../../core/speed.ts'
 import type { Day, Rider } from './types.ts'
 
@@ -77,6 +78,8 @@ type Props = {
   day: Day | null
   /** Set to colour the route by speed. */
   speed?: Speed | null
+  /** What may have been hard braking, for a tester only. */
+  brakes?: Braking[]
   /** Set to frame every rider. The map moves again only when this text changes. */
   overview?: string
   /** Changes on every click, so clicking the same rider again brings them back into view. */
@@ -84,7 +87,7 @@ type Props = {
   onSelect: (id: string) => void
 }
 
-export function RiderMap({ riders, selectedId, day, speed = null, overview, clicks, onSelect }: Props) {
+export function RiderMap({ riders, selectedId, day, speed = null, brakes, overview, clicks, onSelect }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
   const shownFor = useRef('')
@@ -187,6 +190,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, overview, clic
     for (const s of stops) if (!s.atBase) pins.push(noted('stop', String(s.stopNumber), [s.lng!, s.lat!], stopWords(s), colorOf(s)))
     for (const s of slow) pins.push(noted('slow', '', s.path[Math.floor(s.path.length / 2)], `Slow ${duration(s.end - s.start)} (possible traffic)`, SLOW))
     for (const s of day?.journey.shortStops ?? []) pins.push(noted('short', '', [s.lng, s.lat], `Short stop ${duration(s.end - s.start)}`, HERE))
+    for (const b of brakes ?? []) if (b.place) pins.push(noted('brake', '!', [b.place.lng, b.place.lat], `${brakeWords(b)}, ${clock(b.at)}`, ''))
     const all = path.flat()
     const ends = day && all.length ? rideEnds(day.journey, day.shifts) : null
     if (ends) {
@@ -203,7 +207,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, overview, clic
       map.off('moveend', place)
       pins.forEach((p) => p.remove())
     }
-  }, [map, day, speed])
+  }, [map, day, speed, brakes])
 
   // With nobody chosen, show every rider. Those far from the first, such as in another country, are left out of the frame.
   useEffect(() => {
