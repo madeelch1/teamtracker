@@ -35,7 +35,7 @@ Open `http://localhost:3000`. With no `DATABASE_URL` set, **Sign in to the previ
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
 | `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs owners' sessions and encrypts rider codes, so changing it makes every rider join again. |
 
-`TEST_OWNERS` is a setting on Vercel: the emails of owners who see what is still being tested, with commas between them. Nothing is being tested on the website now. Deploy again after changing it.
+`TEST_OWNERS` is a setting on Vercel: the emails of owners who see what is still being tested, with commas between them. They now see hard braking, sharp turns and sudden speed-ups from app 1.3.0. Deploy again after changing it.
 
 `GOOGLE_CLIENT_ID` is a setting, not a secret. Set it when you use your own Google project.
 
@@ -81,7 +81,7 @@ Then build the APK:
 3. The APK appears in **Releases** as a pre-release with its own link, for testing. `/get-app` keeps giving everyone the last tested app. To give it to everyone at once, tick **Make it the main download** and skip step 4.
 4. After the test, make it the main download: `gh release edit v1.2.4 --prerelease=false --latest`. `/get-app` then links to it. If you use your own copy of this repo, change the link in `web/app/get-app/page.tsx`.
 
-Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.4.apk`, and the workflow stops if that version is already released. Once a version is the main download, set it in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
+Before a build, set the new version in [app.config.js](../mobile/app.config.js). It is shown in the app and in the file name, such as `teamtracker-1.2.4.apk`, and the workflow stops if that version is already released. App 1.3.0 needs `POST /api/history`, so deploy the website before you share it. Once a version is the main download, set it in [appVersion.ts](../web/core/appVersion.ts), so phones with an older app are told. Every APK is signed with the same template key, so a new version installs over the old one and keeps the rider joined.
 
 ## Ride test
 

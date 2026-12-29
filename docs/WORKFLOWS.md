@@ -9,12 +9,12 @@ Approved by Adeel on 2026-12-20. Scope and reasons are in [PRD.md](PRD.md).
 | Screen | What is on it |
 |---|---|
 | Join | Team code, rider code, what is recorded, **I agree**, **Join** |
-| Off duty (white) | Hours today, this week and in total. **Start duty**, and a **Change team** link |
+| Off duty (white) | Hours today, with distance, average and top speed, stops, riding and breaks. **Start duty**, and the links **History**, **Change team** and **Help** |
 | Change team | The two codes of the new team, what happens to the old rides, **I agree**, **Cancel** and **Change team** |
-| On duty (green) | Time worked, distance, stops, breaks. **Break** and **End duty** |
+| On duty (green) | Time worked, distance, average and top speed, stops, riding and breaks. **Break** and **End duty** |
 | On a break (light green) | Length of the break. **Resume** and **End duty** |
 | End of the day | Hours worked, distance, stops, breaks. **Done** |
-| My hours | Each day this week, and the total |
+| History | A bar for each of five days: riding, not moving and break. The arrows go back five days at a time, as far as the rider worked. Tapping a bar shows that day's hours, distance, average and top speed. Hours are always there. The other numbers of past days need internet, and are the same as the owner's. |
 | Help | Tips and phone settings |
 
 Team name and code are always at the top, and the version number at the bottom.
@@ -185,7 +185,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | On foot (possible) | A stop where the phone moved at least 60 m at 1.5 to 8 km/h, and at least 25 m from where the stop began. A guess, so it always says possible. Only for app 1.1.3 and later: positions from older apps are too far apart to tell. Any other stop says "Here". |
 | Slow (possible traffic) | At least 2 minutes of a trip under 10 km/h that still gets 100 m along the road. A guess from the speed, not live traffic. It changes no totals. |
 | At the base | A stop within 100 m of the place the owner chose |
-| Ride | A day is cut into rides at every stop of 15 minutes or more and at every break. Less than 300 m between two such stops is not a ride. Choosing a ride shows only that ride on the map, with arrows for the direction and the times of its start and end. A ride that goes on has no end yet. |
+| Ride | A day is cut into rides at every stop of 10 minutes or more, at 10 minutes or more without data, at every break, and at End duty. Less than 300 m between two of these is not a ride. Choosing a ride shows only that ride on the map, with arrows for the direction and the times of its start and end. A ride that goes on has no end yet. |
 | Trip | Movement between two stops |
 | No data | More than 2 minutes between points while on duty. Up to 10 minutes of silence at one place counts as part of the stop. |
 | Distance | Sum of the gaps between accurate points. An estimate. While the phone's own speed says it stands still, GPS drift is neither drawn nor counted. |
@@ -197,9 +197,9 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
 | Problems of the phone | From the phone's logs, on duty only. Battery about every 15 minutes, and from app 1.2.4 at 20, 10 and 5%, internet and location on or off, and 3 minutes without a good position. The logs hold no place: the website takes it from the positions within 2 minutes of the beginning. Without one there is no mark on the map. Every owner sees them for their own riders. |
 | Low battery in the list | The latest level is 20% or less, was logged in the last hour before the rider's latest position or since, and that position belongs to this duty. When a signal is lost, it may tell why. |
 | Floors | Not shown to anyone now. The phone still logs the air pressure, and the calculation stays in `web/core/signals.ts` with its tests. Each stop's air pressure is compared with its own beginning, and with its end when the rider drove on. 3.2 m is one floor, and a visit is 40 seconds or longer. Needs a phone with a barometer. |
-| Possible hard braking | Not shown to anyone now. App 1.2.4 logs it when the phone feels a push of 2.5 m/s² along the ground for 0.4 seconds, or the speed drops by 3 m/s² or more. Real rides showed that these are mostly normal traffic, so a later app will use the speed only. |
+| Hard braking, sharp turns, sudden speed-ups | From app 1.3.0, from the speed and direction of the GPS only, never from how the phone tilts. Hard braking and a sudden speed-up: at least 10 km/h each second, and 20 km/h in all. A sharp turn: at least 30 degrees at 20 km/h or more, with a pull to the side of 4 m/s² or more. A change that is undone at once is a GPS error. The same thing is told once in 10 seconds. The limits are a first guess: only owners in `TEST_OWNERS` see them, with the time, speeds and place, until real rides show that they are right. |
 | Automatic start | From app 1.2.2, when the owner turned it on and the rider agreed. Duty starts when the phone notices driving within the duty hours, 7 AM to 10 PM unless the owner changes them. It ends by itself after the duty hours, once parked. After End duty it waits for the next duty hours, and it never ends a break. |
-| Recording | From app 1.2.2: every 4 seconds on a straight road, every 2 seconds in a turn, about once a minute when parked |
+| Recording | From app 1.2.2: every 4 seconds on a straight road, every 2 seconds in a turn, about once a minute when parked. From app 1.3.0 the phone looks at the GPS every second above 20 km/h, or every 2 seconds with less than 20% battery, but still keeps as few. Only around hard braking, a sharp turn or a sudden speed-up it keeps every position for some seconds. |
 | Sending | From app 1.2.3: about once a minute, and every 5 seconds while a moving rider is watched by the owner or by somebody with a shared link. Older apps send every 15 seconds while moving. |
 | Names | When the owner changes the team's name, the app shows it after its next upload, from app 1.2.3 |
 | Wrong codes | Limited attempts |

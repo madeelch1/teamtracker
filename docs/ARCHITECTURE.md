@@ -55,6 +55,7 @@ flowchart LR
 |---|---|---|
 | App | `POST /api/join` | Team code and rider code. Returns the phone's token. |
 | App | `POST /api/sync` | Batch of points and duty start/end times, with the token. From app 1.2.1 also what the phone felt at each point, and its counter since it was switched on, which shows a wrong clock. From 1.2.2 it is packed with gzip and carries logs of how the app ran. From 1.2.3 duty times carry the counter too, and the phone says when it was switched on by the server's clock, so a wrong clock is corrected. Returns the IDs saved, the newest app version, the rider's duty hours, the names of the team and the rider, the server's time, and whether somebody is watching: the owner, or a viewer of a shared link. |
+| App | `POST /api/history` | From app 1.3.0: distance, riding time, average and top speed of up to five of the rider's own days |
 | Website | `/api/session`, `/api/team`, `/api/teams/*`, `/api/riders/*`, `/api/summary` | Google sign-in, then the owner's own teams |
 | Android | App | From 1.2.2: the rider began to drive, the phone restarted, or the app was updated. Our Kotlin recorder then goes on without the app being opened, and keeps each position until the app has saved it. |
 | Website | `/api/share/:token` | One rider's live location, for 4 hours |

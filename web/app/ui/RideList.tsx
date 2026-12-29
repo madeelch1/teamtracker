@@ -1,5 +1,5 @@
 'use client'
-import { clock, duration, kilometres, stopWords } from '../../core/format.ts'
+import { clock, duration, kilometres, pauseWords } from '../../core/format.ts'
 import { onlyRide, type Journey } from '../../core/journey.ts'
 import { averageKmh, speedOf } from '../../core/speed.ts'
 
@@ -9,16 +9,10 @@ type Props = {
   onReplay?: (index: number) => void
 }
 
-/** The day cut into rides at long stops. Choosing one shows only that ride on the map. */
+/** The day cut into rides. Choosing one shows only that ride on the map. */
 export function RideList({ journey, part, onPart, onReplay }: Props) {
   const rides = journey.rides ?? []
   if (rides.length < 2) return null
-  /** What the rider did before this ride, if it was one stop. */
-  const pause = (i: number) => {
-    const [from, to] = [rides[i - 1].end, rides[i].start]
-    const stops = journey.segments.filter((s) => s.type !== 'trip' && s.start < to && s.end > from)
-    return stops.length === 1 && stops[0].type === 'stop' ? stopWords(stops[0]) : `Stopped ${duration(to - from)}`
-  }
   const speeds = (i: number) => {
     const ride = onlyRide(journey, i)
     const speed = speedOf(ride)
@@ -38,7 +32,7 @@ export function RideList({ journey, part, onPart, onReplay }: Props) {
       <ol>
         {rides.map((r, i) => (
           <li key={r.start}>
-            {i > 0 && <p className="pause">{pause(i)}, {clock(rides[i - 1].end)} to {clock(r.start)}</p>}
+            {i > 0 && <p className="pause">{pauseWords(journey, i)}, {clock(rides[i - 1].end)} to {clock(r.start)}</p>}
             <div className={i === part ? 'one on' : 'one'}>
               <button type="button" aria-pressed={i === part} onClick={() => onPart(i === part ? null : i)}>
                 <b>Ride {i + 1}</b><b>{kilometres(r.distanceM)}</b>

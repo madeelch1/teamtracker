@@ -435,3 +435,18 @@ Format:
 - **Request:** For every owner: average and top speed for the day and each ride, replay at 120 times, three speed colours, buttons for arrows and for start and end, a clean map when all rides show, icons for battery, internet, location and GPS problems, a low battery in the list of riders, and no test readings any more. Push the website first. Then mocks of the history in the rider app and of braking.
 - **Action:** Approved on mocks with real days, which stay on the PC. Built with tests and tried on computer and phone size. Problems of the phone now come with the day, so the page asks the server once instead of twice. The app is unchanged, and no APK was built.
 - **Why:** Owners should see how a day went without studying the map.
+
+## 2026-12-30 00:27 +0500 | Adeel
+- **Request:** Approved the History and braking screens. Build the next app, and say when the website changes are live. Always write the test first, then the code.
+- **Action:** The website changes of 29 December are live. App 1.3.0 is written, tests first: History, average and top speed for the rider, and hard braking, sharp turns and sudden speed-ups from the speed only. Reviews found wrong totals on the day of the update and with a wrong phone clock, and positions missing around a braking. All fixed, with tests that failed first. It will be a test build, not the main download.
+- **Why:** The battery use of the GPS every second must be measured on a real ride before all riders get it.
+
+## 2026-12-30 00:27 +0500 | Adeel
+- **Request:** Rides before and after End duty were shown as one ride with one replay. Also start a new ride after 10 to 20 minutes without moving.
+- **Action:** End duty now ends a ride. A new ride starts after 10 minutes without moving, before 15, and after 10 minutes without data. Checked on the real days, reading only.
+- **Why:** The rider was far away by then, so one replay joined two places.
+
+## 2026-12-30 00:27 +0500 | Adeel
+- **Request:** The demo page needs the replay. Take all real trips off it and show made-up rides that follow the pattern of real ones, without speeds.
+- **Action:** To be built next, and shown to Adeel before it goes live. Nothing will be deleted from the database.
+- **Why:** Real rides should not be public any more.

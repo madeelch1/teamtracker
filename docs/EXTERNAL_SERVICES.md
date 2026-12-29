@@ -38,6 +38,7 @@ All map requests go to one host, with no API key:
 |---|---|---|
 | `POST /api/join` | Rider app | Team code and rider code, limited attempts |
 | `POST /api/sync` | Rider app | Phone's secret token |
+| `POST /api/history` | Rider app, from 1.3.0 | Phone's secret token. The rider's own days only, up to five at a time. |
 | `GET /api/riders`, `GET /api/riders/:id/journey?date=&zone=` | Website | Signed-in owner, own team only |
 | `POST /api/riders`, `DELETE /api/riders/:id`, `POST /api/riders/:id/code` | Website | Signed-in owner, own team only |
 | `POST` and `DELETE /api/riders/:id/share` | Website | Signed-in owner, own team only |

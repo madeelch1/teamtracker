@@ -32,7 +32,9 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - A rider works with one vendor (team) at a time. Changing team sends everything to the old team first, then stops. The new vendor never gets old rides. The only way back is to change team again with the old codes. Decided by Adeel on 28 December 2026.
 - Removing a rider is a soft delete: it only marks the rider in the database. No ride is ever deleted by a button. Decided by Adeel on 28 December 2026.
 - Every owner sees their riders' battery level, no internet, location off and weak GPS, as icons without counts. Floors, air pressure and braking felt by the phone are shown to nobody. Decided by Adeel on 29 December 2026, instead of showing them to the owners in `TEST_OWNERS`.
-- Hard braking will come from the speed only, never from how the phone tilts, in the next app version. Few app versions: collect changes into one. Decided by Adeel on 29 December 2026.
+- Hard braking, sharp turns and sudden speed-ups come from the speed and direction only, never from how the phone tilts. Built in app 1.3.0. Only owners in `TEST_OWNERS` see them until real rides show that the limits are right. Few app versions: collect changes into one. Decided by Adeel on 29 December 2026.
+- App 1.3.0 is a test build. Its battery use is measured on a real ride before other riders get it. Approved with the History screen by Adeel on 30 December 2026.
+- A new ride starts after 10 minutes without moving or without data, after a break, and after End duty. Decided by Adeel on 30 December 2026.
 - Speeds have three colours: under 15, 15 to 59, 60 km/h and over. The replay always runs at 120 times. With all rides shown the map stays clean, without start and end. Decided by Adeel on 29 December 2026.
 - Tracking runs only between Start duty and End duty, not on breaks. Sync is about every 30 seconds, or later when offline.
 - The rider app stays very simple: team name and code at the top, one main button.

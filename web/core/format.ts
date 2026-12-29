@@ -1,4 +1,5 @@
 // Text shown on the website. Without a time zone, times are in the viewer's own.
+import type { Journey, Ride } from './journey.ts'
 import type { Status } from './rules.ts'
 
 export const STATUS_WORDS: Record<Status, string> = { on_duty: 'On duty', on_break: 'On a break', no_signal: 'No signal', off_duty: 'Off duty' }
@@ -54,6 +55,19 @@ export function stopWords(s: { start: number; end: number; onFoot?: boolean; atB
   const long = duration(s.end - s.start)
   if (s.atBase) return `At the base ${long}`
   return s.onFoot ? `On foot ${long} (possible)` : `Here ${long}`
+}
+
+/** What the rider did between a ride and the one before it. */
+export function pauseWords({ segments, rides }: Pick<Journey, 'segments'> & { rides: Pick<Ride, 'start' | 'end'>[] }, index: number): string {
+  const [from, to] = [rides[index - 1].end, rides[index].start]
+  const long = duration(to - from)
+  const between = segments.filter((s) => s.start < to && s.end > from)
+  const known = between.reduce((sum, s) => sum + Math.min(s.end, to) - Math.max(s.start, from), 0)
+  if (!between.length) return `Off duty ${long}`
+  if (to - from - known > 60_000) return `Stopped and off duty ${long}`
+  if (between.length > 1) return `Stopped ${long}`
+  const [only] = between
+  return only.type === 'stop' ? stopWords(only) : `${{ no_data: 'No data', break: 'Break', trip: 'Stopped' }[only.type]} ${long}`
 }
 
 /** What the owner reads about hard braking, a sharp turn or a sudden speed-up. */

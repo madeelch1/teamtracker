@@ -46,7 +46,7 @@ type LngLat = [number, number]
 /** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
 export type Journey = {
   segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number
-  /** The day cut into rides at every long stop, break or End duty, so each can be shown on its own. */
+  /** The day cut into rides at every long stop, long time without data, break or End duty, so each can be shown on its own. */
   rides: Ride[]
   slow: Slow[]
   shortStops: ShortStop[]
@@ -78,7 +78,7 @@ const SPIKE_M = 100
 const MAX_SPEED_MS = 120 / 3.6 // faster than this from the last good point is a GPS error
 const TRUST_GAP_MS = 5 * 60_000 // after this long without a good point, start again from the next one
 const GOOD_ACCURACY_M = 30 // weaker points are left out of the line when better ones are around
-const LONG_STOP_MS = 15 * 60_000 // a stop this long ends a ride
+const LONG_STOP_MS = 10 * 60_000 // a stop, or a time without data, this long ends a ride
 const MIN_RIDE_M = 300 // less than this between two long stops is moving around, not a ride
 const BASE_RADIUS_M = 100
 const WALK_MS = [1.5 / 3.6, 8 / 3.6] // slower is GPS drift, faster is a vehicle
@@ -192,9 +192,9 @@ function offDuty(windows: { startedAt: number | null; endedAt: number | null }[]
 }
 
 type Cut = { start: number; end: number }
-/** Cuts the day at every long stop, break and End duty. A stretch without any riding is not a ride. */
+/** Cuts the day at every long stop, long time without data, break and End duty. A stretch without any riding is not a ride. */
 function splitRides(segments: Segment[], offDuty: Cut[], drawn: Point[][], slow: Slow[], shortStops: ShortStop[], withPace: boolean): Ride[] {
-  const long = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
+  const long = segments.filter((s) => s.type === 'break' || ((s.type === 'stop' || s.type === 'no_data') && s.end - s.start >= LONG_STOP_MS))
   const cuts = [...long, ...offDuty].sort((a, b) => a.start - b.start || a.end - b.end)
   const bounds = [-Infinity, ...cuts.flatMap((c) => [c.start, c.end]), Infinity]
   const rides: Ride[] = []
