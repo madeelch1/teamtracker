@@ -460,3 +460,8 @@ Format:
 - **Request:** Made-up rides with replay on the demo, without speeds, and no real trips.
 - **Action:** Built, tests first: seven made-up riders on public roads, two weeks up to now, with replay of a duty or a ride. The option to show a real team on the demo is gone, with its API. Nothing was deleted from the database, and no column was changed. Waits for Adeel's yes before it goes live.
 - **Why:** Visitors should see what the website does without seeing where real people were.
+
+## 2026-12-30 01:00 +0500 | Adeel
+- **Request:** Build the next app, and fix the rides on the website.
+- **Action:** The ride fixes and the days for the app's History went live after a data review, a test review and a release check, without blockers. Then one APK of 1.3.0 was started on GitHub as a test build. The main download stays 1.2.4.
+- **Why:** The app's History needs the website first. Other riders get 1.3.0 only after the battery is measured on a real ride.
