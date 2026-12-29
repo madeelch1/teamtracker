@@ -2,15 +2,15 @@
 import { useState } from 'react'
 import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
 import type { Journey } from '../../core/journey.ts'
-import type { Speed } from '../../core/speed.ts'
-import type { Signals } from '../../core/signals.ts'
+import { averageKmh, type Speed } from '../../core/speed.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { Base } from './Base.tsx'
 import { call, copy } from './client.ts'
+import { PhoneHealth } from './PhoneHealth.tsx'
+import type { Kind } from './problems.ts'
 import { RideList } from './RideList.tsx'
 import { SpeedView } from './SpeedView.tsx'
 import { StatusTag } from './StatusTag.tsx'
-import { TestReadings } from './TestReadings.tsx'
 import type { Day, Rider } from './types.ts'
 
 const WORDS = { start: 'Start duty', resume: 'Resumed', end: 'End duty', latest: 'Latest update' }
@@ -77,19 +77,25 @@ function Share({ rider, teamId, onChange }: { rider: Rider; teamId: number; onCh
 type Props = {
   rider: Rider; day: Day | null; date: string; maxDate: string; now: number
   onDate: (date: string) => void
-  /** Set while the map shows speeds. */
+  /** Of the whole day. Null when no speed is known. */
   speed: Speed | null
+  /** Set while the map shows speeds: those of what it shows. */
+  chart: Speed | null
   part: number | null
   onPart: (index: number | null) => void
   teamId: number
   onShared: () => void
   onBase: () => void
-  /** For a tester only. signals: null while they load. */
-  readings: { signals: Signals | null; failed: boolean } | null
+  /** Plays one ride, or the whole day with null. Not set when there is nothing to play. */
+  onReplay?: (index: number | null) => void
+  /** Which problem of the phone the map shows. */
+  problem: Kind | null
+  onProblem: (kind: Kind | null) => void
 }
 
-export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, part, onPart, teamId, onShared, onBase, readings }: Props) {
+export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, chart, part, onPart, teamId, onShared, onBase, onReplay, problem, onProblem }: Props) {
   const stops = day?.journey.segments.filter((s) => s.type === 'stop').length ?? 0
+  const average = day && averageKmh(day.journey)
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
       <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
@@ -106,18 +112,25 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, pa
             <p><strong>{hours(day.workedMs)}</strong>Worked</p>
             <p><strong>{kilometres(day.journey.distanceM)}</strong>{miles(day.journey.distanceM)}, estimated</p>
           </div>
+          {speed && (
+            <dl className="totals first">
+              <div><dt>Average speed</dt><dd>{average ? `${Math.round(average)} km/h` : '–'}</dd></div>
+              <div><dt>Top speed</dt><dd>{speed.fastest ? `${Math.round(speed.fastest.kmh)} km/h, ${clock(speed.fastest.at)}` : '–'}</dd></div>
+            </dl>
+          )}
           <dl className="totals">
             <div><dt>Riding</dt><dd>{hours(day.journey.tripMs)}</dd></div>
             <div><dt>{count(stops, 'stop')}</dt><dd>{hours(day.journey.stopMs)}</dd></div>
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
-          {speed && <SpeedView speed={speed} />}
+          {onReplay && <button type="button" className="main" onClick={() => onReplay(null)}>▶ {day.journey.rides.length > 1 ? 'Replay the whole day' : 'Replay the ride'}</button>}
+          {day.phone && <PhoneHealth phone={day.phone} open={problem} onOpen={onProblem} />}
+          {chart && <SpeedView speed={chart} />}
           <Base day={day} teamId={teamId} onChange={onBase} />
-          <RideList journey={day.journey} part={part} onPart={onPart} />
+          <RideList journey={day.journey} part={part} onPart={onPart} onReplay={onReplay} />
           <ol className="timeline">
             {timeline(day.shifts, day.journey.segments).map((e, i) => <Row key={i} entry={e} journey={day.journey} />)}
           </ol>
-          {readings && <TestReadings {...readings} />}
           <p className="note">Times are in your time zone.</p>
         </>
       )}

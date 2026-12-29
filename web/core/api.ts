@@ -9,7 +9,7 @@ import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, we
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
 import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
-import { signalsOf } from './signals.ts'
+import { batteryIn, phoneOf } from './signals.ts'
 import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
@@ -23,6 +23,9 @@ const WATCHED_MS = 45_000
 const SHARE_MS = 4 * 3_600_000
 /** Logs this long before and after a day tell what was going on at midnight. */
 const AROUND_MS = 12 * 3_600_000
+/** A battery level this long before the last sign of a rider still counts. The phone logs it every 15 minutes. */
+const LEVEL_MS = 3_600_000
+const LOW_PERCENT = 20
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
 const AT_ONCE = 8
@@ -123,10 +126,14 @@ export function createApi(deps: {
     const monday = date && weekStart(date, zone)
     if (!day || !monday) return fail(400, 'Not a valid time zone.')
     const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, monday, day.end)])
+    // Only on duty and once this duty has a position, since a phone may be charged afterwards. A lost signal may be a battery that ran out.
+    const seen = rows.flatMap((r) => (r.onDuty && r.lastSeenAt !== null && (r.onBreak || r.lastSeenAt >= (r.since ?? 0)) ? [{ riderId: r.id, since: r.lastSeenAt - LEVEL_MS }] : []))
+    const levels = new Map((seen.length ? await store.batteries(seen) : []).map((l) => [l.riderId, batteryIn(l)?.percent ?? null]))
+    const lowOf = (id: string) => { const percent = levels.get(id) ?? null; return percent !== null && percent <= LOW_PERCENT ? percent : null }
     const riders = rows.map((r) => {
       const own = shifts.filter((s) => s.riderId === r.id)
       return {
-        id: r.id, name: r.name, ...place(r), since: r.onDuty ? r.since : null, dutyEndedAt: r.onDuty ? null : r.dutyEndedAt,
+        id: r.id, name: r.name, ...place(r), lowBattery: lowOf(r.id), since: r.onDuty ? r.since : null, dutyEndedAt: r.onDuty ? null : r.dutyEndedAt,
         workedTodayMs: timeIn(own, 'work', day.start, day.end, openUntil(r)),
         workedWeekMs: timeIn(own, 'work', monday, day.end, openUntil(r)),
         sharedUntil: r.sharedUntil !== null && r.sharedUntil > now() ? r.sharedUntil : null,
@@ -192,6 +199,8 @@ export function createApi(deps: {
       endedAt: s.endedAt === null ? null : Math.min(s.endedAt, range.end),
     }))
     const lastPoint = day.points.at(-1)?.recordedAt ?? 0
+    const latest = day.shifts.at(-1)
+    const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
     // A break still going on is drawn up to now.
     const drawn = shifts.map((s) => (s.kind === 'break' && s.endedAt === null ? { ...s, endedAt: Math.min(now(), range.end) } : s))
     return ok({
@@ -199,21 +208,8 @@ export function createApi(deps: {
       workedMs: timeIn(shifts, 'work', range.start, range.end, lastPoint),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
       journey: buildJourney(day.points, drawn, team.base, true),
+      phone: phoneOf(logs, latest?.endedAt === null && latest.kind !== 'break', range, now(), day.points, day.shifts),
     })
-  }
-
-  /** What the phone noticed besides its place, for testers. */
-  async function signalsFor(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
-    if (!isTester(team)) return fail(404, 'Not found.')
-    const range = dayRange(date, zone)
-    if (!range) return fail(400, 'Not a valid date or time zone.')
-    const day = await store.day(team.id, riderId, range.start, range.end)
-    if (!day) return NO_RIDER
-    const { segments } = buildJourney(day.points, day.shifts, team.base, true)
-    const stops = segments.flatMap((s, i) => (s.type === 'stop' ? [{ number: s.stopNumber ?? 0, start: s.start, end: s.end, leaves: segments[i + 1]?.type === 'trip' }] : []))
-    const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
-    const latest = day.shifts.at(-1)
-    return ok(signalsOf(logs, stops, latest?.endedAt === null && latest.kind !== 'break', range, now(), day.points))
   }
 
   return {
@@ -279,8 +275,6 @@ export function createApi(deps: {
     riders: (session: Session, zone = 'UTC') => forOwner(session, (team) => ridersOf(team, zone)),
     journey: (session: Session, riderId: string, date: string, zone: string) =>
       forOwner(session, (team) => journeyOf(team, riderId, date, zone)),
-    signals: (session: Session, riderId: string, date: string, zone: string) =>
-      forOwner(session, (team) => signalsFor(team, riderId, date, zone)),
 
     /** Hours, distance, stops and breaks of every rider: today, this week or this month. */
     summary: (session: Session, name: string, zone: string) => forOwner(session, (team) => summaryOf(team, name, zone)),

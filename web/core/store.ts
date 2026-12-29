@@ -75,6 +75,8 @@ export interface Store {
   saveLogs(riderId: string, logs: Log[], now: number): Promise<void>
   /** In order of time, from `start` and before `end`. All of them without these. */
   logs(riderId: string, start?: number, end?: number): Promise<Log[]>
+  /** The latest battery log of each of these riders, not older than `since`. Riders without one are left out. */
+  batteries(of: { riderId: string; since: number }[]): Promise<(Log & { riderId: string })[]>
   /** Saving the same item twice must change nothing. */
   save(riderId: string, shifts: SyncShift[], points: SyncPoint[]): Promise<void>
   /** The rider's shifts, oldest first. */

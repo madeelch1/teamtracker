@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { placeAt, signalsOf } from './signals.ts'
+import { batteryIn, phoneOf, placeAt, signalsOf } from './signals.ts'
 import type { Log } from './store.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
@@ -152,4 +152,28 @@ test('nonsense from a phone is left out', () => {
   ], [], true)
   assert.deepEqual([s.air, s.battery, s.offline], [null, null, []])
   assert.deepEqual(s.weakGps, [{ start: T0, end: null }])
+})
+
+const near2 = (minute: number, lat: number, accuracy = 10) => ({ lat, lng: 67, accuracy, recordedAt: T0 + minute * MIN })
+test('problems of the phone come with the place where they began', () => {
+  const logs = [
+    log(T0 + 1 * MIN, 'battery-low', { percent: 20, charging: false }), log(T0 + 2 * MIN, 'internet', { on: false }),
+    log(T0 + 3 * MIN, 'internet', { on: true }), log(T0 + 20 * MIN, 'location', { on: false }), log(T0 + 30 * MIN, 'location', { on: true }),
+  ]
+  const phone = phoneOf(logs, true, { start: T0, end: T0 + 60 * MIN }, T0 + 40 * MIN, [near2(1, 24.1), near2(2, 24.2), near2(19, 24.3), near2(30, 24.4)])
+  assert.deepEqual(phone.battery, { percent: 20, charging: false, at: T0 + MIN })
+  assert.deepEqual(phone.low, [{ start: T0 + MIN, end: null, percent: 20, place: { lat: 24.1, lng: 67 } }])
+  assert.deepEqual(phone.offline, [{ start: T0 + 2 * MIN, end: T0 + 3 * MIN, place: { lat: 24.2, lng: 67 } }])
+  assert.deepEqual(phone.off, [{ start: T0 + 20 * MIN, end: T0 + 30 * MIN, place: { lat: 24.3, lng: 67 } }], 'the last place before location went off')
+  assert.deepEqual(phone.weak, [])
+})
+test('a problem with no position within 2 minutes has no place', () => {
+  const place = (minute: number) => phoneOf([log(T0 + 10 * MIN, 'battery-low', { percent: 10 })], true, undefined, T0, [near2(minute, 24.1)]).low[0].place
+  assert.deepEqual([place(7.9), place(12.1)], [null, null])
+  assert.deepEqual([place(8), place(12)], [{ lat: 24.1, lng: 67 }, { lat: 24.1, lng: 67 }])
+})
+test('the battery level of one log, and nothing when it is broken', () => {
+  assert.deepEqual(batteryIn(log(T0, 'battery', { percent: 14, charging: true })), { percent: 14, charging: true, at: T0 })
+  assert.deepEqual(batteryIn(log(T0, 'battery-low', { percent: 20 })), { percent: 20, charging: null, at: T0 })
+  for (const bad of [log(T0, 'battery', {}), log(T0, 'battery', { percent: -1 }), log(T0, 'air', { percent: 14 }), { ...log(T0, 'battery', {}), detail: 'x' }]) assert.equal(batteryIn(bad), null)
 })

@@ -722,69 +722,99 @@ test('logs from the phone are saved, and bad ones are dropped so they do not blo
   assert.deepEqual((await store.logs(r.id)).map((l) => l.id), [uuid(9)])
 })
 
-test('only a tester sees what the phone felt, and only of their own riders', async () => {
-  const tester = await signIn('tester')
-  const [mine, other] = [await joined('Falcon', tester), await joined('Eagle')]
+const phoneOn = async (session: string, id: string, date = '2026-12-20') => (await api.journey(session, id, date, 'Asia/Karachi')).body.phone
+
+test('every owner sees the problems of the phone with the day, but not what is only being learned from', async () => {
+  const r = await joined('Falcon')
   const logs = [
     { id: uuid(1), at: T0 - 10 * MIN, kind: 'battery-low', detail: { percent: 10, charging: false } },
     { id: uuid(2), at: T0 - 10 * MIN, kind: 'brake', detail: { by: 'felt', before: 10, after: 0, peak: 6 } },
     { id: uuid(3), at: T0 - 24 * 60 * MIN, kind: 'battery-low', detail: { percent: 20, charging: false } },
+    { id: uuid(4), at: T0 - 10 * MIN, kind: 'air', detail: { hPa: [1010, 1010, 1010] } },
   ]
-  for (const [i, r] of [mine, other].entries())
-    await api.sync(r.token, { shifts: [shift(5 + i, T0 - 20 * MIN)], points: ride(50 + i * 10, 3, uuid(5 + i), T0 - 10 * MIN), logs })
-  const signals = (session: string | undefined, id: string, date = '2026-12-20') => api.signals(session, id, date, 'Asia/Karachi')
-  const seen = await signals(tester, mine.id)
-  assert.equal(seen.status, 200)
-  assert.deepEqual(seen.body.lowBattery, [{ at: T0 - 10 * MIN, percent: 10 }], 'of that day only')
-  assert.deepEqual(seen.body.brakes, [{ at: T0 - 10 * MIN, by: 'felt', before: 10, after: 0, peak: 6, place: { lat: 24.86, lng: 67.01 } }])
-  assert.doesNotMatch(JSON.stringify((await api.journey(owner, other.id, '2026-12-20', 'Asia/Karachi')).body), /brak|peak/, 'others never get it')
-  assert.equal((await signals(tester, other.id)).status, 404)
-  assert.equal((await signals(owner, other.id)).status, 404, 'an owner who is no tester')
-  assert.equal((await signals(undefined, mine.id)).status, 401)
-  assert.equal((await signals(tester, mine.id, 'x')).status, 400)
-  assert.deepEqual([(await api.teamView(tester)).body.tester, (await api.teamView(owner)).body.tester], [true, false])
+  await api.sync(r.token, { shifts: [shift(5, T0 - 20 * MIN)], points: ride(50, 3, uuid(5), T0 - 10 * MIN), logs })
+  const { status, body } = await api.journey(owner, r.id, '2026-12-20', 'Asia/Karachi')
+  assert.equal(status, 200)
+  assert.deepEqual(body.phone, {
+    battery: { percent: 10, charging: false, at: T0 - 10 * MIN },
+    low: [{ start: T0 - 10 * MIN, end: null, percent: 10, place: { lat: 24.86, lng: 67.01 } }], offline: [], off: [], weak: [],
+  }, 'of that day only')
+  assert.doesNotMatch(JSON.stringify(body), /brak|peak|hPa|floor/)
+  const other = await signIn('other')
+  assert.equal((await api.journey(other, r.id, '2026-12-20', 'Asia/Karachi')).status, 404)
 })
 
-test('test readings: a break ends them, and midnight does not hide them', async () => {
-  const tester = await signIn('tester')
-  const r = await joined('Falcon', tester)
+test('problems of the phone: a break ends them, and midnight does not hide them', async () => {
+  const r = await joined('Falcon')
   const midnight = Date.parse('2026-12-19T19:00:00Z')
   const net = (n: number, at: number, on: boolean) => ({ id: uuid(n), at, kind: 'internet', detail: { on } })
   await api.sync(r.token, { points: [], shifts: [shift(5, midnight - 60 * MIN)], logs: [net(1, midnight - 10 * MIN, false), net(2, midnight + 60 * MIN, true), net(3, T0 - 20 * MIN, false)] })
-  const offline = async (date: string) => (await api.signals(tester, r.id, date, 'Asia/Karachi')).body.offline
-  assert.deepEqual(await offline('2026-12-19'), [{ start: midnight - 10 * MIN, end: midnight }])
-  assert.deepEqual(await offline('2026-12-20'), [{ start: midnight, end: midnight + 60 * MIN }, { start: T0 - 20 * MIN, end: null }])
+  const offline = async (date: string) => (await phoneOn(owner, r.id, date)).offline
+  assert.deepEqual(await offline('2026-12-19'), [{ start: midnight - 10 * MIN, end: midnight, place: null }])
+  assert.deepEqual(await offline('2026-12-20'), [{ start: midnight, end: midnight + 60 * MIN, place: null }, { start: T0 - 20 * MIN, end: null, place: null }])
   await api.sync(r.token, { points: [], logs: [{ id: uuid(4), at: T0 - 16 * MIN, kind: 'battery', detail: {} }], shifts: [shift(5, midnight - 60 * MIN, T0 - 15 * MIN), { ...shift(6, T0 - 15 * MIN), kind: 'break' }] })
-  assert.deepEqual((await offline('2026-12-20')).at(-1), { start: T0 - 20 * MIN, end: T0 - 16 * MIN })
+  assert.deepEqual((await offline('2026-12-20')).at(-1), { start: T0 - 20 * MIN, end: T0 - 15 * MIN, place: null }, 'until the break')
 })
 
-test('test readings: one floor up is told after the rider drove on, and not while the weather could be the reason', async () => {
-  const tester = await signIn('tester')
-  const start = T0 - 60 * MIN
-  const floorsOf = async (name: string, rides: boolean) => {
-    const r = await joined(name, tester)
-    const n = rides ? 1000 : 5000
-    const there = ride(n + 1, 40, uuid(n), start)
-    const place = there.at(-1)!
-    const stays = Array.from({ length: 100 }, (_, i) => ({ ...place, id: uuid(n + 100 + i), speed: 0, recordedAt: place.recordedAt + (i + 1) * 15_000 }))
-    const on = Array.from({ length: 40 }, (_, i) => ({ ...place, id: uuid(n + 300 + i), lat: place.lat + (i + 1) * 0.001, recordedAt: stays.at(-1)!.recordedAt + (i + 1) * 15_000 }))
-    const logs = Array.from({ length: 46 }, (_, m) => ({ id: uuid(n + 400 + m), at: start + m * MIN, kind: 'air', detail: { hPa: Array(6).fill(m >= 24 && m < 29 ? 1009.62 : 1010) } }))
-    const reply = await api.sync(r.token, { shifts: [shift(n, start)], points: [...there, ...stays, ...(rides ? on : [])], logs })
-    assert.deepEqual(reply.body.rejectedIds, [])
-    const { floors } = (await api.signals(tester, r.id, '2026-12-20', 'Asia/Karachi')).body
-    assert.equal(floors.length, 1)
-    return floors[0].visits.map((v: { floor: number }) => v.floor)
-  }
-  assert.deepEqual(await floorsOf('Falcon', true), [1])
-  assert.deepEqual(await floorsOf('Eagle', false), [])
-})
-
-test('test readings: what was going on ends with End duty', async () => {
-  const tester = await signIn('tester')
-  const r = await joined('Falcon', tester)
+test('problems of the phone: what was going on ends with End duty', async () => {
+  const r = await joined('Falcon')
   const log = (n: number, at: number, kind: string, detail: object) => ({ id: uuid(n), at, kind, detail })
   await api.sync(r.token, { points: [], shifts: [shift(5, T0 - 60 * MIN, T0 - 10 * MIN)], logs: [log(1, T0 - 30 * MIN, 'internet', { on: false }), log(2, T0 - 12 * MIN, 'battery', { percent: 50 })] })
-  assert.deepEqual((await api.signals(tester, r.id, '2026-12-20', 'Asia/Karachi')).body.offline, [{ start: T0 - 30 * MIN, end: T0 - 12 * MIN }])
+  assert.deepEqual((await phoneOn(owner, r.id)).offline, [{ start: T0 - 30 * MIN, end: T0 - 10 * MIN, place: null }])
+})
+
+test('location that stayed off until End duty is a problem, though the phone logged nothing after it', async () => {
+  const r = await joined('Falcon')
+  await api.sync(r.token, { points: [], shifts: [shift(5, T0 - 90 * MIN, T0 - 10 * MIN)], logs: [{ id: uuid(1), at: T0 - 70 * MIN, kind: 'location', detail: { on: false } }] })
+  assert.deepEqual((await phoneOn(owner, r.id)).off, [{ start: T0 - 70 * MIN, end: T0 - 10 * MIN, place: null }])
+})
+
+test('problems of a phone with a wrong clock are shown at the real time and place', async () => {
+  const r = await joined('Falcon')
+  const slow = 120 * MIN
+  const points = ride(50, 60, uuid(5), T0 - 40 * MIN).map((p) => ({ ...p, trueAt: p.recordedAt, recordedAt: p.recordedAt - slow, sense: null }))
+  await store.save(r.id, [{ ...shift(5, T0 - 45 * MIN - slow), kind: 'work', trueStartedAt: T0 - 45 * MIN }], points)
+  await store.saveLogs(r.id, [{ id: uuid(1), at: T0 - 35 * MIN - slow, kind: 'battery-low', detail: '{"percent":10}' }], T0)
+  const [low] = (await phoneOn(owner, r.id)).low
+  assert.equal(low.start, T0 - 35 * MIN)
+  assert.deepEqual([low.place.lat.toFixed(3), low.place.lng], [(24.86 + 20 * 0.001).toFixed(3), 67.01])
+})
+
+test('a low battery shows in the list of riders while they are on duty, also after the signal is lost', async () => {
+  const r = await joined('Falcon')
+  const listed = async () => (await api.riders(owner, 'Asia/Karachi')).body.riders.find((x: { id: string }) => x.id === r.id).lowBattery
+  const level = (n: number, at: number, percent: number) => ({ id: uuid(n), at, kind: 'battery', detail: { percent, charging: false } })
+  const points = ride(50, 3, uuid(5), T0 - 10 * MIN)
+  await api.sync(r.token, { points, shifts: [shift(5, T0 - 20 * MIN)], logs: [level(1, T0 - 18 * MIN, 5), level(2, T0 - 12 * MIN, 21)] })
+  assert.equal(await listed(), null, 'only the latest counts, and 21% is not low')
+  await api.sync(r.token, { points: [], shifts: [], logs: [level(3, T0 - 10 * MIN, 20)] })
+  assert.equal(await listed(), 20)
+  now = T0 + 300 * MIN
+  assert.equal((await api.riders(owner, 'UTC')).body.riders[0].status, 'no_signal')
+  assert.equal(await listed(), 20, 'hours later it may be why the signal is lost')
+  await api.sync(r.token, { points: [], shifts: [shift(5, T0 - 20 * MIN, T0 - 5 * MIN)], logs: [] })
+  assert.equal(await listed(), null, 'off duty the phone may be charged again')
+})
+
+test('a battery level from an earlier duty is not shown', async () => {
+  const r = await joined('Falcon')
+  const old = { id: uuid(1), at: T0 - 5 * 60 * MIN, kind: 'battery', detail: { percent: 9, charging: false } }
+  await api.sync(r.token, { points: ride(50, 3, uuid(5), T0 - 10 * MIN), shifts: [shift(5, T0 - 20 * MIN)], logs: [old] })
+  assert.equal((await api.riders(owner, 'UTC')).body.riders[0].lowBattery, null)
+})
+
+test('a battery level from before this duty is not shown while the new duty has no position yet', async () => {
+  const r = await joined('Falcon')
+  const level = { id: uuid(1), at: T0 - 610 * MIN, kind: 'battery', detail: { percent: 9, charging: false } }
+  await api.sync(r.token, { points: ride(50, 3, uuid(5), T0 - 610 * MIN), shifts: [shift(5, T0 - 700 * MIN, T0 - 600 * MIN), shift(6, T0 - 10 * MIN)], logs: [level] })
+  const listed = async () => (await api.riders(owner, 'UTC')).body.riders[0].lowBattery
+  assert.equal(await listed(), null)
+  await api.sync(r.token, { points: ride(60, 1, uuid(6), T0 - 9 * MIN), shifts: [{ ...shift(6, T0 - 10 * MIN, T0 - 5 * MIN) }, { ...shift(7, T0 - 5 * MIN), kind: 'break' }], logs: [{ ...level, id: uuid(2), at: T0 - 8 * MIN }] })
+  assert.equal(await listed(), 9, 'on a break the level before it still counts')
+})
+
+test('only the owners in the setting are testers', async () => {
+  assert.deepEqual([(await api.teamView(await signIn('tester'))).body.tester, (await api.teamView(owner)).body.tester], [true, false])
 })
 
 test('without testers nobody is one', async () => {

@@ -1,7 +1,7 @@
 // Turns raw GPS points into trips, stops and gaps. Rules: docs/WORKFLOWS.md
 
-/** speed: metres a second, as the phone measured it. */
-export type Point = { id: string; lat: number; lng: number; accuracy: number | null; speed?: number | null; recordedAt: number; sense?: Sense | null }
+/** speed: metres a second, as the phone measured it. givenAt: the time the phone gave, only when its clock was wrong and recordedAt is corrected. */
+export type Point = { id: string; lat: number; lng: number; accuracy: number | null; speed?: number | null; recordedAt: number; sense?: Sense | null; givenAt?: number }
 /**
  * What app 1.2.1 and later measured with a position. Only collected for now: no rule uses it until real rides
  * show that it is right. Null: the phone could not tell.

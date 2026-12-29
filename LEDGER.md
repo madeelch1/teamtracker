@@ -420,3 +420,18 @@ Format:
 - **Request:** Give 1.2.4 to all riders, and use it everywhere.
 - **Action:** 1.2.4 becomes the main download on GitHub and on the website, and phones with an older app are told about it. Documents changed to match. It was not tried on a real phone before this.
 - **Why:** It records the same way as 1.2.3, and lets riders change the team.
+
+## 2026-12-29 23:53 +0500 | Adeel
+- **Request:** Several questions during 29 December, with nothing to build: whether Wi-Fi names help to find the place, what a WhatsApp connection needs and costs, why a phone has no air pressure reading, how trackers with a SIM and OBD devices work, and which features Traccar has that this project has not.
+- **Action:** Answered in the chat. No code, account or service was added.
+- **Why:** To learn what is possible before choosing.
+
+## 2026-12-29 23:53 +0500 | Adeel
+- **Request:** Check the day's rides and the new readings. Improve hard braking, or drop it, but without many app versions.
+- **Action:** Read the live data only. Most possible brakings were normal traffic. Decided: a later app detects braking, sharp turns and top speed from the speed, looks at the GPS every second while moving, and never uses how the phone tilts. Not built, a mock comes first.
+- **Why:** False warnings are worse than none.
+
+## 2026-12-29 23:53 +0500 | Adeel
+- **Request:** For every owner: average and top speed for the day and each ride, replay at 120 times, three speed colours, buttons for arrows and for start and end, a clean map when all rides show, icons for battery, internet, location and GPS problems, a low battery in the list of riders, and no test readings any more. Push the website first. Then mocks of the history in the rider app and of braking.
+- **Action:** Approved on mocks with real days, which stay on the PC. Built with tests and tried on computer and phone size. Problems of the phone now come with the day, so the page asks the server once instead of twice. The app is unchanged, and no APK was built.
+- **Why:** Owners should see how a day went without studying the map.

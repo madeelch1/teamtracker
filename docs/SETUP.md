@@ -35,7 +35,7 @@ Open `http://localhost:3000`. With no `DATABASE_URL` set, **Sign in to the previ
 | `DATABASE_URL` | Vercel, local `.env` | TiDB connection string |
 | `SESSION_SECRET` | Vercel, local `.env` | Random text of 32 characters or more. It signs owners' sessions and encrypts rider codes, so changing it makes every rider join again. |
 
-`TEST_OWNERS` is a setting on Vercel: the emails of owners who also see test readings, with commas between them. Without it nobody sees them. Deploy again after changing it.
+`TEST_OWNERS` is a setting on Vercel: the emails of owners who see what is still being tested, with commas between them. Nothing is being tested on the website now. Deploy again after changing it.
 
 `GOOGLE_CLIENT_ID` is a setting, not a secret. Set it when you use your own Google project.
 

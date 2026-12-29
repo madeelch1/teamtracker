@@ -6,7 +6,7 @@ import { BANDS, type Speed } from '../../core/speed.ts'
 const [W, H, LEFT, TOP, BOTTOM] = [300, 140, 26, 10, 118]
 const APART_MS = 2 * 60_000 // no line across a stop or missing data
 
-/** The fastest and average speed, what the colours mean, and the speed over time. */
+/** What the colours mean, and the speed over time. */
 export function SpeedView({ speed }: { speed: Speed }) {
   const [at, setAt] = useState<number | null>(null)
   const known = speed.lines.flat().flatMap(([t, kmh]) => (kmh === null ? [] : [{ t, kmh }]))
@@ -22,10 +22,6 @@ export function SpeedView({ speed }: { speed: Speed }) {
   }
   return (
     <div className="speed">
-      <div className="big">
-        {speed.fastest && <p><strong>{Math.round(speed.fastest.kmh)} km/h</strong>Fastest, at {clock(speed.fastest.at)}</p>}
-        {speed.averageKmh !== null && <p><strong>{Math.round(speed.averageKmh)} km/h</strong>Average while moving</p>}
-      </div>
       <p className="key">{BANDS.map((b) => <span key={b.label}><i style={{ background: b.color }} />{b.label}</span>)}</p>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Speed over time in km/h" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setAt(null)}>
         {Array.from({ length: top / 20 + 1 }, (_, i) => i * 20).map((v) => (

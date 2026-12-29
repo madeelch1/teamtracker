@@ -67,9 +67,12 @@ export function storeContract(label: string, store: Store) {
     const times = (shifts: { startedAt: number; endedAt: number | null }[]) => shifts.map((s) => [s.startedAt, s.endedAt])
     const real = await day(T0, T0 + H)
     assert.deepEqual(times(real.shifts), [[T0, null]])
-    assert.deepEqual(real.points.map((x) => [x.id, x.recordedAt]), [[p.id, T0 + 60_000]])
+    assert.deepEqual(real.points.map((x) => [x.id, x.recordedAt, x.givenAt]), [[p.id, T0 + 60_000, T0 + 5 * H + 60_000]])
+    const right = point(id, T0 + 120_000)
+    await store.save(r.id, [], [right])
+    assert.equal((await store.points(r.id, T0 + 120_000, T0 + 120_001))[0].givenAt, undefined, 'only when the clock was wrong')
     assert.deepEqual((await day(T0 + 5 * H, T0 + 6 * H)).points, [], 'not at the wrong time too')
-    assert.deepEqual([(await row(r.id)).since, (await row(r.id)).lastSeenAt], [T0, T0 + 60_000])
+    assert.deepEqual([(await row(r.id)).since, (await row(r.id)).lastSeenAt], [T0, T0 + 120_000])
     // The end, sent twice with a slightly other estimate: the first one stays, so a break still touches it.
     const ended = { ...first, endedAt: T0 + 5 * H + 120_000 }
     await store.save(r.id, [{ ...ended, trueEndedAt: T0 + 120_000 }], [])
@@ -466,6 +469,19 @@ export function storeContract(label: string, store: Store) {
     const logs = [0, 1, 2, 3].map((i) => ({ id: randomUUID(), at: T0 + i, kind: 'start', detail: '{}' }))
     await store.saveLogs(r.id, logs, T0)
     assert.deepEqual(await store.logs(r.id, T0 + 1, T0 + 3), logs.slice(1, 3))
+  })
+
+  test(`${label}: the latest battery log of each rider, from a time on`, async () => {
+    const [a, b, c] = [await rider(), await rider(), await rider()]
+    const log = (at: number, kind = 'battery') => ({ id: randomUUID(), at, kind, detail: `{"percent":${at - T0}}` })
+    await store.saveLogs(a.id, [log(T0 + 9, 'battery-low'), log(T0 + 5), log(T0 + 20, 'air')], T0)
+    await store.saveLogs(b.id, [log(T0 + 5), log(T0 + 4)], T0)
+    await store.saveLogs(c.id, [log(T0 + 5)], T0)
+    const found = await store.batteries([{ riderId: a.id, since: T0 }, { riderId: b.id, since: T0 + 5 }, { riderId: c.id, since: T0 + 6 }])
+    assert.deepEqual(new Map(found.map((l) => [l.riderId, [l.at, l.kind, l.detail]])), new Map([
+      [a.id, [T0 + 9, 'battery-low', '{"percent":9}']], [b.id, [T0 + 5, 'battery', '{"percent":5}']],
+    ]))
+    assert.deepEqual(await store.batteries([]), [])
   })
 
   test(`${label}: failed attempts are counted per person and since a time`, async () => {

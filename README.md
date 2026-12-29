@@ -53,7 +53,7 @@ Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with
 | Mock screens and design rules | Approved |
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, teams, sharing | Done, tested |
-| Website version 2: Google sign-in, several private teams, summary with fuel estimate and CSV download, share links, public demo with rides by rider or day, a day split into rides at long stops, speed colours for the owner | Live |
+| Website version 2: Google sign-in, several private teams, summary with fuel estimate and CSV download, share links, public demo with rides by rider or day, a day split into rides at long stops, speed colours, average and top speed, replay of a ride or a day, and problems of the rider's phone for the owner | Live |
 | Android app: background tracking, breaks, hours | [1.2.4](docs/RELEASE-1.2.4.md) is the app for everyone, with **Change team** and our own Kotlin recorder: a position every 2 to 4 seconds while moving, wrong and fake positions skipped, wrong clocks corrected, one upload a minute. Two real 11 and 13 hour shifts were recorded. Breaks and time offline still need a test on the road. |
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 

@@ -43,10 +43,10 @@ export function sqlStore(run: Run): Store {
     // Two questions, so that each uses its own index. Corrected points are left out of the first here and not in SQL,
     // where it would tempt the database to read all of a rider's points.
     const [given, corrected] = await Promise.all(['recorded_at', 'true_at'].map((time) => run(
-      `SELECT id, lat, lng, accuracy, speed, true_at, ${time} AS at, ${SENSED} FROM points WHERE rider_id = ? AND ${time} >= ? AND ${time} < ?`, [riderId, start, end])))
+      `SELECT id, lat, lng, accuracy, speed, recorded_at, true_at, ${time} AS at, ${SENSED} FROM points WHERE rider_id = ? AND ${time} >= ? AND ${time} < ?`, [riderId, start, end])))
     return [...given.rows.filter((p) => p.true_at === null), ...corrected.rows].sort((a, b) => Number(a.at) - Number(b.at)).map((p) => ({
       id: String(p.id), lat: Number(p.lat), lng: Number(p.lng), accuracy: num(p.accuracy), speed: num(p.speed), recordedAt: Number(p.at),
-      sense: toSense(p),
+      sense: toSense(p), ...(p.true_at !== null && { givenAt: Number(p.recorded_at) }),
     }))
   }
   const inTeam = async (teamId: number, riderId: string) =>
@@ -230,6 +230,15 @@ export function sqlStore(run: Run): Store {
     async logs(riderId, start = 0, end = Number.MAX_SAFE_INTEGER) {
       const { rows } = await run('SELECT id, at, kind, detail FROM phone_logs WHERE rider_id = ? AND at >= ? AND at < ? ORDER BY at', [riderId, start, end])
       return rows.map((l) => ({ id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: String(l.detail) }))
+    },
+
+    async batteries(of) {
+      if (!of.length) return []
+      const { rows } = await run(
+        `SELECT rider_id, id, at, kind, detail FROM phone_logs WHERE (${of.map(() => '(rider_id = ? AND at >= ?)').join(' OR ')})
+         AND kind IN ('battery', 'battery-low') ORDER BY at`, of.flatMap((r) => [r.riderId, r.since]))
+      const latest = new Map(rows.map((l) => [String(l.rider_id), l]))
+      return [...latest].map(([riderId, l]) => ({ riderId, id: String(l.id), at: Number(l.at), kind: String(l.kind), detail: String(l.detail) }))
     },
 
     async save(riderId, shifts, points) {

@@ -31,7 +31,7 @@ export function memoryStore(demo: Team): Store {
     return { ...s, startedAt, endedAt: s.endedAt === null ? null : Math.max(startedAt, s.trueEndedAt ?? s.endedAt) }
   }).sort((a, b) => a.startedAt - b.startedAt)
   const pointsOf = (id: string) => [...points.values()].filter((p) => p.riderId === id)
-    .map((p) => ({ ...p, recordedAt: p.trueAt ?? p.recordedAt })).sort((a, b) => a.recordedAt - b.recordedAt)
+    .map((p) => ({ ...p, ...(p.trueAt != null && { recordedAt: p.trueAt, givenAt: p.recordedAt }) })).sort((a, b) => a.recordedAt - b.recordedAt)
   const plain = ({ id, kind, startedAt, endedAt }: SyncShift): SyncShift => ({ id, kind, startedAt, endedAt })
   const toRow = (r: Rider): RiderRow => {
     const last = pointsOf(r.id).at(-1)
@@ -139,6 +139,8 @@ export function memoryStore(demo: Team): Store {
     },
     logs: async (riderId, start = 0, end = Infinity) => [...logs.values()].filter((l) => l.riderId === riderId && l.at >= start && l.at < end).sort((a, b) => a.at - b.at)
       .map(({ id, at, kind, detail }) => ({ id, at, kind, detail })),
+    batteries: async (of) => of.flatMap(({ riderId, since }) =>
+      [...logs.values()].filter((l) => l.riderId === riderId && l.at >= since && ['battery', 'battery-low'].includes(l.kind)).sort((a, b) => a.at - b.at).slice(-1)),
     save: async (riderId, newShifts, newPoints) => {
       for (const s of newShifts) {
         const old = shifts.get(s.id)

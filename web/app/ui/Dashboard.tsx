@@ -1,17 +1,21 @@
 'use client'
+import type { Map as MapView } from 'maplibre-gl'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { hours, statusNote, today } from '../../core/format.ts'
-import type { Signals } from '../../core/signals.ts'
-import { speedOf } from '../../core/speed.ts'
+import { replayOf } from '../../core/replay.ts'
+import { averageKmh, speedOf } from '../../core/speed.ts'
 import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
 import { rideOfDay } from './types.ts'
-import { RiderMap } from './LazyMap.tsx'
+import { Replay, RiderMap } from './LazyMap.tsx'
 import { Nav } from './Nav.tsx'
+import { Icon } from './PhoneHealth.tsx'
+import { alertsOf, type Alert, type Kind } from './problems.ts'
 import { StatusTag } from './StatusTag.tsx'
 import type { Day, Rider, Team } from './types.ts'
 
+const NO_ALERTS: Alert[] = []
 
 /** The owner's private map of one team. */
 export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: () => void }) {
@@ -48,33 +52,58 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   }, [key])
   useRefresh(loadDay, onResult)
   const day = loaded?.key === key ? loaded.day : null
-  // Test readings, only for a tester. Others never ask for them, and the server would refuse.
-  const testUrl = owner.tester && rider && date ? `/api/riders/${rider.id}/signals?date=${date}&${common}` : null
-  const [readings, setReadings] = useState<{ url: string; signals: Signals } | null>(null)
-  const [readingsFailed, setReadingsFailed] = useState(false)
-  const loadReadings = useCallback(async (signal?: AbortSignal) => {
-    if (testUrl) setReadings({ url: testUrl, signals: await load(testUrl, signal) })
-  }, [testUrl])
-  const onReadings = useCallback((problem: unknown) => setReadingsFailed(!!problem), [])
-  useRefresh(loadReadings, onReadings)
-  const signals = readings?.url === testUrl ? readings.signals : null
   const [part, setPart] = useState<number | null>(null)
-  useEffect(() => setPart(null), [rider?.id, date])
+  const [replaying, setReplaying] = useState(false)
+  const [problem, setProblem] = useState<Kind | null>(null)
   const [bySpeed, setBySpeed] = useState(false)
+  const [arrows, setArrows] = useState(true)
+  const [ends, setEnds] = useState(true)
+  const [map, setMap] = useState<MapView | null>(null)
+  useEffect(() => {
+    setPart(null)
+    setReplaying(false)
+    setProblem(null)
+  }, [rider?.id, date])
+  const show = (index: number | null) => {
+    setPart(index)
+    setReplaying(false)
+  }
+  const play = (index: number | null) => {
+    setPart(index)
+    setReplaying(true)
+    scrollTo(0, 0) // on a phone the map is above the list
+  }
   const shown = useMemo(() => rideOfDay(day, part), [day, part])
-  const brakes = useMemo(() => signals?.brakes.filter((b) => shown?.shifts.some((s) => b.at >= s.startedAt && b.at <= (s.endedAt ?? Infinity))), [signals, shown])
   const speed = useMemo(() => shown && speedOf(shown.journey), [shown])
+  const daySpeed = useMemo(() => day && speedOf(day.journey), [day])
+  const canPlay = useMemo(() => day !== null && replayOf(day.journey) !== null, [day])
+  const alerts = useMemo(() => (day?.phone && shown && problem ? alertsOf(day.phone, problem, shown.shifts) : NO_ALERTS), [day, shown, problem])
+  const replay = useMemo(() => (replaying && shown ? replayOf(shown.journey) : null), [replaying, shown])
+  const rides = shown?.journey.rides.length ?? 0
+  const average = shown && averageKmh(shown.journey)
 
   return (
     <div className="shell">
       <Nav page="map" owner={owner} />
-      <main className="stage">
-        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={shown} speed={bySpeed ? speed : null} brakes={brakes} clicks={clicks} onSelect={choose} />
+      <main className={replay ? 'stage replaying' : 'stage'}>
+        <RiderMap riders={riders} selectedId={rider?.id ?? null} day={shown} speed={speed} bySpeed={bySpeed} alerts={alerts}
+          arrows={arrows} ends={ends} replaying={replay !== null} clicks={clicks} onSelect={choose} onMap={setMap} />
         {speed && (
           <div className="switch view" role="group" aria-label="What the route shows">
             <button type="button" aria-pressed={!bySpeed} onClick={() => setBySpeed(false)}>Route</button>
             <button type="button" aria-pressed={bySpeed} onClick={() => setBySpeed(true)}>Speed</button>
           </div>
+        )}
+        {rides > 0 && (
+          <div className="options" role="group" aria-label="What the map shows">
+            <button type="button" aria-pressed={arrows} onClick={() => setArrows(!arrows)}>Arrows</button>
+            {rides === 1 && <button type="button" aria-pressed={ends} onClick={() => setEnds(!ends)}>Start and end</button>}
+          </div>
+        )}
+        {replay && map && rider && shown && (
+          <Replay key={`${rider.id} ${shown.date}`} map={map} replay={replay} bySpeed={bySpeed} onClose={() => setReplaying(false)}
+            title={<><b>{rider.name}, {part !== null ? `ride ${part + 1}` : rides > 1 ? 'whole day' : 'the ride'}</b>{' '}
+              <span className="note">{average ? `Average ${Math.round(average)}` : ''}{speed?.fastest ? `, top ${Math.round(speed.fastest.kmh)}` : ''} km/h</span></>} />
         )}
         <section className="float riders" aria-label="Riders">
           <h1>Riders {riders.length > 0 && <span>{riders.length}</span>}</h1>
@@ -86,6 +115,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
                 <button type="button" aria-pressed={r.id === rider?.id} onClick={() => choose(r.id)}>
                   <b>{r.name}</b><StatusTag status={r.status} />
                   <small>{now ? statusNote(r, now) : ''}</small><small title="Worked today">{hours(r.workedTodayMs)}</small>
+                  {r.lowBattery !== null && <em><Icon kind="low" size={16} /> Battery {r.lowBattery}%</em>}
                 </button>
               </li>
             ))}
@@ -93,8 +123,8 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} speed={bySpeed ? speed : null} part={part} onPart={setPart} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
-            readings={testUrl ? { signals, failed: readingsFailed } : null} />
+            onDate={setChosenDate} speed={daySpeed} chart={bySpeed ? speed : null} part={part} onPart={show} onReplay={canPlay ? play : undefined} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
+            problem={problem} onProblem={setProblem} />
         )}
       </main>
     </div>

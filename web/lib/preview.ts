@@ -104,17 +104,17 @@ export async function previewApi(): Promise<Api> {
     { road: f3, minutes: 18 }, { silent: 4, road: f4 }, { rest: 20 }, { road: f5, minutes: 30 },
     { wait: 3 }, { road: f6, minutes: 28 },
   ], true)
-  // What the phone noticed: four floors up at the first stop, a time without internet, and a battery that runs low
+  // What the phone noticed: a time without internet, weak GPS, and a battery that runs low
   const began = now - 255 * MIN
   const log = (minute: number, kind: string, detail: object) => ({ id: randomUUID(), at: began + minute * MIN, kind, detail })
   const logs = [
     log(0, 'internet', { on: true, by: 'mobile' }), log(50, 'internet', { on: false, by: null }), log(57, 'internet', { on: true, by: 'mobile' }),
-    log(37, 'brake', { by: 'felt', before: 11.8, after: 1.2, peak: 5.6 }), log(200, 'brake', { by: 'speed', before: 13, after: 4, peak: 1.1 }),
     log(150, 'battery-low', { percent: 20, charging: false }), log(200, 'battery', { percent: 12, charging: true }),
-    ...Array.from({ length: 200 }, (_, m) => log(m, 'air', { hPa: Array(6).fill(m >= 16 && m < 28 ? 1008.5 : 1010) })),
+    log(180, 'gps', { good: false }), log(184, 'gps', { good: true }),
   ]
   for (let i = 0; i < logs.length; i += 100) await api.sync(falcon, { shifts: [], points: [], logs: logs.slice(i, i + 100) })
   const markhor = await rider('Markhor', now - 40 * MIN, [{ road: ROADS.markhor[0], minutes: 30 }, { road: ROADS.markhor[1], minutes: 10 }], false)
+  await api.sync(markhor, { shifts: [], points: [], logs: [{ id: randomUUID(), at: now - 2 * MIN, kind: 'battery', detail: { percent: 14, charging: false } }] })
   await rider('Chinar', now - 76 * MIN, [{ road: ROADS.chinar[0], minutes: 45 }], false)
   await rider('Eagle', now - 62 * MIN, [{ road: ROADS.eagle[0], minutes: 20 }, { wait: 12 }, { road: ROADS.eagle[1], minutes: 30 }], false)
   await rider('Shaheen', now - 72 * MIN, [{ road: ROADS.shaheen[0], minutes: 25 }, { wait: 35 }, { rest: 12 }], false)
