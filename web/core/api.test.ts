@@ -892,3 +892,49 @@ test('each rider has their own battery, and a level counts from an hour before t
   const riders = (await api.riders(owner, 'UTC')).body.riders as { id: string; lowBattery: number | null }[]
   assert.deepEqual([a, b, c].map((r) => riders.find((x) => x.id === r.id)!.lowBattery), [0, null, null])
 })
+
+const DAY = 24 * 60 * MIN
+const midnight = T0 - 9 * 60 * MIN // in Pakistan
+const daysOf = (...starts: number[]) => ({ days: starts.map((start) => ({ start, end: start + DAY })) })
+
+test('a rider sees the same numbers of their own days as the owner', async () => {
+  const [r, other] = [await joined('Falcon'), await joined('Eagle')]
+  const rests = [shift(5, T0 - 90 * MIN, T0 - 40 * MIN), { ...shift(6, T0 - 40 * MIN, T0 - 30 * MIN), kind: 'break' }, shift(7, T0 - 30 * MIN, T0)]
+  await api.sync(r.token, { points: [...ride(50, 60, uuid(5), T0 - 80 * MIN), ...ride(200, 40, uuid(7), T0 - 25 * MIN)], shifts: rests })
+  await api.sync(other.token, { points: ride(400, 60, uuid(8), T0 - 80 * MIN), shifts: [shift(8, T0 - 90 * MIN, T0)] })
+  const { journey } = (await api.journey(owner, r.id, '2026-12-20', 'Asia/Karachi')).body
+  const reply = await api.history(r.token, daysOf(midnight - DAY, midnight))
+  assert.equal(reply.status, 200)
+  assert.deepEqual(reply.body.days.map((d: { start: number }) => d.start), [midnight - DAY, midnight])
+  const [none, day] = reply.body.days
+  assert.deepEqual(none, { start: midnight - DAY, distanceM: 0, rideMs: 0, averageKmh: null, topKmh: null })
+  assert.equal(day.distanceM, journey.distanceM)
+  assert.equal(day.rideMs, journey.tripMs)
+  assert.ok(Math.abs(day.averageKmh - (journey.distanceM / journey.tripMs) * 3600) < 0.01)
+  assert.ok(Math.abs(day.topKmh - 8 * 3.6) < 0.01, String(day.topKmh))
+})
+
+test('only a joined phone gets a history, and only for up to five days that make sense', async () => {
+  const r = await joined('Falcon')
+  assert.equal((await api.history(undefined, daysOf(midnight))).status, 401)
+  assert.equal((await api.history('wrong', daysOf(midnight))).status, 401)
+  const bad = [null, {}, { days: 'x' }, { days: [null] }, { days: [{ start: 'a', end: 2 }] }, { days: [{ start: midnight, end: midnight }] },
+    { days: [{ start: midnight, end: midnight + 27 * 60 * MIN }] }, { days: [{ start: -DAY, end: 0 }] }, daysOf(1, 2, 3, 4, 5, 6)]
+  for (const body of bad) assert.equal((await api.history(r.token, body)).status, 400, JSON.stringify(body))
+  assert.deepEqual((await api.history(r.token, { days: [] })).body, { days: [] })
+  assert.equal((await api.history(r.token, { days: [{ start: midnight, end: midnight + 25 * 60 * MIN }] })).status, 200, 'the day the clocks go back')
+  await api.removeRider(owner, r.id)
+  assert.equal((await api.history(r.token, daysOf(midnight))).status, 401)
+})
+
+test('hard braking, sharp turns and sudden speed-ups are shown to testers only', async () => {
+  const tester = await signIn('tester')
+  const drive = [{ id: uuid(900), at: T0 - 20 * MIN, kind: 'drive', detail: { what: 'brake', before: 14, after: 4, rate: 3.3, gpsAt: T0 - 20 * MIN } }]
+  for (const [session, name, n] of [[tester, 'Falcon', 5], [owner, 'Eagle', 6]] as const) {
+    const r = await joined(name, session)
+    await api.sync(r.token, { points: ride(n * 100, 60, uuid(n), T0 - 30 * MIN), shifts: [shift(n, T0 - 30 * MIN)], logs: [{ ...drive[0], id: uuid(900 + n) }] })
+    const { driving } = (await api.journey(session, r.id, '2026-12-20', 'Asia/Karachi')).body
+    if (session === owner) assert.equal(driving, undefined)
+    else assert.deepEqual(driving.brake.map((e: { start: number; place: { lat: number } }) => [e.start, e.place.lat.toFixed(3)]), [[T0 - 20 * MIN, (24.86 + 40 * 0.001).toFixed(3)]])
+  }
+})

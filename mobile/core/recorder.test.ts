@@ -79,3 +79,52 @@ test('a clock that is set back during duty does not stop the recording', () => {
   assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(100_000) }), false, 'the same moment')
   assert.equal(shouldRecord(last, { ...fix(0, 60), sense: felt(500, 4) }), true, 'restarted, and its clock is right now')
 })
+
+/** Goes through these fixes: time riding, time moving and the top speed. */
+const measured = (fixes: Fix[], trail: Trail | null = null) => {
+  const out = { rideMs: 0, movingMs: 0, topKmh: 0, trail }
+  for (const f of fixes) {
+    const next = follow(out.trail, f)
+    out.trail = next.trail
+    out.rideMs += next.rideMs
+    out.movingMs += next.movingMs
+    out.topKmh = Math.max(out.topKmh, next.kmh ?? 0)
+  }
+  return out
+}
+const MIN = 60
+/** 10 minutes at 8 m/s, a wait, and 10 minutes more. A position every 5 seconds. */
+const withWait = (wait: number) => Array.from({ length: (20 * MIN + wait) / 5 + 1 }, (_, i) => i * 5)
+  .map((s) => ({ ...fix(s, 8 * Math.min(s, Math.max(10 * MIN, s - wait))), speed: 8 }))
+const nearly = (ms: number, minutes: number) => assert.ok(Math.abs(ms / 60_000 - minutes) <= 0.5, `${ms / 60_000} is not ${minutes} minutes`)
+
+test('time riding holds a wait of less than 5 minutes, and the average does not count one of 2 minutes or more', () => {
+  const [light, wait, stop] = [100, 3 * MIN, 8 * MIN].map((w) => measured(withWait(w)))
+  nearly(light.rideMs, 21.7)
+  nearly(light.movingMs, 21.7)
+  nearly(wait.rideMs, 23)
+  nearly(wait.movingMs, 20)
+  nearly(stop.rideMs, 20)
+  nearly(stop.movingMs, 20)
+})
+test('standing still and time without positions is not riding', () => {
+  assert.equal(measured(Array.from({ length: 60 }, (_, i) => ({ ...fix(i * 60, i % 2 ? 20 : 0), speed: 0 }))).rideMs, 0)
+  const [before, after] = [withWait(0).slice(0, 61), withWait(0).slice(61).map((f) => ({ ...f, recordedAt: f.recordedAt + 10 * 60_000 }))]
+  nearly(measured([...before, ...after]).rideMs, 20)
+})
+const speeds = (list: (number | null)[], every = 5, accuracy = 10) => measured(list.map((v, i) => ({ ...fix(i * every, i * 60, accuracy), speed: v === null ? null : v / 3.6 }))).topKmh
+test('the top speed is one that three positions in a row reached, as on the website', () => {
+  assert.ok(Math.abs(speeds([30, 50, 55, 52, 30]) - 50) < 0.01)
+  assert.equal(speeds([30, 30, 110, 30, 30]).toFixed(0), '30', 'one wrong position')
+  assert.equal(speeds([50, 50]), 0, 'too few')
+  assert.equal(speeds([50, null, 50, 50]), 0, 'one without a speed')
+  assert.equal(speeds([50, 50, 50], 30), 0, 'a minute apart')
+  assert.equal(speeds([50, 50, 50], 5, 40), 0, 'weak positions')
+})
+test('a duty that goes on after the update from an older version is measured from there', () => {
+  const { trail } = measured(withWait(0).slice(0, 10))
+  const old = JSON.parse(JSON.stringify({ fix: trail!.fix, measuredFrom: trail!.measuredFrom, stay: trail!.stay }))
+  const next = measured(withWait(0).slice(10, 40), old)
+  assert.ok(next.rideMs > 2 * 60_000)
+  assert.ok(next.topKmh > 28)
+})

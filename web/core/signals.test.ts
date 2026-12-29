@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { batteryIn, phoneOf, placeAt, rightTimes, signalsOf } from './signals.ts'
+import { batteryIn, drivingOf, phoneOf, placeAt, rightTimes, signalsOf } from './signals.ts'
 import type { Log } from './store.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
@@ -204,4 +204,28 @@ test('only logs near a corrected position are corrected, each by its own clock',
   const at = (minute: number) => (rightTimes([log(T0 + minute * MIN, 'start', {})], points)[0].at - T0) / MIN
   assert.deepEqual([at(10), at(290), at(310), at(550)], [10, 170, 190, 250])
   assert.deepEqual([at(150), at(361)], [150, 361], 'more than an hour from any position')
+})
+test('driving: what happened, how fast, and where', () => {
+  const day = { start: T0, end: T0 + 60 * MIN }
+  const points = [near2(5, 24.1), near2(9, 24.2)]
+  const logs = [
+    log(T0 - MIN, 'drive', { what: 'brake', before: 14, after: 4, rate: 3.4 }),
+    log(T0 + 5 * MIN, 'drive', { what: 'brake', before: 13.89, after: 3.89, rate: 3.33 }),
+    log(T0 + 9 * MIN, 'drive', { what: 'turn', before: 11.1, after: 10, rate: 5.8, degrees: -88 }),
+    log(T0 + 20 * MIN, 'drive', { what: 'speedup', before: 3, after: 12, rate: 3.1 }),
+    log(T0 + 21 * MIN, 'drive', { what: 'flying', before: 3, after: 12, rate: 3.1 }),
+    log(T0 + 22 * MIN, 'drive', { what: 'brake', before: 'fast', after: 1 }),
+    log(T0 + 23 * MIN, 'brake', { by: 'felt', before: 14, after: 4, peak: 9 }),
+  ]
+  assert.deepEqual(drivingOf(logs, day, points), {
+    brake: [{ start: T0 + 5 * MIN, end: null, from: 50, to: 14, place: { lat: 24.1, lng: 67 } }],
+    turn: [{ start: T0 + 9 * MIN, end: null, from: 40, to: 36, place: { lat: 24.2, lng: 67 } }],
+    speedup: [{ start: T0 + 20 * MIN, end: null, from: 11, to: 43, place: null }],
+  })
+})
+test('driving is placed by the clock of the positions, also when the clock of the phone is wrong', () => {
+  const day = { start: T0, end: T0 + 60 * MIN }
+  const at = T0 + 5 * MIN
+  const brake = (detail: object, when = at) => drivingOf([log(when, 'drive', { what: 'brake', before: 14, after: 4, rate: 3, ...detail })], day, [{ ...near2(5, 24.1), givenAt: at + 90 * MIN }, near2(9, 24.2)]).brake
+  assert.deepEqual(brake({ gpsAt: at + 90 * MIN }, at + 40 * MIN).map((e) => [e.start, e.place?.lat]), [[at, 24.1]])
 })

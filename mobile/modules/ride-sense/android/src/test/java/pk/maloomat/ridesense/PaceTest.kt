@@ -106,4 +106,26 @@ class PaceTest {
   @Test fun `positions out of order are left out`() {
     assertEquals(listOf(10L), keep(at(10.0, 0.0), at(5.0, 100.0), at(10.0, 100.0)))
   }
+
+  @Test fun `with a position every second, a straight road still gives one in four seconds`() {
+    assertEquals(listOf(0L, 4L, 8L, 12L), keep(*(0..12).map { at(it * 1.0, it * 11.0, bearing = 0f) }.toTypedArray()))
+  }
+
+  @Test fun `with a position every second, a turn is seen over two seconds and gives no more than one in two seconds`() {
+    val road = (0..4).map { at(it * 1.0, it * 11.0, bearing = 0f) } + (1..6).map { at(4.0 + it, 44.0 + it * 8.0, it * 8.0, bearing = it * 8f) }
+    assertEquals(listOf(0L, 4L, 6L, 8L, 10L), keep(*road.toTypedArray()))
+  }
+
+  @Test fun `around hard braking every position is kept, from the last kept one until six seconds after`() {
+    assertEquals(listOf(0L, 4L), keep(*(0..6).map { at(it * 1.0, it * 11.0, bearing = 0f) }.toTypedArray()))
+    assertEquals(listOf(5L, 6L), pace.around(6_000).map { it.at / 1000 })
+    assertEquals("nothing twice", emptyList<Spot>(), pace.around(6_000))
+    assertEquals(listOf(7L, 8L, 9L, 10L, 11L, 12L, 16L), keep(*(7..16).map { at(it * 1.0, it * 11.0, bearing = 0f) }.toTypedArray()))
+  }
+
+  @Test fun `around hard braking, standing still and bad positions are left out as ever`() {
+    keep(at(0.0, 0.0), at(1.0, 11.0, accuracy = 200f))
+    assertEquals(emptyList<Spot>(), pace.around(1_000))
+    assertEquals(emptyList<Long>(), keep(at(2.0, 3.0), at(3.0, 4.0)))
+  }
 }

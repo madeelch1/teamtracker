@@ -246,22 +246,102 @@ test('duty can end during a break, and buttons pressed at the wrong time do noth
   ])
 })
 
-test('hours today, this week and in total, without breaks', async () => {
-  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime() // 14 December 2026 is a Monday
-  const H = 60 * MIN
-  await store.joinAs('K7MPQ4', 'Falcon', [
-    { id: 'old', kind: 'work', startedAt: at(11, 9), endedAt: at(11, 12) },
-    { id: 'mon', kind: 'work', startedAt: at(14, 9), endedAt: at(14, 17) },
-  ])
-  await store.startDuty(at(16, 9))
-  await store.takeBreak(at(16, 11))
-  await store.resume(at(16, 12))
-  const s = await store.summary(at(16, 13))
+const local = (day: number, hour = 0, minute = 0) => new Date(2026, 11, day, hour, minute).getTime()
+const H = 60 * MIN
+/** Rides north at 8 m/s, with a position every 5 seconds. */
+async function rideNorth(from: number, minutes: number, metres = 0) {
+  for (let s = 0; s <= minutes * 60; s += 5)
+    await store.record({ lat: 24.86 + (metres + s * 8) / 111_195, lng: 67, accuracy: 8, speed: 8, recordedAt: from + s * 1000 })
+}
+
+test('hours today, without breaks', async () => {
+  await store.joinAs('K7MPQ4', 'Falcon', [{ id: 'mon', kind: 'work', startedAt: local(14, 9), endedAt: local(14, 17) }])
+  await store.startDuty(local(16, 9))
+  await store.takeBreak(local(16, 11))
+  await store.resume(local(16, 12))
+  const s = await store.summary(local(16, 13))
   assert.equal(s.workedTodayMs, 3 * H)
   assert.equal(s.breakTodayMs, 1 * H)
-  assert.equal(s.workedWeekMs, 11 * H)
-  assert.equal(s.allTimeMs, 14 * H)
-  assert.deepEqual(s.week, [{ start: at(14, 0), workedMs: 8 * H }, { start: at(16, 0), workedMs: 3 * H }])
+})
+
+test('today shows time riding, average and top speed, and nothing of yesterday', async () => {
+  await store.startDuty(local(15, 9))
+  await rideNorth(local(15, 9), 30)
+  await store.endDuty(local(15, 10))
+  await store.startDuty(local(16, 9))
+  const none = await store.summary(local(16, 9, 1))
+  assert.deepEqual([none.distanceM, none.rideTodayMs, none.averageKmh, none.topKmh], [0, 0, null, null])
+  await rideNorth(local(16, 9), 10, 20_000)
+  const s = await store.summary(local(16, 9, 20))
+  assert.ok(Math.abs(s.distanceM - 4800) < 60, String(s.distanceM))
+  assert.ok(Math.abs(s.rideTodayMs - 10 * MIN) < MIN / 2, String(s.rideTodayMs))
+  assert.ok(Math.abs(s.averageKmh! - 28.8) < 1, String(s.averageKmh))
+  assert.ok(Math.abs(s.topKmh! - 28.8) < 0.1, String(s.topKmh))
+})
+
+test('history gives five days, the oldest first, each with its own numbers', async () => {
+  await store.joinAs('K7MPQ4', 'Falcon', [{ id: 'old', kind: 'work', startedAt: local(3, 9), endedAt: local(3, 17) }])
+  await store.startDuty(local(14, 9))
+  await rideNorth(local(14, 9), 10)
+  await store.takeBreak(local(14, 11))
+  await store.resume(local(14, 12))
+  await store.endDuty(local(14, 13))
+  const { days, first, unsentFrom } = await store.history(local(16), local(16, 13))
+  assert.deepEqual(days.map((d) => [d.start, d.end]), [12, 13, 14, 15, 16].map((d) => [local(d), local(d + 1)]))
+  const [none, day] = [days[1], days[2]]
+  assert.deepEqual([none.workedMs, none.breakMs, none.distanceM, none.rideMs, none.averageKmh, none.topKmh], [0, 0, null, null, null, null])
+  assert.deepEqual([day.workedMs, day.breakMs], [3 * H, 1 * H])
+  assert.ok(Math.abs(day.distanceM! - 4800) < 60)
+  assert.ok(Math.abs(day.rideMs! - 10 * MIN) < MIN / 2)
+  assert.ok(Math.abs(day.averageKmh! - 28.8) < 1)
+  assert.ok(Math.abs(day.topKmh! - 28.8) < 0.1)
+  assert.equal(first, local(3))
+  assert.equal(unsentFrom, local(14, 9))
+  const sent = await store.nextBatch(1000)
+  await store.markDone(sent.points.map((x) => x.id))
+  assert.equal((await store.history(local(16), local(16, 13))).unsentFrom, null)
+  const older = (await store.history(local(6), local(16, 13))).days
+  assert.deepEqual(older.map((d) => d.workedMs), [0, 8 * H, 0, 0, 0])
+})
+
+test('a duty over midnight is split between the days', async () => {
+  await store.startDuty(local(15, 23))
+  await rideNorth(local(15, 23, 50), 20)
+  const { days } = await store.history(local(16), local(16, 1))
+  const [before, after] = days.slice(3)
+  assert.deepEqual([before.workedMs, after.workedMs], [1 * H, 1 * H])
+  for (const d of [before, after]) assert.ok(Math.abs(d.distanceM! - 4800) < 60, String(d.distanceM))
+  const today = await store.summary(local(16, 1))
+  assert.ok(Math.abs(today.distanceM - after.distanceM!) < 0.01, 'the first screen says the same')
+})
+
+test('a rider without any duty has no first day', async () => {
+  assert.equal((await store.history(local(16), local(16, 1))).first, null)
+})
+
+test('another rider on this phone does not see the days of the one before', async () => {
+  await store.joinAs('K7MPQ4', 'Falcon')
+  await store.startDuty(local(16, 9))
+  await rideNorth(local(16, 9), 10)
+  await store.endDuty(local(16, 10))
+  await store.joinAs('K7MPQ4', 'Falcon')
+  assert.ok((await store.summary(local(16, 11))).distanceM > 4000, 'the same rider keeps them')
+  await store.joinAs('K7MPQ4', 'Eagle')
+  const s = await store.summary(local(16, 11))
+  assert.deepEqual([s.distanceM, s.rideTodayMs, s.topKmh], [0, 0, null])
+})
+
+test('an update from 1.2.4 keeps the distances, and does not make up what was not measured', async () => {
+  const start = local(16, 9)
+  db.exec(`DROP TABLE IF EXISTS days; PRAGMA user_version = 6;
+    INSERT INTO shifts (id, kind, started_at, ended_at, state, distance_m, stops) VALUES ('a', 'work', ${local(15, 9)}, ${local(15, 10)}, 0, 1000, 1), ('b', 'work', ${local(15, 11)}, ${local(15, 12)}, 0, 500, 1), ('c', 'work', ${start}, NULL, 1, 3000, 0)`)
+  await store.setUp()
+  const yesterday = (await store.history(local(16), start + H)).days[3]
+  assert.deepEqual([yesterday.distanceM, yesterday.rideMs, yesterday.averageKmh, yesterday.topKmh], [1500, null, null, null])
+  await rideNorth(start + H, 10)
+  const s = await store.summary(start + 2 * H)
+  assert.ok(Math.abs(s.distanceM - 7800) < 60, String(s.distanceM))
+  assert.ok(Math.abs(s.averageKmh! - 28.8) < 1, 'only what was measured counts for the average')
 })
 
 test('past hours from the server are not sent back', async () => {
