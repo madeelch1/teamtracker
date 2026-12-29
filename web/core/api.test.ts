@@ -1,5 +1,6 @@
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
+import { demoRide, demoRides } from './demo.ts'
 import { createApi, type Api } from './api.ts'
 import { LATEST_APP, LATEST_TEST_APP } from './appVersion.ts'
 import { memoryStore } from './memoryStore.ts'
@@ -761,12 +762,14 @@ test('a ride of a real rider is never on the public demo', async () => {
   await api.sync(r.token, { shifts: [shift(1, T0, T0 + 5 * MIN)], points: ride(10, 21, uuid(1), T0) })
   now = T0 + 6 * MIN
   assert.equal((await api.journey(owner, r.id, '2026-12-20', 'UTC')).body.journey.path.length, 1)
-  const { rides, riders } = (await api.demoRides()).body
+  const reply = (await api.demoRides()).body
+  assert.deepEqual(reply, demoRides(now), 'the made-up rides, and nothing else')
+  const { rides, riders } = reply
   assert.ok(rides.length > 0 && riders.length > 0)
   assert.ok(!JSON.stringify([rides, riders]).includes(r.id))
   assert.equal((await api.demoRide(uuid(1))).status, 404)
   assert.equal((await api.demoRide(r.id)).status, 404)
-  assert.equal((await api.demoRide(rides[0].id)).status, 200)
+  assert.deepEqual((await api.demoRide(rides[0].id)).body, demoRide(rides[0].id, now))
 })
 
 test('a phone with a wrong clock shows its duty, route and last place at the real time', async () => {

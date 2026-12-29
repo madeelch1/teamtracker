@@ -465,3 +465,8 @@ Format:
 - **Request:** Build the next app, and fix the rides on the website.
 - **Action:** The ride fixes and the days for the app's History went live after a data review, a test review and a release check, without blockers. Then one APK of 1.3.0 was started on GitHub as a test build. The main download stays 1.2.4.
 - **Why:** The app's History needs the website first. Other riders get 1.3.0 only after the battery is measured on a real ride.
+
+## 2026-12-30 01:10 +0500 | Adeel
+- **Request:** Push the new demo page live.
+- **Action:** Adeel approved the demo with made-up rides and replay. A data review, a test review and a release check run first, then it goes to `main`.
+- **Why:** It replaces the real trips that the public demo still shows.

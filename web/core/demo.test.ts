@@ -95,6 +95,56 @@ test('today is going on: nothing from the future, and riders who are on duty mov
   assert.ok(live.size >= 14, `someone is on duty most of the day: ${live.size} hours`)
 })
 
+test('the list covers exactly two weeks, today included', () => {
+  const day = (at: number) => Math.floor((at + 5 * H) / (24 * H))
+  assert.equal(day(NOW) - Math.min(...list().rides.map((r) => day(r.startedAt))), 13)
+})
+
+test('duty hours are those of Karachi, whatever the time zone of the server', async () => {
+  const was = process.env.TZ
+  try {
+    for (const zone of ['UTC', 'America/New_York', 'Asia/Karachi']) {
+      process.env.TZ = zone
+      const file = `./demo.ts?zone=${zone}` // a fresh copy, as on a new server
+      const there: typeof import('./demo.ts') = await import(file)
+      const { rides } = there.demoRides(NOW)
+      assert.deepEqual(rides, list().rides, zone)
+      const starts = rides.filter((r) => r.riderId === 'ravi').map((r) => ((r.startedAt + 5 * H) % (24 * H)) / H)
+      assert.ok(starts.length > 5 && starts.every((h) => h >= 10.5 && h <= 10.5 + 40 / 60), `${zone}: ${starts}`)
+    }
+  } finally {
+    if (was === undefined) delete process.env.TZ
+    else process.env.TZ = was
+  }
+})
+
+test('a duty is over at its very end, not a moment before', async () => {
+  const file = './demo.ts?new' // a fresh copy, which has not worked out these duties yet
+  const fresh: typeof import('./demo.ts') = await import(file)
+  for (const { id, riderId, endedAt } of list().rides.filter((r) => r.endedAt !== null).slice(0, 10)) {
+    const at = (now: number) => ({ ended: fresh.demoRide(id, now)!.ended, off: fresh.demoRides(now).riders.find((x) => x.id === riderId)!.status === 'off_duty' })
+    assert.deepEqual(at(endedAt! - 1), { ended: false, off: false }, id)
+    const inList = (now: number) => fresh.demoRides(now).rides.find((x) => x.id === id)!.endedAt
+    assert.deepEqual([inList(endedAt! - 1), inList(endedAt!)], [null, endedAt], id)
+    assert.deepEqual(at(endedAt!), { ended: true, off: true }, id)
+  }
+})
+
+test('a break that goes on is drawn until now', () => {
+  let seen = 0
+  for (let now = NOW; now < NOW + 24 * H; now += 7 * MIN) {
+    const { rides, riders } = list(now)
+    for (const x of riders.filter((r) => r.status === 'on_break')) {
+      seen++
+      const { journey } = demoRide(rides.find((r) => r.riderId === x.id)!.id, now)!
+      const last = journey.segments[journey.segments.length - 1]
+      assert.equal(last.type, 'break')
+      assert.equal(last.end, now)
+    }
+  }
+  assert.ok(seen > 3, String(seen))
+})
+
 test('the demo ends with the beta, and an unknown ride is not there', () => {
   assert.ok(list(BETA_ENDS - 1).rides.length > 0)
   assert.deepEqual(list(BETA_ENDS), { rides: [], riders: [] })

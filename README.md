@@ -27,7 +27,7 @@ This project was created in the hackathon of **Pak Angels, Cohort 12**.
 
 **Live site:** https://teamtracker-eosin.vercel.app
 
-**Public demo, no sign-in:** https://teamtracker-eosin.vercel.app/demo
+**Public demo, no sign-in:** https://teamtracker-eosin.vercel.app/demo (made-up riders and rides, never a real team)
 
 **Android app:** https://teamtracker-eosin.vercel.app/get-app
 
