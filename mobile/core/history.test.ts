@@ -29,10 +29,10 @@ test('the chosen day stays, else the last day with work, else the newest', () =>
 })
 test('a bar shows riding, not moving and break beside the longest day', () => {
   const full = day(12, { workedMs: 8 * H, breakMs: 2 * H, rideMs: 5 * H })
-  assert.deepEqual(barOf(full, [full, day(13)]), { ride: 0.5, still: 0.3, rest: 0.2 })
-  assert.deepEqual(barOf(day(13, { workedMs: 5 * H, rideMs: null }), [full]), { ride: 0, still: 0.5, rest: 0 })
-  assert.deepEqual(barOf(day(13), [day(13)]), { ride: 0, still: 0, rest: 0 }, 'no work at all')
-  assert.deepEqual(barOf(day(13, { workedMs: 1 * H, rideMs: 2 * H }), [full]), { ride: 0.1, still: 0, rest: 0 }, 'never more riding than work')
+  assert.deepEqual(barOf(full, [full, day(13)]), { ride: 0.5, still: 0.3, rest: 0.2, unknown: 0 })
+  assert.deepEqual(barOf(day(13, { workedMs: 5 * H, rideMs: null }), [full]), { ride: 0, still: 0, rest: 0, unknown: 0.5 }, 'not said to stand still')
+  assert.deepEqual(barOf(day(13), [day(13)]), { ride: 0, still: 0, rest: 0, unknown: 0 }, 'no work at all')
+  assert.deepEqual(barOf(day(13, { workedMs: 1 * H, rideMs: 2 * H }), [full]), { ride: 0.1, still: 0, rest: 0, unknown: 0 }, 'never more riding than work')
 })
 test('the lines under the graph', () => {
   assert.deepEqual(detailOf(day(12, { workedMs: 8 * H + 30 * 60_000, breakMs: H, rideMs: 5 * H, distanceM: 74_830, averageKmh: 18.6, topKmh: 61.2 })), {
@@ -59,4 +59,8 @@ test('a day the server does not have in full is taken from the phone', () => {
   assert.deepEqual(merged.map((d) => d.distanceM), [9000, 8800, 7000])
   assert.deepEqual(withServer(days, [], at(16), null), days, 'without internet')
   assert.deepEqual(withServer(days, [server(13)], at(16), null).map((d) => d.distanceM), [9000, 8800, 7000])
+})
+test('a day the server knows nothing of keeps what the phone counted, such as after a wrong clock', () => {
+  const days = [day(14, { workedMs: 5 * H, distanceM: 8800, rideMs: H })]
+  assert.deepEqual(withServer(days, [{ ...server(14, 0), rideMs: 0 }], at(16), null), days)
 })

@@ -127,7 +127,8 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
     : syncResult() === 'waiting' ? `${saved} saved, no internet` : `Sending ${saved}`
 
   return (
-    <ScrollView style={{ backgroundColor: look.back }} contentContainerStyle={styles.page} alwaysBounceVertical={false}>
+    <View style={{ flex: 1, backgroundColor: look.back }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.page} alwaysBounceVertical={false}>
       <StatusBar barStyle={look.bar} />
       <View style={styles.header}>
         <Text style={[styles.team, { color: look.text }]} numberOfLines={1}>{member.teamName}</Text>
@@ -170,6 +171,9 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
       )}
 
       <Stats look={look} items={stats} />
+    </ScrollView>
+    {/* Always on the screen, however small it is */}
+    <View style={styles.bottom}>
       <View style={styles.actions}>
         {state === 'off' && justEnded && <Button label="Done" onPress={() => setJustEnded(false)} />}
         {state === 'off' && !justEnded && <Button label="Start duty" disabled={busy} onPress={() => { onMovedSeen(); void press(startDuty) }} />}
@@ -189,6 +193,7 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
           <Text style={[styles.footText, { color: look.quiet }]}>Version {VERSION}</Text>
         </View>
       </View>
-    </ScrollView>
+    </View>
+    </View>
   )
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { counterAt, knowSwitchOn, type Boot, hoursText, minuteOfDay, timeOnDuty, hourMinute } from './clock.ts'
+import { counterAt, knowSwitchOn, type Boot, hoursText, minuteOfDay, timeOnDuty, hourMinute, phoneTime } from './clock.ts'
 
 test('time on duty', () => {
   assert.equal(timeOnDuty(0), '0:00')
@@ -66,4 +66,13 @@ test('no internet waits, and a server that tells no time does not stop the uploa
 })
 test('a phone without a counter asks nothing', async () => {
   for (const c of [null, { awakeMs: 5, boot: null }]) await knowSwitchOn(() => c, [], async () => assert.fail(), async () => assert.fail())
+})
+
+test('when a position was made, by the clock of the phone', () => {
+  const now = 1_766_200_000_000
+  assert.equal(phoneTime({ awakeMs: 100_000, boot: 3 }, now, { awakeMs: 70_000, boot: 3 }), now - 30_000)
+  assert.equal(phoneTime({ awakeMs: 100_000, boot: 3 }, now, { awakeMs: 70_000, boot: 2 }), null, 'from before a restart')
+  assert.equal(phoneTime({ awakeMs: 100_000, boot: null }, now, { awakeMs: 70_000, boot: null }), null)
+  assert.equal(phoneTime({ awakeMs: 100_000, boot: 3 }, now, { awakeMs: 170_000, boot: 3 }), null, 'still to come')
+  assert.equal(phoneTime(null, now, null), null)
 })

@@ -8,7 +8,7 @@ import { Stats } from './Stats.tsx'
 import { color, looks, styles } from './theme.ts'
 
 const BAR_HEIGHT = 130
-const PARTS = { rest: '#D97706', still: '#8B9992', ride: '#1D4ED8' } // the bar from top to bottom
+const PARTS = { rest: '#D97706', still: '#8B9992', ride: '#1D4ED8', unknown: '#D5DDD8' } // the bar from top to bottom
 
 type Loaded = Awaited<ReturnType<PhoneStore['history']>> & { newest: number; today: number }
 

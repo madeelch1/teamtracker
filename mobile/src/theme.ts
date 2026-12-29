@@ -16,6 +16,7 @@ export type Look = (typeof looks)[keyof typeof looks]
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
   page: { flexGrow: 1, padding: 24, gap: 18 },
+  bottom: { paddingHorizontal: 24, paddingBottom: 24, gap: 18 },
   title: { fontSize: 28, fontWeight: '600', letterSpacing: -0.5, color: color.ink, marginTop: 8 },
   text: { fontSize: 16, lineHeight: 23, color: color.ink },
   small: { fontSize: 14, lineHeight: 20, color: color.muted },

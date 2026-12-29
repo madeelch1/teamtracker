@@ -753,3 +753,19 @@ test('drift is left out below the standing speed, before a full stop too, but a 
   assert.ok(buildJourney(at(7), []).distanceM > 2150)
   near(buildJourney(every4(0, 700, (s) => (s < 100 ? [s * 10, 36] : s <= 180 ? [1000 + (s % 8 ? 12 : 0), 0] : s < 280 ? [1000 + (s - 180) * 10, 36] : [2000, 0])), []).distanceM, 2000, 15)
 })
+
+test('End duty also ends a ride, and the next Start duty begins another', () => {
+  const north = (from: number, minutes: number, metres: number): Point[] => Array.from({ length: minutes * 4 + 1 }, (_, i) => ({
+    id: `${from}-${i}`, lat: 31.5 + (metres + i * 125) / 111_195, lng: 74.3, accuracy: 8, speed: 8.3, recordedAt: from + i * 15_000 }))
+  const H = 3_600_000
+  const start = 1_766_200_000_000
+  const [morning, evening] = [{ startedAt: start, endedAt: start + 10 * 60_000 }, { startedAt: start + 10 * H, endedAt: start + 10 * H + 12 * 60_000 }]
+  const points = [...north(start, 10, 0), ...north(evening.startedAt, 12, 5000)]
+  const { rides } = buildJourney(points, [morning, evening], null, true)
+  assert.deepEqual(rides.map((r) => [r.start, r.end]), [[start, morning.endedAt], [evening.startedAt, evening.endedAt]])
+  for (const [i, metres] of [5000, 6000].entries()) assert.ok(Math.abs(rides[i].distanceM - metres) < 60, String(rides[i].distanceM))
+  const soon = { startedAt: morning.endedAt + 60_000, endedAt: morning.endedAt + 13 * 60_000 }
+  assert.equal(buildJourney([...north(start, 10, 0), ...north(soon.startedAt, 12, 5000)], [morning, soon]).rides.length, 2, 'also a minute later')
+  const next = { startedAt: morning.endedAt, endedAt: morning.endedAt + 12 * 60_000 }
+  assert.equal(buildJourney([...north(start, 10, 0), ...north(next.startedAt + 15_000, 11, 5000)], [morning, next]).rides.length, 1, 'work that goes on is one ride')
+})

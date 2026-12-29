@@ -13,7 +13,7 @@ export function Stats({ look, items }: { look: Pick<Look, 'line' | 'text' | 'qui
           {row.map(([value, label], i) => (
             <View key={label} accessible style={[styles.stat, i > 0 && { borderLeftWidth: 1, borderColor: look.line }]}>
               <Text style={[styles.statValue, { color: look.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-              <Text style={[styles.statLabel, { color: look.quiet }]} numberOfLines={1}>{label}</Text>
+              <Text style={[styles.statLabel, { color: look.quiet }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
             </View>
           ))}
         </View>

@@ -25,10 +25,14 @@ export const pick = (days: DayTotals[], chosen: number | null): DayTotals =>
 
 /** No more than the hours worked: they are measured apart. */
 const riding = (d: DayTotals) => Math.min(d.rideMs ?? 0, d.workedMs)
-/** The parts of a bar, where 1 is the longest of these days. */
+/** The parts of a bar, where 1 is the longest of these days. unknown: work of which the riding is not known. */
 export function barOf(day: DayTotals, days: DayTotals[]) {
   const longest = Math.max(1, ...days.map((d) => d.workedMs + d.breakMs))
-  return { ride: riding(day) / longest, still: (day.workedMs - riding(day)) / longest, rest: day.breakMs / longest }
+  const known = day.rideMs !== null
+  return {
+    ride: riding(day) / longest, still: known ? (day.workedMs - riding(day)) / longest : 0,
+    rest: day.breakMs / longest, unknown: known ? 0 : day.workedMs / longest,
+  }
 }
 
 const UNKNOWN = '–'
