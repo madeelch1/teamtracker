@@ -117,3 +117,6 @@ test('the rider moves east as well as north, at the speed of the last position',
   assert.deepEqual([middle.kmh, replayAt(r, a.t).kmh], [a.kmh, a.kmh])
   assert.ok(a.kmh! > 10)
 })
+test('a rider who hardly moved has nothing to replay', () => {
+  assert.equal(replayOf(buildJourney(track(0, 4, (m) => 40 * m), [], null, true)), null)
+})

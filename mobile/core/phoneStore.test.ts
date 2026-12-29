@@ -538,3 +538,13 @@ test('stops of yesterday are not stops of today', async () => {
   await store.startDuty(local(16, 9))
   assert.equal((await store.summary(local(16, 9, 1))).stops, 0)
 })
+
+test('an update during a duty that began yesterday does not make up the riding of today', async () => {
+  const last = JSON.stringify({ fix: { lat: 24.86, lng: 67, accuracy: 8, speed: 8, recordedAt: local(16, 8) }, measuredFrom: { lat: 24.86, lng: 67 }, stay: { lat: 24.86, lng: 67, since: local(16, 8), counted: false } })
+  db.exec(`DROP TABLE IF EXISTS days; PRAGMA user_version = 6;
+    INSERT INTO shifts (id, kind, started_at, ended_at, state, distance_m, stops, last_fix) VALUES ('a', 'work', ${local(15, 22)}, NULL, 1, 200000, 0, '${last}')`)
+  await store.setUp()
+  await rideNorth(local(16, 8), 60)
+  const s = await store.summary(local(16, 9))
+  assert.deepEqual([s.rideTodayMs, s.averageKmh, s.topKmh], [null, null, null])
+})

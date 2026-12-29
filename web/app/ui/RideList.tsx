@@ -1,5 +1,5 @@
 'use client'
-import { clock, duration, kilometres, pauseWords } from '../../core/format.ts'
+import { clock, count, duration, hasRideList, kilometres, pauseWords } from '../../core/format.ts'
 import { onlyRide, type Journey } from '../../core/journey.ts'
 import { averageKmh, speedOf } from '../../core/speed.ts'
 
@@ -12,7 +12,7 @@ type Props = {
 /** The day cut into rides. Choosing one shows only that ride on the map. */
 export function RideList({ journey, part, onPart, onReplay }: Props) {
   const rides = journey.rides ?? []
-  if (rides.length < 2) return null
+  if (!hasRideList(journey)) return null
   const speeds = (i: number) => {
     const ride = onlyRide(journey, i)
     const speed = speedOf(ride)
@@ -26,8 +26,8 @@ export function RideList({ journey, part, onPart, onReplay }: Props) {
   }
   return (
     <div className="ridelist">
-      <h3>{rides.length} rides
-        {part !== null && <button type="button" className="all" onClick={() => onPart(null)}>Show all rides</button>}
+      <h3>{count(rides.length, 'ride')}
+        {part !== null && <button type="button" className="all" onClick={() => onPart(null)}>{rides.length > 1 ? 'Show all rides' : 'Show the whole day'}</button>}
       </h3>
       <ol>
         {rides.map((r, i) => (

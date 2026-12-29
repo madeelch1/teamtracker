@@ -57,6 +57,12 @@ export function stopWords(s: { start: number; end: number; onFoot?: boolean; atB
   return s.onFoot ? `On foot ${long} (possible)` : `Here ${long}`
 }
 
+/** Whether the rides are listed. One ride is, when the day has more than that ride, such as a duty without any riding. */
+export const hasRideList = ({ segments, rides }: Pick<Journey, 'segments'> & { rides: Pick<Ride, 'segments'>[] }) =>
+  rides.length > 1 || (rides.length === 1 && segments.length > rides[0].segments.length)
+
+/** Up to two minutes without a position, before and after a break, are not marked on their own. */
+const UNSEEN_MS = 4 * 60_000
 /** What the rider did between a ride and the one before it. */
 export function pauseWords({ segments, rides }: Pick<Journey, 'segments'> & { rides: Pick<Ride, 'start' | 'end'>[] }, index: number): string {
   const [from, to] = [rides[index - 1].end, rides[index].start]
@@ -64,7 +70,7 @@ export function pauseWords({ segments, rides }: Pick<Journey, 'segments'> & { ri
   const between = segments.filter((s) => s.start < to && s.end > from)
   const known = between.reduce((sum, s) => sum + Math.min(s.end, to) - Math.max(s.start, from), 0)
   if (!between.length) return `Off duty ${long}`
-  if (to - from - known > 60_000) return `Stopped and off duty ${long}`
+  if (to - from - known > UNSEEN_MS) return `Stopped and off duty ${long}`
   if (between.length > 1) return `Stopped ${long}`
   const [only] = between
   return only.type === 'stop' ? stopWords(only) : `${{ no_data: 'No data', break: 'Break', trip: 'Stopped' }[only.type]} ${long}`

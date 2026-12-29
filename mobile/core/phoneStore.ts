@@ -124,9 +124,13 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       await sql.run('CREATE TABLE IF NOT EXISTS days (start INTEGER PRIMARY KEY, distance_m REAL NOT NULL, ride_ms INTEGER, moving_m REAL, moving_ms INTEGER, top_kmh REAL)')
       if (!(await sql.all('SELECT start FROM days LIMIT 1')).length) {
         const metres = new Map<number, number>()
-        for (const s of await sql.all('SELECT started_at, distance_m FROM shifts WHERE distance_m > 0')) {
+        for (const s of await sql.all('SELECT started_at, distance_m, last_fix FROM shifts WHERE distance_m > 0')) {
           const start = dayStart(Number(s.started_at))
           metres.set(start, (metres.get(start) ?? 0) + Number(s.distance_m))
+          // A duty that went on past midnight: what it rode on the later day is not known either
+          const last = s.last_fix ? JSON.parse(String(s.last_fix)) : null
+          const until = dayStart(Number(last?.fix?.recordedAt ?? last?.recordedAt ?? start))
+          if (!metres.has(until)) metres.set(until, 0)
         }
         // In one statement, so that a set-up that is cut short copies all of them or none
         if (metres.size) await sql.run(`INSERT INTO days (start, distance_m) VALUES ${[...metres].map((day) => `(${day.join(', ')})`).join(', ')}`)

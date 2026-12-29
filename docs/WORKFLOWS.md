@@ -156,7 +156,7 @@ The server cannot tell why a rider has no signal: no internet, phone off, GPS of
    - Clicking another rider switches to their path.
    - **Route** and **Speed** above the map: Speed colours the path in three colours (under 15, 15 to 59, 60 km/h and over) and shows a chart. Only the owner sees speeds, never the public demo or a shared link.
    - **Arrows** and, for one ride, **Start and end** switch these marks on and off. With several rides on the map there are no start, end, slow or short stop marks and no words beside the stops. Pointing at a stop still tells how long it took.
-   - **Replay the whole day**, or one ride: the rider moves along the route 120 times faster than in real life, with the time, speed and distance. Rests are skipped after a moment. **Follow** keeps the rider in the middle.
+   - **Replay the whole day**, or one ride: the rider moves along the route 120 times faster than in real life, with the time, speed and distance. Rests are skipped after a moment. **Follow** keeps the rider in the middle. A day without a ride has no replay.
    - The phone's battery, and an icon for each problem it had that day: low battery, no internet, location off, weak GPS. Choosing an icon lists the times and marks them on the map. A battery of 20% or less also shows in the list of riders while they are on duty.
    - Off-duty riders have no live marker, but can be picked from the list to see a past day.
 4. See the path on the map, the day's total distance (km and miles), time on duty, riding and stopped, and a timeline from Start duty to End duty with every stop, for example:

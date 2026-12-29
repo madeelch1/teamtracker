@@ -786,3 +786,16 @@ test('ten minutes without data end a ride too, wherever the rider is afterwards'
   assert.equal(day(12, 5000).rides.length, 2, 'at the same place')
   assert.equal(day(8, 9000).rides.length, 1)
 })
+
+test('a day with one ride starts and ends with that ride, not with a duty that stood still', () => {
+  const H = 60
+  const night = { startedAt: T0, endedAt: T0 + 7 * MIN }
+  const evening = (endedAt: number | null) => ({ startedAt: T0 + 16 * H * MIN, endedAt })
+  const points = [...track(1, 4, (m) => (m % 2) * 9), ...track(16 * H, 16 * H + 20, (m) => (m - 16 * H) * 500)]
+  const over = buildJourney(points, [night, evening(T0 + (16 * H + 21) * MIN)], null, true)
+  assert.equal(over.rides.length, 1)
+  assert.deepEqual(rideEnds(over, [night, evening(T0 + (16 * H + 21) * MIN)]), { start: T0 + 16 * H * MIN, end: T0 + (16 * H + 20) * MIN })
+  assert.deepEqual(rideEnds(buildJourney(points, [night, evening(null)]), [night, evening(null)]), { start: T0 + 16 * H * MIN, end: null })
+  const after = { startedAt: T0 + 18 * H * MIN, endedAt: null }
+  assert.equal(rideEnds(over, [night, evening(T0 + (16 * H + 21) * MIN), after])!.end, T0 + (16 * H + 20) * MIN, 'the next duty has not moved yet')
+})

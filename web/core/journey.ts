@@ -177,10 +177,16 @@ export function onlyRide(journey: Journey, index: number): Journey {
   return { segments: ride.segments, path: ride.path, gaps: ride.gaps, distanceM: ride.distanceM, tripMs: time('trip'), stopMs: time('stop'), rides: [ride], slow: ride.slow, shortStops: ride.shortStops, ...(ride.pace && { pace: ride.pace }) }
 }
 
-/** When the drawn line starts and ends. No end while the duty goes on. */
-export function rideEnds(journey: Pick<Journey, 'segments'>, shifts: Shift[]): { start: number; end: number | null } | null {
+/** When the drawn line starts and ends: with its only ride, if there is one. No end while the ride goes on. */
+export function rideEnds(journey: Pick<Journey, 'segments'> & { rides?: Pick<Ride, 'start' | 'end' | 'segments'>[] }, shifts: Shift[]): { start: number; end: number | null } | null {
+  const duty = shifts.at(-1)
+  if (journey.rides?.length === 1) {
+    const [ride] = journey.rides
+    const goesOn = duty?.endedAt === null && ride.end >= duty.startedAt && journey.segments.at(-1)?.start === ride.segments.at(-1)?.start
+    return { start: ride.start, end: goesOn ? null : ride.end }
+  }
   const seen = journey.segments.filter((s) => s.type === 'trip' || s.type === 'stop')
-  return seen.length ? { start: seen[0].start, end: shifts.at(-1)?.endedAt == null ? null : seen[seen.length - 1].end } : null
+  return seen.length ? { start: seen[0].start, end: duty?.endedAt == null ? null : seen[seen.length - 1].end } : null
 }
 
 /** The times between End duty and the next Start duty. Work that goes on has none. */

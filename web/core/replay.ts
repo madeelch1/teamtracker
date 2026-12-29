@@ -18,7 +18,7 @@ const MIN_TRIP_M = 300
 /** Null when there is nothing to replay, or the speeds are not known. */
 export function replayOf(j: Journey): Replay | null {
   const { path, pace } = j
-  if (!pace) return null
+  if (!pace || !j.rides.length) return null
   const places = path.flatMap((line, i) => line.map((place, k) => ({ at: pace[i][k][0], kmh: pace[i][k][1], place })))
   const trips = j.segments.filter((s) => s.type === 'trip')
   const long = trips.filter((s) => s.distanceM >= MIN_TRIP_M)

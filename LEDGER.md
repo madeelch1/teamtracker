@@ -450,3 +450,8 @@ Format:
 - **Request:** The demo page needs the replay. Take all real trips off it and show made-up rides that follow the pattern of real ones, without speeds.
 - **Action:** To be built next, and shown to Adeel before it goes live. Nothing will be deleted from the database.
 - **Why:** Real rides should not be public any more.
+
+## 2026-12-30 00:40 +0500 | Adeel
+- **Request:** A day with one evening ride looked wrong too. It is fine to have no replay when the rider has not moved.
+- **Action:** The map marked the start of that day at a duty in the night that stood still. With one ride, the marks are now those of the ride, and it has its own card and replay beside the other duties. A day without riding offers no replay. Checked on the real day, reading only.
+- **Why:** The ride itself was right, but the map told another time.
