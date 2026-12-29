@@ -88,3 +88,32 @@ test('nothing to replay without riding or without speeds', () => {
   assert.equal(replayOf(buildJourney(track(0, 10, (m) => 500 * m), [])), null, 'the public demo has no speeds')
   assert.equal(replayOf(buildJourney(track(0, 30, () => 0), [], null, true)), null)
 })
+test('only the slow part is slow', () => {
+  const j = buildJourney([...track(0, 5, (m) => 500 * m), ...track(5, 10, (m) => 2500 + 100 * (m - 5)).slice(1), ...track(10, 15, (m) => 3000 + 500 * (m - 10)).slice(1)], [], null, true)
+  const { frames } = replayOf(j)!
+  const slowAt = (minute: number) => frames.find((f) => f.at >= T0 + minute * MIN)!.slow
+  assert.deepEqual([slowAt(2), slowAt(7), slowAt(13)], [false, true, false])
+})
+test('a rest and a time without data on one day are told apart', () => {
+  const at = (m: number) => 500 * (m <= 10 ? m : Math.max(10, m - 20))
+  const points = track(0, 60, at).filter((p) => p.recordedAt <= T0 + 40 * MIN || p.recordedAt >= T0 + 48 * MIN)
+  assert.deepEqual(replayOf(buildJourney(points, [], null, true))!.rests.map((r) => r.known), [true, false])
+})
+test('a very short trip between long ones is skipped, and its metres still count', () => {
+  const at = (m: number) => (m <= 10 ? 500 * m : m <= 20 ? 5000 : m <= 21 ? 5000 + 250 * (m - 20) : m <= 31 ? 5250 : 5250 + 500 * (m - 31))
+  const j = buildJourney(track(0, 41, at), [], null, true)
+  assert.equal(j.segments.filter((s) => s.type === 'trip').length, 3)
+  const r = replayOf(j)!
+  assert.equal(r.rests.length, 1)
+  near(replayAt(r, Infinity).gone, j.distanceM, 0.01)
+})
+test('the rider moves east as well as north, at the speed of the last position', () => {
+  const points = track(0, 10, () => 0).map((p, i) => ({ ...p, lng: 74.3 + i * 0.0005 }))
+  const r = replayOf(buildJourney(points, [], null, true))!
+  const [a, b] = [r.frames[10], r.frames[11]]
+  const middle = replayAt(r, (a.t + b.t) / 2)
+  near(middle.place[0], (a.place[0] + b.place[0]) / 2, 1e-9)
+  assert.ok(b.place[0] > a.place[0])
+  assert.deepEqual([middle.kmh, replayAt(r, a.t).kmh], [a.kmh, a.kmh])
+  assert.ok(a.kmh! > 10)
+})

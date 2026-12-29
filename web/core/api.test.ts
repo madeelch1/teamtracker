@@ -881,3 +881,14 @@ test('a sync tells the server’s time, so the phone can check its own', async (
   const r = await joined('Falcon')
   assert.equal((await api.sync(r.token, { shifts: [], points: [] })).body.now, T0)
 })
+
+test('each rider has their own battery, and a level counts from an hour before the last position', async () => {
+  const [a, b, c] = [await joined('Falcon'), await joined('Eagle'), await joined('Ravi')]
+  const level = (n: number, before: number, percent: number) => [{ id: uuid(n), at: T0 - before * MIN, kind: 'battery', detail: { percent, charging: false } }]
+  const send = (r: { token: string }, n: number, logs: object[]) => api.sync(r.token, { points: ride(100 * n, 1, uuid(n), T0 - 10 * MIN), shifts: [shift(n, T0 - 200 * MIN)], logs })
+  await send(a, 1, level(11, 69, 0))
+  await send(b, 2, level(12, 71, 5))
+  await send(c, 3, level(13, 20, 80))
+  const riders = (await api.riders(owner, 'UTC')).body.riders as { id: string; lowBattery: number | null }[]
+  assert.deepEqual([a, b, c].map((r) => riders.find((x) => x.id === r.id)!.lowBattery), [0, null, null])
+})

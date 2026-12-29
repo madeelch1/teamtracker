@@ -61,3 +61,7 @@ test('nothing to show without speeds', () => {
   assert.equal(speedOf(line([null, null])), null)
   assert.equal(speedOf({ path: [], pace: [] }), null)
 })
+test('the colour between two places follows the speed halfway', () => {
+  const band = (a: number, b: number) => speedOf(line([a, b]))!.parts[0].band
+  assert.deepEqual([band(10, 18), band(18, 10), band(10, 21), band(21, 10)], [0, 0, 1, 1])
+})

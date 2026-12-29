@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { batteryIn, phoneOf, placeAt, signalsOf } from './signals.ts'
+import { batteryIn, phoneOf, placeAt, rightTimes, signalsOf } from './signals.ts'
 import type { Log } from './store.ts'
 
 const T0 = Date.parse('2026-12-20T04:00:00Z')
@@ -176,4 +176,32 @@ test('the battery level of one log, and nothing when it is broken', () => {
   assert.deepEqual(batteryIn(log(T0, 'battery', { percent: 14, charging: true })), { percent: 14, charging: true, at: T0 })
   assert.deepEqual(batteryIn(log(T0, 'battery-low', { percent: 20 })), { percent: 20, charging: null, at: T0 })
   for (const bad of [log(T0, 'battery', {}), log(T0, 'battery', { percent: -1 }), log(T0, 'air', { percent: 14 }), { ...log(T0, 'battery', {}), detail: 'x' }]) assert.equal(batteryIn(bad), null)
+})
+test('weak GPS has a place too', () => {
+  const logs = [log(T0 + 5 * MIN, 'gps', { good: false }), log(T0 + 9 * MIN, 'gps', { good: true })]
+  assert.deepEqual(phoneOf(logs, true, undefined, T0, [near2(5, 24.1)]).weak, [{ start: T0 + 5 * MIN, end: T0 + 9 * MIN, place: { lat: 24.1, lng: 67 } }])
+})
+const duty = (from: number, to: number) => [{ startedAt: T0 + from * MIN, endedAt: T0 + to * MIN }]
+const off = (logs: Log[], shifts: ReturnType<typeof duty>, day?: { start: number; end: number }, now = T0) =>
+  phoneOf(logs, false, day, now, [], shifts).offline.map((s) => [(s.start - T0) / MIN, s.end === null ? null : (s.end - T0) / MIN])
+test('internet that came back is not missing until End duty', () => {
+  assert.deepEqual(off([log(T0 + 5 * MIN, 'internet', { on: false }), log(T0 + 9 * MIN, 'internet', { on: true })], duty(0, 60)), [[5, 9]])
+})
+test('when recording starts anew during a duty, only the time until the last log is known', () => {
+  const logs = [log(T0 + 5 * MIN, 'internet', { on: false }), log(T0 + 8 * MIN, 'battery', { percent: 50 }), log(T0 + 40 * MIN, 'recording', {}), log(T0 + 41 * MIN, 'internet', { on: true })]
+  assert.deepEqual(off(logs, duty(0, 60)), [[5, 8]])
+  assert.deepEqual(off(logs, duty(0, 30)), [[5, 30]], 'the duty was over before that')
+})
+test('a problem that goes on after the day ends at midnight', () => {
+  const day = { start: T0, end: T0 + 60 * MIN }
+  const phone = (now: number) => phoneOf([log(T0 + 50 * MIN, 'internet', { on: false })], true, day, now, []).offline[0].end
+  assert.equal(phone(T0 + 90 * MIN), T0 + 60 * MIN)
+  assert.equal(phone(T0 + 55 * MIN), null)
+})
+test('only logs near a corrected position are corrected, each by its own clock', () => {
+  const H = 60 * MIN
+  const points = [{ recordedAt: T0 }, { recordedAt: T0 + 3 * H, givenAt: T0 + 5 * H }, { recordedAt: T0 + 4 * H, givenAt: T0 + 9 * H }]
+  const at = (minute: number) => (rightTimes([log(T0 + minute * MIN, 'start', {})], points)[0].at - T0) / MIN
+  assert.deepEqual([at(10), at(290), at(310), at(550)], [10, 170, 190, 250])
+  assert.deepEqual([at(150), at(361)], [150, 361], 'more than an hour from any position')
 })
