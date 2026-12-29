@@ -110,7 +110,7 @@ export async function previewApi(): Promise<Api> {
   const logs = [
     log(0, 'internet', { on: true, by: 'mobile' }), log(50, 'internet', { on: false, by: null }), log(57, 'internet', { on: true, by: 'mobile' }),
     log(150, 'battery-low', { percent: 20, charging: false }), log(200, 'battery', { percent: 12, charging: true }),
-    log(180, 'gps', { good: false }), log(184, 'gps', { good: true }),
+    log(180, 'gps', { good: false }), log(9, 'drive', { what: 'brake', before: 13.2, after: 5, rate: 3.6 }), log(48, 'drive', { what: 'turn', before: 9.4, after: 8.8, rate: 5.1, degrees: 71 }), log(184, 'gps', { good: true }),
   ]
   for (let i = 0; i < logs.length; i += 100) await api.sync(falcon, { shifts: [], points: [], logs: logs.slice(i, i + 100) })
   const markhor = await rider('Markhor', now - 40 * MIN, [{ road: ROADS.markhor[0], minutes: 30 }, { road: ROADS.markhor[1], minutes: 10 }], false)

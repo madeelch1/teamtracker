@@ -4,7 +4,7 @@ if (!/^https:\/\/[\w.-]+$/.test(serverUrl)) throw new Error('SERVER_URL must loo
 export default {
   name: 'Team Tracker',
   slug: 'teamtracker',
-  version: '1.2.4', // chosen by hand for every release. The build workflow reads it from here.
+  version: '1.3.0', // chosen by hand for every release. The build workflow reads it from here.
   orientation: 'portrait',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',

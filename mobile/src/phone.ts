@@ -6,6 +6,7 @@ import * as SQLite from 'expo-sqlite'
 import { changeTeam, type ChangeProblem } from '../core/changeTeam.ts'
 import { counterAt, knowSwitchOn, type Boot } from '../core/clock.ts'
 import { isOlder } from '../core/sense.ts'
+import type { ServerDay } from '../core/history.ts'
 import { phoneStore, type Duty } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
 import { isDue, syncEveryMs } from '../core/syncTiming.ts'
@@ -61,11 +62,11 @@ export async function getMember(): Promise<Member | null> {
 /** The upload that is going on. */
 let sending: { since: number; stop: AbortController } | null = null
 
-async function post(path: string, body: object, token?: string) {
+async function post(path: string, body: object, token?: string, isUpload = token !== undefined) {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), TIMEOUT_MS)
   const mine = { since: Date.now(), stop }
-  if (token) sending = mine
+  if (isUpload) sending = mine
   const text = JSON.stringify(body)
   // A few positions pack to about a third, which saves the rider's mobile data
   const packed = token && text.length > 1_000 ? native.pack(text) : null
@@ -186,6 +187,18 @@ export async function syncNow(ask = false): Promise<SyncResult> {
   if (held) return lastResult
   lastResult = await sync(ask)
   return lastResult
+}
+
+/** What the website worked out for these days, or nothing without internet. */
+export async function askHistory(days: { start: number; end: number }[]): Promise<ServerDay[]> {
+  const me = await getMember()
+  if (!me || !days.length) return []
+  try {
+    const { status, body } = await post('/api/history', { days: days.map(({ start, end }) => ({ start, end })) }, me.token, false)
+    return status === 200 && Array.isArray(body.days) ? body.days : []
+  } catch {
+    return []
+  }
 }
 
 let savedTimes: number[] = []

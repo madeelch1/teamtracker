@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Alert, AppState, Linking, Pressable, StatusBar, Text, View } from 'react-native'
+import { Alert, AppState, Linking, Pressable, ScrollView, StatusBar, Text, View } from 'react-native'
 import { hourMinute, hoursText, minuteOfDay, timeOnDuty } from '../core/clock.ts'
+import { distanceText, speedText } from '../core/history.ts'
 import { weakGps } from '../core/sense.ts'
 import type { Duty, Summary } from '../core/phoneStore.ts'
 import { Button } from './Button.tsx'
@@ -18,9 +19,9 @@ const PROBLEMS: Record<StartProblem | 'failed', string> = {
 }
 
 type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean; settings: Settings | null }
-type Props = { member: Member; onReplaced: () => void; onHours: () => void; onHelp: () => void; onChangeTeam: () => void; moved: boolean; onMovedSeen: () => void }
+type Props = { member: Member; onReplaced: () => void; onHistory: () => void; onHelp: () => void; onChangeTeam: () => void; moved: boolean; onMovedSeen: () => void }
 
-export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, moved, onMovedSeen }: Props) {
+export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam, moved, onMovedSeen }: Props) {
   const [now, setNow] = useState<Now | null>(null)
   const [busy, setBusy] = useState(false)
   const [justEnded, setJustEnded] = useState(false)
@@ -84,7 +85,7 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, 
   const { duty, summary, waiting } = now
   const { state } = duty
   const look = looks[state]
-  const km = `${(summary.distanceM / 1000).toFixed(1)} km`
+  const km = distanceText(summary.distanceM)
   const since = duty.since === null ? '' : hourMinute(duty.since)
   const start = duty.startedAt === null ? '' : hourMinute(duty.startedAt)
   const locationOff = state === 'work' && !now.located
@@ -118,15 +119,15 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, 
   const breaks: [string, string] = [timeOnDuty(summary.breakTodayMs), 'Breaks']
   const stats: [string, string][] =
     state === 'break' ? [[timeOnDuty(summary.workedTodayMs), 'Worked'], [km, 'Distance'], breaks]
-    : state === 'work' || justEnded ? [[km, 'Distance'], [String(summary.stops), 'Stops'], breaks]
-    : [[timeOnDuty(summary.workedWeekMs), 'This week'], [String(summary.week.length), summary.week.length === 1 ? 'Day' : 'Days'], [timeOnDuty(summary.allTimeMs), 'All time']]
+    : [[km, 'Distance'], [speedText(summary.averageKmh), 'Average speed'], [speedText(summary.topKmh), 'Top speed'],
+      [String(summary.stops), 'Stops'], [timeOnDuty(summary.rideTodayMs), 'Riding'], breaks]
 
   const saved = `${waiting} update${waiting === 1 ? '' : 's'}`
   const syncText = waiting === 0 ? (state === 'break' ? 'Location is off' : 'All synced')
     : syncResult() === 'waiting' ? `${saved} saved, no internet` : `Sending ${saved}`
 
   return (
-    <View style={[styles.page, { flex: 1, backgroundColor: look.back }]}>
+    <ScrollView style={{ backgroundColor: look.back }} contentContainerStyle={styles.page} alwaysBounceVertical={false}>
       <StatusBar barStyle={look.bar} />
       <View style={styles.header}>
         <Text style={[styles.team, { color: look.text }]} numberOfLines={1}>{member.teamName}</Text>
@@ -179,7 +180,7 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, 
 
       <View>
         <View style={styles.footer}>
-          <Pressable style={styles.link} accessibilityRole="button" onPress={onHours}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>My hours</Text></Pressable>
+          <Pressable style={styles.link} accessibilityRole="button" onPress={onHistory}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>History</Text></Pressable>
           {state === 'off' && <Pressable style={styles.link} accessibilityRole="button" disabled={busy} onPress={onChangeTeam}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>Change team</Text></Pressable>}
           <Pressable style={styles.link} accessibilityRole="button" onPress={onHelp}><Text style={[styles.footText, { color: look.text, fontWeight: '600' }]}>Help</Text></Pressable>
         </View>
@@ -188,6 +189,6 @@ export function DutyScreen({ member, onReplaced, onHours, onHelp, onChangeTeam, 
           <Text style={[styles.footText, { color: look.quiet }]}>Version {VERSION}</Text>
         </View>
       </View>
-    </View>
+    </ScrollView>
   )
 }

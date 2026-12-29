@@ -45,6 +45,10 @@ export type Signals = {
 export type Problem = { start: number; end: number | null; percent?: number; place: LatLng | null }
 /** What the owner sees of the phone. */
 export type Phone = { battery: Signals['battery'] } & Record<'low' | 'offline' | 'off' | 'weak', Problem[]>
+/** Speeds in km/h. */
+export type Drive = Problem & { from: number; to: number }
+/** What app 1.3.0 and later found in the speed and direction. */
+export type Driving = Record<'brake' | 'turn' | 'speedup', Drive[]>
 type Detail = Record<string, unknown>
 type Note = { at: number; kind: string; detail: Detail }
 
@@ -188,4 +192,19 @@ export function phoneOf(logs: Log[], onDuty: boolean, day: { start: number; end:
     battery: s.battery, low: placed(s.lowBattery.map(({ percent, at }) => ({ start: at, end: null, percent }))),
     offline: placed(s.offline), off: placed(s.locationOff), weak: placed(s.weakGps),
   }
+}
+
+/** Hard braking, sharp turns and sudden speed-ups of one day. The phone sends the time of the position they began at, by the clock of its positions. */
+export function drivingOf(logs: Log[], day: { start: number; end: number }, points: (Placed & { givenAt?: number })[]): Driving {
+  const out: Driving = { brake: [], turn: [], speedup: [] }
+  const found = logs.filter((l) => l.kind === 'drive').map((l) => {
+    const gpsAt = read(l)[0]?.detail.gpsAt
+    return { ...l, at: between(gpsAt, 1, Number.MAX_SAFE_INTEGER) ? gpsAt : l.at }
+  })
+  for (const { at, detail: d } of rightTimes(found, points).flatMap(read)) {
+    if (at < day.start || at >= day.end || !between(d.before, 0, 100) || !between(d.after, 0, 100)) continue
+    if (d.what !== 'brake' && d.what !== 'turn' && d.what !== 'speedup') continue
+    out[d.what].push({ start: at, end: null, from: Math.round(d.before * 3.6), to: Math.round(d.after * 3.6), place: placeAt(points, at) })
+  }
+  return out
 }

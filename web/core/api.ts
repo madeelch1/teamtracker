@@ -3,13 +3,14 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { latestFor } from './appVersion.ts'
 import { BETA_ENDS } from './beta.ts'
 import type { Person } from './google.ts'
-import { buildJourney } from './journey.ts'
+import { buildJourney, type Shift } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
 import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
-import { batteryIn, phoneOf } from './signals.ts'
+import { batteryIn, drivingOf, phoneOf } from './signals.ts'
+import { averageKmh, speedOf } from './speed.ts'
 import { parseSync } from './sync.ts'
 
 export type Reply = { status: number; body: any }
@@ -29,6 +30,8 @@ const LOW_PERCENT = 20
 const MAX_RIDERS = 50
 const MAX_TEAMS = 10
 const AT_ONCE = 8
+const HISTORY_DAYS = 5
+const LONGEST_DAY_MS = 26 * 3_600_000 // the clocks may go back
 
 const ok = (body: object): Reply => ({ status: 200, body })
 const fail = (status: number, error: string): Reply => ({ status, body: { error } })
@@ -187,28 +190,31 @@ export function createApi(deps: {
     })
   }
 
+  /** The parts of these shifts that are in the day. */
+  const within = (shifts: Shift[], day: { start: number; end: number }) => shifts.map((s) => ({
+    kind: s.kind ?? 'work', startedAt: Math.max(s.startedAt, day.start), endedAt: s.endedAt === null ? null : Math.min(s.endedAt, day.end),
+  }))
+  /** A break still going on is drawn up to now. */
+  const drawn = (shifts: Shift[], day: { end: number }) =>
+    shifts.map((s) => (s.kind === 'break' && s.endedAt === null ? { ...s, endedAt: Math.min(now(), day.end) } : s))
+
   async function journeyOf(team: OwnedTeam, riderId: string, date: string, zone: string): Promise<Reply> {
     const range = dayRange(date, zone)
     if (!range) return fail(400, 'Not a valid date or time zone.')
     if (date === safeToday(now(), zone)) await store.watch(team.id, riderId, now())
     const day = await store.day(team.id, riderId, range.start, range.end)
     if (!day) return NO_RIDER
-    const shifts = day.shifts.map((s) => ({
-      kind: s.kind ?? 'work',
-      startedAt: Math.max(s.startedAt, range.start),
-      endedAt: s.endedAt === null ? null : Math.min(s.endedAt, range.end),
-    }))
+    const shifts = within(day.shifts, range)
     const lastPoint = day.points.at(-1)?.recordedAt ?? 0
     const latest = day.shifts.at(-1)
     const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
-    // A break still going on is drawn up to now.
-    const drawn = shifts.map((s) => (s.kind === 'break' && s.endedAt === null ? { ...s, endedAt: Math.min(now(), range.end) } : s))
     return ok({
       name: day.name, date, shifts, base: team.base,
       workedMs: timeIn(shifts, 'work', range.start, range.end, lastPoint),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
-      journey: buildJourney(day.points, drawn, team.base, true),
+      journey: buildJourney(day.points, drawn(shifts, range), team.base, true),
       phone: phoneOf(logs, latest?.endedAt === null && latest.kind !== 'break', range, now(), day.points, day.shifts),
+      ...(isTester(team) && { driving: drivingOf(logs, range, day.points) }),
     })
   }
 
@@ -247,6 +253,26 @@ export function createApi(deps: {
         savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,
         latestApp: latestFor(app), now: now(), teamName: phone.teamName, riderName: phone.name,
         settings: { autoStart, dutyFrom, dutyTo }, watched: watchedAt !== null && now() - watchedAt < WATCHED_MS,
+      })
+    },
+
+    /** The rider's own days, for the history in the app. The numbers are those the owner sees. */
+    async history(token: string | undefined, body: unknown): Promise<Reply> {
+      const phone = token ? await store.phone(hashSecret(token, key)) : null
+      if (!phone) return fail(401, 'This phone is not joined.')
+      const { days } = (body ?? {}) as { days?: unknown }
+      const isDay = (d: any): d is { start: number; end: number } =>
+        Number.isSafeInteger(d?.start) && Number.isSafeInteger(d.end) && d.start > 0 && d.end > d.start && d.end - d.start <= LONGEST_DAY_MS
+      if (!Array.isArray(days) || days.length > HISTORY_DAYS || !days.every(isDay)) return fail(400, 'Not valid days.')
+      const all = days.length ? await store.history(phone.id) : []
+      return ok({
+        days: await inTurn(days, async (day) => {
+          const own = all.filter((s) => s.startedAt < day.end && (s.endedAt ?? Infinity) > day.start)
+          const none = { start: day.start, distanceM: 0, rideMs: 0, averageKmh: null, topKmh: null }
+          if (!own.length) return none
+          const journey = buildJourney(await store.points(phone.id, day.start, day.end), drawn(within(own, day), day), null, true)
+          return { ...none, distanceM: journey.distanceM, rideMs: journey.tripMs, averageKmh: averageKmh(journey), topKmh: speedOf(journey)?.fastest?.kmh ?? null }
+        }),
       })
     },
 

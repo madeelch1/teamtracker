@@ -55,3 +55,7 @@ export function stopWords(s: { start: number; end: number; onFoot?: boolean; atB
   if (s.atBase) return `At the base ${long}`
   return s.onFoot ? `On foot ${long} (possible)` : `Here ${long}`
 }
+
+/** What the owner reads about hard braking, a sharp turn or a sudden speed-up. */
+export const drivingWords = (what: 'brake' | 'turn' | 'speedup', { from, to }: { from: number; to: number }) =>
+  what === 'turn' ? `Sharp turn at ${from} km/h` : `${what === 'brake' ? 'Braked hard' : 'Sped up'}, ${from} to ${to} km/h`

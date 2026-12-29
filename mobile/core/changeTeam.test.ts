@@ -74,7 +74,7 @@ test('everything of the old team is sent to the old team first, and nothing to t
   assert.equal(received.OLD.length, before + 1) // and the log
   assert.equal(await sync(true), 'synced')
   assert.deepEqual(received.NEW, [])
-  assert.equal((await store.summary(T0 + 300_000)).allTimeMs, 0)
+  assert.equal((await store.summary(T0 + 300_000)).workedTodayMs, 0)
 })
 
 test('after the change, new rides go only to the new team', async () => {
@@ -199,6 +199,6 @@ test('going back to the old team brings back the hours the server remembers', as
     await store.joinAs('OLD', 'Falcon', [{ id: 'past', kind: 'work', startedAt: T0, endedAt: T0 + 300_000 }])
     return null
   } }))
-  assert.equal((await store.summary(T0 + 300_000)).allTimeMs, 300_000)
+  assert.equal((await store.summary(T0 + 300_000)).workedTodayMs, 300_000)
   assert.equal(await store.waiting(), 0)
 })

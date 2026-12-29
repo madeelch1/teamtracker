@@ -1,6 +1,6 @@
 import { onlyRide, type Journey, type LatLng, type Shift } from '../../core/journey.ts'
 import type { Status } from '../../core/rules.ts'
-import type { Phone } from '../../core/signals.ts'
+import type { Driving, Phone } from '../../core/signals.ts'
 
 export type Rider = {
   id: string
@@ -30,7 +30,7 @@ export type Team = {
   teams: { id: number; name: string }[]
   riders: { id: string; name: string; joined: boolean; riderCode: string | null; dutyFrom: number; dutyTo: number }[]
 }
-export type Day = { name: string; date: string; shifts: Shift[]; workedMs: number; breakMs: number; journey: Journey; base?: LatLng | null; phone?: Phone }
+export type Day = { name: string; date: string; shifts: Shift[]; workedMs: number; breakMs: number; journey: Journey; base?: LatLng | null; phone?: Phone; driving?: Driving }
 /** The day with only one of its rides, so the map shows that ride alone, with its start and end. */
 export function rideOfDay(day: Day | null, part: number | null): Day | null {
   const ride = day && part !== null ? day.journey.rides[part] : undefined

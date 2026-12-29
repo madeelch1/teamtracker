@@ -14,6 +14,7 @@ import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.location.Location
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -31,7 +32,14 @@ import com.google.android.gms.location.Priority
 /** Records while on duty, with a notice the rider can see. Goes on when the app is swiped away. */
 class RideService : Service() {
   private val pace = Pace()
+  private val gpsPace = GpsPace()
+  private val driving = Driving()
+  /** How often positions were asked for. Null: not yet, or Android refused. */
+  private var askedEvery: Long? = null
   private var askedParked: Boolean? = null
+  private var speed: Float? = null
+  private var percent: Int? = null
+  private var percentAt = 0L
   private var batteryLoggedAt = 0L
   private var rangAt = 0L
   /** Positions from before this belong to no duty, or to the one before. */
@@ -41,7 +49,7 @@ class RideService : Service() {
   private val check = object : Runnable {
     override fun run() {
       if (Memory(this@RideService).endAskedAt != null) Recorder.ring(this@RideService)
-      if (askedParked == null) follow() // Android refused before, so ask again
+      if (askedEvery == null) follow() // Android refused before, so ask again
       val now = SystemClock.elapsedRealtime()
       // Indoors there may be no position to show that the phone is parked
       if (Memory(this@RideService).working) Surroundings.look(this@RideService, goodAt)
@@ -98,7 +106,7 @@ class RideService : Service() {
     }
     Senses.start(this) // nothing happens when they run already
     Surroundings.start(this, intent?.getStringExtra(BY) ?: "android")
-    if (askedParked == null) {
+    if (askedEvery == null) {
       goodAt = SystemClock.elapsedRealtime() // the time off duty was not weak GPS
       follow()
     }
@@ -106,28 +114,40 @@ class RideService : Service() {
     return START_STICKY // Android starts it again if it had to stop it
   }
 
-  /** Asks for positions often while moving, and about once a minute while parked. */
+  /** Asks for positions every second or two while moving, and about once a minute while parked. */
   @SuppressLint("MissingPermission") // The service cannot run without it, and a refusal is caught
   private fun follow() {
-    if (askedParked == pace.parked || !Memory(this).working) return
+    if (!Memory(this).working) return
     val parked = pace.parked
-    if (askedParked != null) Recorder.log("pace", mapOf("parked" to parked))
-    askedParked = parked
-    Senses.moving(this, !parked)
     val sensor = motion
-    val every = if (!parked) MOVING_MS else if (sensor != null) PARKED_MS else PARKED_BLIND_MS
-    val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, every).setMinUpdateIntervalMillis(MOVING_MS).build()
+    val every = gpsPace.every(parked, speed, battery(), sensor != null)
+    if (askedEvery == every && askedParked == parked) return
+    if (askedParked != null && askedParked != parked) Recorder.log("pace", mapOf("parked" to parked))
+    askedEvery = every
+    askedParked = parked
+    val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, every).setMinUpdateIntervalMillis(minOf(every, GpsPace.MOVING_MS)).build()
     try {
       gps.requestLocationUpdates(request, positions, Looper.getMainLooper())
         .addOnFailureListener {
-          askedParked = null
+          askedEvery = null
           Recorder.log("fault", mapOf("in" to "gps", "what" to it.javaClass.simpleName))
         }
       if (sensor != null) if (parked) sensors?.requestTriggerSensor(moved, sensor) else sensors?.cancelTriggerSensor(moved, sensor)
     } catch (e: SecurityException) {
-      askedParked = null
+      askedEvery = null
       Recorder.log("fault", mapOf("in" to "gps", "what" to "permission"))
     }
+  }
+
+  /** The level of the battery, read once a minute. */
+  private fun battery(): Int? {
+    val now = SystemClock.elapsedRealtime()
+    if (percentAt == 0L || now - percentAt >= CHECK_MS) {
+      percentAt = now
+      percent = (getSystemService(Context.BATTERY_SERVICE) as? BatteryManager)
+        ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
+    }
+    return percent
   }
 
   private fun receive(locations: List<Location>) {
@@ -138,12 +158,18 @@ class RideService : Service() {
       if (l.elapsedRealtimeNanos / 1_000_000 < since) continue
       val spot = Spot(l.time, l.latitude, l.longitude, l.speed.takeIf { l.hasSpeed() }, l.bearing.takeIf { l.hasBearing() }, if (l.hasAccuracy()) l.accuracy else 0f)
       known[spot.at] = describe(l)
-      for (s in pace.add(spot)) {
-        Recorder.fixes.add(known.remove(s.at) ?: continue)
-        kept = true
+      kept = save(pace.add(spot)) || kept
+      val madeAt = l.elapsedRealtimeNanos / 1_000_000
+      for (d in driving.add(madeAt, spot.speed, spot.bearing, if (l.hasAccuracy()) l.accuracy else Float.MAX_VALUE)) {
+        // The clock of the phone may differ from that of its positions, so the log gets both
+        Recorder.log("drive", mapOf(
+          "what" to d.what, "before" to d.before, "after" to d.after, "rate" to d.rate, "degrees" to d.degrees,
+          "gpsAt" to (l.time - (madeAt - d.at)).toDouble(),
+        ), Senses.clockTime(d.at))
+        kept = save(pace.around(spot.at)) || kept
       }
       known.keys.removeAll { it < spot.at - KNOWN_MS }
-      Senses.speed(l.elapsedRealtimeNanos / 1_000_000, l.speed.takeIf { l.hasSpeed() }, l.time)
+      speed = spot.speed
       if (l.hasAccuracy() && l.accuracy <= 100) goodAt = SystemClock.elapsedRealtime()
     }
     follow()
@@ -161,6 +187,12 @@ class RideService : Service() {
     }
   }
 
+  private fun save(spots: List<Spot>): Boolean {
+    val found = spots.mapNotNull { known.remove(it.at) }
+    found.forEach(Recorder.fixes::add)
+    return found.isNotEmpty()
+  }
+
   private fun endIfOver(parked: Boolean) {
     val memory = Memory(this)
     val now = System.currentTimeMillis()
@@ -171,7 +203,9 @@ class RideService : Service() {
   private fun finish(memory: Memory) {
     memory.end(System.currentTimeMillis())
     gps.removeLocationUpdates(positions)
+    askedEvery = null
     askedParked = null
+    driving.clear()
     quiet(this)
     Recorder.ring(this)
   }
@@ -210,9 +244,6 @@ class RideService : Service() {
     private const val RING_MS = 55_000L
     private const val KNOWN_MS = 60_000L
     @Volatile private var running: RideService? = null
-    private const val MOVING_MS = 2_000L
-    private const val PARKED_MS = 60_000L
-    private const val PARKED_BLIND_MS = 15_000L // no sensor to wake the GPS, so it must look more often
     private const val BATTERY_MS = 15 * 60_000L
 
     /** by: rider, driving or restart. False when Android refuses. */

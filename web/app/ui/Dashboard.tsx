@@ -77,7 +77,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
   const speed = useMemo(() => shown && speedOf(shown.journey), [shown])
   const daySpeed = useMemo(() => day && speedOf(day.journey), [day])
   const canPlay = useMemo(() => day !== null && replayOf(day.journey) !== null, [day])
-  const alerts = useMemo(() => (day?.phone && shown && problem ? alertsOf(day.phone, problem, shown.shifts) : NO_ALERTS), [day, shown, problem])
+  const alerts = useMemo(() => (day && shown && problem ? alertsOf(day, problem, shown.shifts) : NO_ALERTS), [day, shown, problem])
   const replay = useMemo(() => (replaying && shown ? replayOf(shown.journey) : null), [replaying, shown])
   const rides = shown?.journey.rides.length ?? 0
   const average = shown && averageKmh(shown.journey)

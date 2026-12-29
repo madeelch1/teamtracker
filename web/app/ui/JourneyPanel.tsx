@@ -124,7 +124,7 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, ch
             <div><dt>Breaks</dt><dd>{hours(day.breakMs)}</dd></div>
           </dl>
           {onReplay && <button type="button" className="main" onClick={() => onReplay(null)}>▶ {day.journey.rides.length > 1 ? 'Replay the whole day' : 'Replay the ride'}</button>}
-          {day.phone && <PhoneHealth phone={day.phone} open={problem} onOpen={onProblem} />}
+          <PhoneHealth day={day} open={problem} onOpen={onProblem} />
           {chart && <SpeedView speed={chart} />}
           <Base day={day} teamId={teamId} onChange={onBase} />
           <RideList journey={day.journey} part={part} onPart={onPart} onReplay={onReplay} />

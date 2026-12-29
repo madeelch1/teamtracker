@@ -1,5 +1,6 @@
 // Everything the phone must remember, in SQLite, so it survives closing the app or restarting the phone.
 import type { Boot, Counter } from './clock.ts'
+import { dayStart, daysUntil, shiftDays } from './history.ts'
 import { follow, shouldRecord, type Fix, type Trail } from './recorder.ts'
 import type { Batch, Kind, Outbox, SavedLog, SavedShift } from './sync.ts'
 
@@ -16,11 +17,14 @@ export type Duty = {
   since: number | null
   endedAt: number | null
 }
+/** Null: not known. averageKmh and topKmh are null without riding. */
+export type DayTotals = {
+  start: number; end: number; workedMs: number; breakMs: number
+  distanceM: number | null; rideMs: number | null; averageKmh: number | null; topKmh: number | null
+}
 export type Summary = {
-  workedTodayMs: number; breakTodayMs: number; distanceM: number; stops: number
-  workedWeekMs: number; allTimeMs: number
-  /** Days of this week with work, Monday first. */
-  week: { start: number; workedMs: number }[]
+  workedTodayMs: number; breakTodayMs: number; rideTodayMs: number; distanceM: number; stops: number
+  averageKmh: number | null; topKmh: number | null
 }
 export type PhoneStore = Outbox & {
   setUp(): Promise<void>
@@ -38,6 +42,11 @@ export type PhoneStore = Outbox & {
   /** Saves the fix if working and worth saving. */
   record(fix: Fix): Promise<boolean>
   summary(now: number): Promise<Summary>
+  /**
+   * Five days up to the one that began at `newest`. first: the first day with a duty. unsentFrom: the oldest position that
+   * the server does not have yet.
+   */
+  history(newest: number, now: number): Promise<{ days: DayTotals[]; first: number | null; unsentFrom: number | null }>
   waiting(): Promise<number>
   /** The last switch-ons of this phone, newest first. */
   boots(): Promise<Boot[]>
@@ -52,7 +61,7 @@ const CHANGED = 1
 const SENDING = 2
 
 /** Raise it when setUp changes, so that phones already set up do it once more. */
-const SET_UP = 6
+const SET_UP = 7
 const MAX_LOGS = 3000 // some days without internet, at one air log a minute
 
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
@@ -78,6 +87,20 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       kind: String(s.kind) as Kind, startedAt: Number(s.started_at), endedAt: num(s.ended_at), distanceM: Number(s.distance_m), stops: Number(s.stops),
     }))
 
+  const rideDays = (from: number, to: number) => sql.all('SELECT * FROM days WHERE start BETWEEN ? AND ?', [from, to])
+  type Stretch = Awaited<ReturnType<typeof allShifts>>[number]
+  function totalsOf(all: Stretch[], rides: Record<string, unknown>[], now: number, start: number): DayTotals {
+    const end = shiftDays(start, 1)
+    const time = (kind: Kind) =>
+      all.filter((s) => s.kind === kind).reduce((sum, s) => sum + Math.max(0, Math.min(s.endedAt ?? now, end) - Math.max(s.startedAt, start)), 0)
+    const ride = rides.find((d) => Number(d.start) === start)
+    const movingMs = Number(ride?.moving_ms ?? 0)
+    return {
+      start, end, workedMs: time('work'), breakMs: time('break'), distanceM: num(ride?.distance_m), rideMs: num(ride?.ride_ms),
+      averageKmh: movingMs > 0 ? (Number(ride!.moving_m) / movingMs) * 3600 : null, topKmh: num(ride?.top_kmh),
+    }
+  }
+
   return {
     async setUp() {
       const [version] = await sql.all('PRAGMA user_version')
@@ -95,6 +118,12 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       const columns = await columnsOf('shifts')
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0'], ['started_by', 'TEXT'], ['ended_by', 'TEXT']]) // the last two in 1.2.3
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
+      // Added in 1.3.0. moving_m: the part of the distance for which moving_ms was measured. Null: not measured.
+      if (!(await columnsOf('days')).size) {
+        await sql.run('CREATE TABLE IF NOT EXISTS days (start INTEGER PRIMARY KEY, distance_m REAL NOT NULL, ride_ms INTEGER, moving_m REAL, moving_ms INTEGER, top_kmh REAL)')
+        for (const s of await sql.all('SELECT started_at, distance_m FROM shifts WHERE distance_m > 0'))
+          await sql.run('INSERT INTO days (start, distance_m) VALUES (?, ?) ON CONFLICT (start) DO UPDATE SET distance_m = distance_m + excluded.distance_m', [dayStart(Number(s.started_at)), Number(s.distance_m)])
+      }
       await sql.run('CREATE TABLE IF NOT EXISTS boots (boot INTEGER PRIMARY KEY, booted_by INTEGER NOT NULL, measured_at INTEGER NOT NULL)')
       // A duty that was open during the update to 1.2.3 gets its counter now
       for (const s of await sql.all('SELECT id, started_at FROM shifts WHERE ended_at IS NULL AND started_by IS NULL'))
@@ -109,7 +138,7 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       // Rides were sent as `last`, so that decides. What is saved here can be wrong after a join that was cut short.
       const same = last?.teamCode ? last.teamCode === teamCode && last.riderName === name
         : old?.name === rider || old?.name === name // up to 1.0.2, only the name was kept
-      if (!same) for (const table of ['points', 'shifts', 'logs']) await sql.run(`DELETE FROM ${table}`)
+      if (!same) for (const table of ['points', 'shifts', 'logs', 'days']) await sql.run(`DELETE FROM ${table}`)
       await sql.run('DELETE FROM rider')
       await sql.run('INSERT INTO rider (name) VALUES (?)', [rider])
       for (const s of history)
@@ -164,28 +193,32 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       await sql.run('UPDATE shifts SET last_fix = ?, distance_m = distance_m + ?, stops = stops + ? WHERE id = ?', [
         JSON.stringify(next.trail), next.movedM, next.newStop ? 1 : 0, String(shift.id),
       ])
+      await sql.run(
+        `INSERT INTO days (start, distance_m, ride_ms, moving_m, moving_ms, top_kmh) VALUES (?1, ?2, ?3, ?2, ?4, ?5)
+         ON CONFLICT (start) DO UPDATE SET distance_m = distance_m + ?2, ride_ms = COALESCE(ride_ms, 0) + ?3,
+         moving_m = COALESCE(moving_m, 0) + ?2, moving_ms = COALESCE(moving_ms, 0) + ?4, top_kmh = COALESCE(MAX(top_kmh, ?5), top_kmh, ?5)`,
+        [dayStart(fix.recordedAt), next.movedM, next.rideMs, next.movingMs, next.kmh],
+      )
       return true
     },
 
     async summary(now) {
+      const start = dayStart(now)
       const all = await allShifts()
-      const day = (offset: number) => {
-        const d = new Date(now)
-        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset).getTime()
-      }
-      const time = (kind: Kind, from: number, to: number) =>
-        all.filter((s) => s.kind === kind).reduce((sum, s) => sum + Math.max(0, Math.min(s.endedAt ?? now, to) - Math.max(s.startedAt, from)), 0)
-      const monday = -((new Date(now).getDay() + 6) % 7)
-      const week = []
-      for (let i = monday; i <= 0; i++) {
-        const workedMs = time('work', day(i), day(i + 1))
-        if (workedMs > 0) week.push({ start: day(i), workedMs })
-      }
-      const today = all.filter((s) => (s.endedAt ?? now) > day(0))
+      const today = totalsOf(all, await rideDays(start, start), now, start)
       return {
-        workedTodayMs: time('work', day(0), day(1)), breakTodayMs: time('break', day(0), day(1)),
-        distanceM: today.reduce((sum, s) => sum + s.distanceM, 0), stops: today.reduce((sum, s) => sum + s.stops, 0),
-        workedWeekMs: week.reduce((sum, d) => sum + d.workedMs, 0), allTimeMs: time('work', 0, Infinity), week,
+        workedTodayMs: today.workedMs, breakTodayMs: today.breakMs, rideTodayMs: today.rideMs ?? 0, distanceM: today.distanceM ?? 0,
+        stops: all.filter((s) => (s.endedAt ?? now) > start).reduce((sum, s) => sum + s.stops, 0),
+        averageKmh: today.averageKmh, topKmh: today.topKmh,
+      }
+    },
+
+    async history(newest, now) {
+      const starts = daysUntil(newest)
+      const [all, rides, [unsent]] = await Promise.all([allShifts(), rideDays(starts[0], newest), sql.all('SELECT MIN(recorded_at) AS at FROM points')])
+      return {
+        days: starts.map((start) => totalsOf(all, rides, now, start)),
+        first: all.length ? dayStart(all[0].startedAt) : null, unsentFrom: num(unsent?.at),
       }
     },
 

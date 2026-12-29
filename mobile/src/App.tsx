@@ -4,13 +4,13 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import type { Duty } from '../core/phoneStore.ts'
 import { DutyScreen } from './DutyScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
-import { HoursScreen } from './HoursScreen.tsx'
+import { HistoryScreen } from './HistoryScreen.tsx'
 import { JoinScreen } from './JoinScreen.tsx'
 import { firstScreen, getMember, ready, store, type Member } from './phone.ts'
 import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
-type Page = 'duty' | 'hours' | 'help' | 'team'
+type Page = 'duty' | 'history' | 'help' | 'team'
 
 function Pages() {
   const insets = useSafeAreaInsets()
@@ -68,10 +68,10 @@ function Pages() {
     <View style={[styles.screen, { backgroundColor: look.back, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle={look.bar} />
       {!joined ? <JoinScreen replaced={replaced} onJoined={onJoined} />
-        : page === 'hours' ? <HoursScreen onClose={() => setPage('duty')} />
+        : page === 'history' ? <HistoryScreen onClose={() => setPage('duty')} />
         : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
         : page === 'team' ? <JoinScreen from={member.teamName} onCancel={() => setPage('duty')} onBusy={(b) => { changing.current = b }} onJoined={onMoved} />
-        : <DutyScreen key={member.token} member={member} onReplaced={onReplaced} onHours={() => setPage('hours')} onHelp={() => setPage('help')}
+        : <DutyScreen key={member.token} member={member} onReplaced={onReplaced} onHistory={() => setPage('history')} onHelp={() => setPage('help')}
             onChangeTeam={() => { setMoved(false); setPage('team') }} moved={moved} onMovedSeen={() => setMoved(false)} />}
     </View>
   )
