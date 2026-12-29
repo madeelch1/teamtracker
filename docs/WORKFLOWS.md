@@ -26,7 +26,7 @@ Team name and code are always at the top, and the version number at the bottom.
 | `/` | Signed-in owner | Map, riders, the chosen rider's day, **Share live location** |
 | `/riders` | Signed-in owner | Team name and code, rider codes, hours this week, **Send codes**, **New code**, **Remove** |
 | `/summary` | Signed-in owner | Hours, distance, stops, breaks and estimated fuel cost of the team and each rider: today, this week or this month. **Download CSV** |
-| `/demo` | Anyone | **All rides** of every team that chose to be public, and their riders live. View only. |
+| `/demo` | Anyone | Made-up riders and rides, with replay. View only. |
 | `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
 | `/get-app` | Anyone | The main APK, not test builds, and install steps. Linked from the sign-in page and the top bar. |
 | `/privacy` | Anyone | What is kept and who sees it |
@@ -121,13 +121,13 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 ## The public demo
 
-1. `/demo` shows every past ride of the public teams. The map starts with one dot per rider, at their last place on duty.
+1. `/demo` shows made-up rides only, never a real team, place or time. Seven made-up riders ride on public roads in Karachi and New York. Their days follow the pattern of real ones: several rides, stops, breaks and days off. The rides are worked out from the date in `web/core/demo.ts`, so everybody sees the same and nothing is stored. It shows two weeks, up to now.
 2. Rides are sorted **By rider** (on duty first, then the most recent) or **By day**, for today, yesterday, 7 days or all. A rider's rides are under dates, and a day's rides under Morning, Afternoon (from 12:00) and Evening (from 17:00). A ride belongs to the moment it began, in the viewer's time zone.
-   - After choosing a rider or a day, the map draws one ride at a time. The arrows step through them.
+   - After choosing a rider or a day, the map draws one duty at a time. The arrows step through them.
+   - **Replay the whole duty**, or one ride, with the time and distance. Speeds and problems of the phone are not on the demo.
    - Lists have pages, so many riders do not make a long scroll.
    - Riders far from the first one, such as in another country, are in the list but outside the first view.
-3. An owner turns it on or off with **Show this team on the public demo** on the Riders page. New teams are private.
-4. The demo is for the beta only. It stops by itself after 18 January 2027, set in `web/core/beta.ts`.
+3. The demo is for the beta only. It stops by itself after 18 January 2027, set in `web/core/beta.ts`.
 
 ## Sharing a live location
 

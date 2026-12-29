@@ -88,7 +88,7 @@ Everything below was agreed by Adeel and is built. Items marked * still need the
 | 15 | Summary page with hours, distance, stops, share of time stopped and breaks per rider and for the team. It has a fuel cost estimate and a spreadsheet (CSV) download. |
 | 16 | Share one rider's live location by link, for 4 hours, with Stop sharing |
 | 17 | Public demo at `/demo`, with no login and view only, so judges can try it |
-| 18 | The demo shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. Riders appear under code names. |
+| 18 | The demo shows made-up riders and rides, by rider or by day, one duty at a time, with replay. Nothing of a real team is on it. |
 
 The demo is for the beta only. It stops by itself after 18 January 2027.
 

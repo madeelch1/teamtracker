@@ -59,7 +59,7 @@ flowchart LR
 | Website | `/api/session`, `/api/team`, `/api/teams/*`, `/api/riders/*`, `/api/summary` | Google sign-in, then the owner's own teams |
 | Android | App | From 1.2.2: the rider began to drive, the phone restarted, or the app was updated. Our Kotlin recorder then goes on without the app being opened, and keeps each position until the app has saved it. |
 | Website | `/api/share/:token` | One rider's live location, for 4 hours |
-| Website | `/api/demo/*` | All rides of teams that chose to be public |
+| Website | `/api/demo/*` | Made-up rides for the demo, nothing of a real team |
 
 The full list is in [EXTERNAL_SERVICES.md](EXTERNAL_SERVICES.md).
 

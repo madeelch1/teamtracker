@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Marker, type GeoJSONSource, type Map } from 'maplibre-gl'
 import { clock, duration, kilometres } from '../../core/format.ts'
 import { replayAt, type Replay as Played } from '../../core/replay.ts'
@@ -97,6 +97,7 @@ export function Replay({ map, replay, bySpeed, title, onClose }: { map: Map; rep
   }, [playing, replay])
 
   const { frames, rests, total } = replay
+  const withSpeed = useMemo(() => frames.some((f) => f.kmh !== null), [frames]) // not on the public demo
   const here = replayAt(replay, t)
   const jump = (to: number) => {
     time.current = to
@@ -114,7 +115,7 @@ export function Replay({ map, replay, bySpeed, title, onClose }: { map: Map; rep
       <div className="top"><p>{title}</p><button type="button" onClick={onClose}>Close</button></div>
       <div className="facts">
         <span>Time<strong>{clock(here.at)}</strong></span>
-        <span>Speed<strong>{here.kmh === null ? '–' : `${Math.round(here.kmh)} km/h`}</strong></span>
+        {withSpeed && <span>Speed<strong>{here.kmh === null ? '–' : `${Math.round(here.kmh)} km/h`}</strong></span>}
         <span>Travelled<strong>{kilometres(here.gone)}</strong></span>
       </div>
       <div className="line">

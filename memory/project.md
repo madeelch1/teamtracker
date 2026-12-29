@@ -17,8 +17,8 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - **Website:** Google sign-in, up to 10 private teams per owner, live map, each rider's day, summary with fuel estimate and CSV download, share links for 4 hours, public demo.
 - **Rider app:** version 1.0.2, APK from GitHub Releases.
 - **Database:** TiDB Cloud Starter `teamtracker`, AWS Singapore, $0 spending limit, seven tables.
-- **Public demo:** `/demo` shows all rides of teams whose owner opted in, by rider or by day, one ride at a time. It ends by itself after 18 January 2027. New teams are private.
-- Adeel's team, Karachi Riders, is public. Taiwo, Daniyal and Ali will ride in it under code names.
+- **Public demo:** `/demo` shows made-up rides with replay, without speeds. Real trips are off it, and stay in the database. Decided by Adeel on 30 December 2026. It ends by itself after 18 January 2027.
+- Taiwo, Daniyal and Ali will ride in it under code names.
 
 ## Not proven yet
 

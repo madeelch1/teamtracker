@@ -4,7 +4,7 @@ import type { SyncPoint, SyncShift } from './sync.ts'
 
 export type Team = { id: number; name: string; code: string }
 /** base: the place riders work from, if the owner chose one. Only the owner sees it. */
-export type OwnedTeam = Team & { email: string; isPublic: boolean; base: LatLng | null; autoStart: boolean }
+export type OwnedTeam = Team & { email: string; base: LatLng | null; autoStart: boolean }
 /** What it takes for duty to start by itself: minutes of the day, by the clock of the phone. */
 export type DutyHours = { dutyFrom: number; dutyTo: number }
 export const DAY_SHIFT: DutyHours = { dutyFrom: 7 * 60, dutyTo: 22 * 60 }
@@ -43,9 +43,6 @@ export interface Store {
   /** Remembers the team to open next time. False when it is not theirs. */
   openTeam(ownerId: string, teamId: number): Promise<boolean>
   renameTeam(teamId: number, name: string): Promise<void>
-  /** Teams whose owners chose to show them on the public demo. */
-  demoTeams(): Promise<Team[]>
-  setPublic(teamId: number, isPublic: boolean): Promise<void>
   setBase(teamId: number, base: LatLng | null): Promise<void>
   setAutoStart(teamId: number, on: boolean): Promise<void>
 

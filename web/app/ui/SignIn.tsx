@@ -63,8 +63,8 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           <p><b>Are you a rider?</b> Get the app and join with your codes.</p>
           <Link className="button" href="/get-app">Download the Android app</Link>
         </div>
-        <Link href="/demo">See the live demo</Link>
-        <p className="note">Team Tracker is in beta until {BETA_LAST_DAY}. During that time, some rides are shown publicly on the live demo. New teams are private unless their owner shares them. <Link href="/privacy">Privacy</Link></p>
+        <Link href="/demo">See the demo</Link>
+        <p className="note">Team Tracker is in beta until {BETA_LAST_DAY}. The demo shows made-up rides. Every real team is private. <Link href="/privacy">Privacy</Link></p>
       </section>
     </main>
   )

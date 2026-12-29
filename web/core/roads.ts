@@ -1,4 +1,41 @@
-// Road paths for the preview's made-up riders, as encoded polylines. Made once with OSRM from OpenStreetMap data (ODbL).
+// Road paths for the made-up riders of the demo and the preview, as encoded polylines. Made once with OSRM from OpenStreetMap data (ODbL).
+import { distanceMetres } from './journey.ts'
+
+export type Place = [lng: number, lat: number]
+/** Reads an encoded polyline. */
+export function decode(text: string): Place[] {
+  const out: Place[] = []
+  let [i, lat, lng] = [0, 0, 0]
+  const next = () => {
+    let [value, shift, part] = [0, 0, 0]
+    do {
+      part = text.charCodeAt(i++) - 63
+      value |= (part & 31) << shift
+      shift += 5
+    } while (part >= 32)
+    return value & 1 ? ~(value >> 1) : value >> 1
+  }
+  while (i < text.length) {
+    lat += next()
+    lng += next()
+    out.push([lng / 1e5, lat / 1e5])
+  }
+  return out
+}
+
+/** The place after a share of the way, from 0 to 1. */
+export function along(path: Place[]): (share: number) => Place {
+  const far = [0]
+  for (let i = 1; i < path.length; i++)
+    far.push(far[i - 1] + distanceMetres({ lng: path[i - 1][0], lat: path[i - 1][1] }, { lng: path[i][0], lat: path[i][1] }))
+  return (share) => {
+    const goal = share * far[far.length - 1]
+    const i = Math.max(1, far.findIndex((d) => d >= goal))
+    const f = far[i] === far[i - 1] ? 0 : (goal - far[i - 1]) / (far[i] - far[i - 1])
+    return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * f, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * f]
+  }
+}
+
 export const ROADS = {
   falcon: [
     "cwvvCoz~wKJGBCq@mAGMOWKUACMYUe@Qa@?CcAcCESWgAI]AIS}@a@gB]kAWw@D_ABa@@]@YB]Bi@@a@B[Fu@DeBLuBJS?SFc@H}@DU\\k@B?@?B?@A@C?A?Ct@EPGlDiB_CwEeAuBcAuBoAgCRItAgAv@s@jAkAd@i@X[V[f@s@bAyAT[Ve@Rm@Fs@?Q?WBaA@O?k@?w@C{@Ag@C]Ca@_@uCIk@NEvAu@r@[BASk@IYIUIYY}@C@GBw@\\GDYL",

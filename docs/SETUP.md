@@ -54,7 +54,7 @@ Each person enters their own secrets. Never commit them, put them in the ledger 
 3. Put the client ID in `GOOGLE_CLIENT_ID` in Vercel. It is public, and no client secret is needed.
 4. On the **Branding** page, add your home page and `/privacy`. Then choose **Publish app** on the **Audience** page, or only test users can sign in.
 
-To give an existing team to someone, set `claim_email` in the `teams` table. They get the team when they first sign in. Owners choose on the **Riders** page whether a team is shown on `/demo`.
+To give an existing team to someone, set `claim_email` in the `teams` table. They get the team when they first sign in.
 
 ## Website
 

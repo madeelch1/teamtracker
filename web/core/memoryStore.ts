@@ -8,7 +8,7 @@ const LOG_DAYS_MS = 30 * 86_400_000
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
 export function memoryStore(demo: Team): Store {
-  const teams: (Team & { ownerId?: string; isPublic?: boolean; base?: LatLng | null; autoStart?: boolean })[] = [{ ...demo, isPublic: true }]
+  const teams: (Team & { ownerId?: string; base?: LatLng | null; autoStart?: boolean })[] = [{ ...demo }]
   const stats = new Map<string, Stats>()
   const owners: { id: string; sub: string; email: string; teamId: number }[] = []
   const riders: Rider[] = []
@@ -57,7 +57,7 @@ export function memoryStore(demo: Team): Store {
     ownerTeam: async (ownerId, teamId) => {
       const o = owners.find((x) => x.id === ownerId)
       const t = o && teams.find((x) => x.id === (teamId ?? o.teamId) && x.ownerId === ownerId)
-      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, isPublic: t.isPublic ?? false, base: t.base ?? null, autoStart: t.autoStart ?? false } : null
+      return t ? { id: t.id, name: t.name, code: t.code, email: o.email, base: t.base ?? null, autoStart: t.autoStart ?? false } : null
     },
     teams: async (ownerId) => teams.filter((t) => t.ownerId === ownerId).map(({ id, name, code }) => ({ id, name, code })),
     addTeam: async (ownerId, team) => void teams.push({ ...team, ownerId }),
@@ -68,8 +68,6 @@ export function memoryStore(demo: Team): Store {
       return true
     },
     renameTeam: async (teamId, name) => void (teams.find((t) => t.id === teamId)!.name = name),
-    demoTeams: async () => teams.filter((t) => t.isPublic).map(({ id, name, code }) => ({ id, name, code })),
-    setPublic: async (teamId, isPublic) => void (teams.find((t) => t.id === teamId)!.isPublic = isPublic),
     setBase: async (teamId, base) => void (teams.find((t) => t.id === teamId)!.base = base),
     setAutoStart: async (teamId, on) => void (teams.find((t) => t.id === teamId)!.autoStart = on),
 

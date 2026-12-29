@@ -1,6 +1,5 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { BETA_LAST_DAY } from '../../core/beta.ts'
 import { hours, minuteOfDay } from '../../core/format.ts'
 import { call, copy, load, ZONE, type Result } from './client.ts'
 import { Nav } from './Nav.tsx'
@@ -129,13 +128,6 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
             void act(call('PUT', `team/auto${query}`, { autoStart }), autoStart ? 'Automatic start is on. Each rider is asked to agree in the app.' : 'Automatic start is off for this team.')
           }} />
           <span><b>Start duty by itself when a rider drives</b><br />For riders who forget to tap Start duty. Only within their duty hours, only after they agree in the app, and not again after they end duty. Needs app 1.2.2.</span>
-        </label>
-        <label className="choice">
-          <input type="checkbox" checked={team.isPublic} disabled={busy} onChange={(e) => {
-            const isPublic = e.target.checked
-            void act(call('PUT', `team/public${query}`, { isPublic }), isPublic ? 'This team is now on the public demo.' : 'This team is private again. It leaves the demo within about two minutes.')
-          }} />
-          <span><b>Show this team on the public demo</b><br />Anyone can then see its riders&apos; live places and every past ride, until the beta ends after {BETA_LAST_DAY}. Ask your riders first.</span>
         </label>
         <p className="note">A code keeps working until you make a new one. If a rider joins on another phone, the old phone stops.</p>
       </main>

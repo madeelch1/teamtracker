@@ -96,10 +96,10 @@ export function sqlStore(run: Run): Store {
     async ownerTeam(ownerId, teamId) {
       const [o] = (await run('SELECT email, team_id FROM owners WHERE id = ?', [ownerId])).rows
       if (!o) return null
-      const [t] = (await run('SELECT id, name, code, is_public, base_lat, base_lng, auto_start FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
+      const [t] = (await run('SELECT id, name, code, base_lat, base_lng, auto_start FROM teams WHERE id = ? AND owner_id = ?', [teamId ?? Number(o.team_id), ownerId])).rows
       if (!t) return null
       const base = num(t.base_lat) === null || num(t.base_lng) === null ? null : { lat: Number(t.base_lat), lng: Number(t.base_lng) }
-      return { ...toTeam(t), email: String(o.email), isPublic: Number(t.is_public) === 1, base, autoStart: Number(t.auto_start) === 1 }
+      return { ...toTeam(t), email: String(o.email), base, autoStart: Number(t.auto_start) === 1 }
     },
 
     async teams(ownerId) {
@@ -118,14 +118,6 @@ export function sqlStore(run: Run): Store {
 
     async renameTeam(teamId, name) {
       await run('UPDATE teams SET name = ? WHERE id = ?', [name, teamId])
-    },
-
-    async demoTeams() {
-      return (await run('SELECT id, name, code FROM teams WHERE is_public = 1 ORDER BY name')).rows.map(toTeam)
-    },
-
-    async setPublic(teamId, isPublic) {
-      await run('UPDATE teams SET is_public = ? WHERE id = ?', [Number(isPublic), teamId])
     },
 
     async setBase(teamId, base) {

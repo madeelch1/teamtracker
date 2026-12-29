@@ -455,3 +455,8 @@ Format:
 - **Request:** A day with one evening ride looked wrong too. It is fine to have no replay when the rider has not moved.
 - **Action:** The map marked the start of that day at a duty in the night that stood still. With one ride, the marks are now those of the ride, and it has its own card and replay beside the other duties. A day without riding offers no replay. Checked on the real day, reading only.
 - **Why:** The ride itself was right, but the map told another time.
+
+## 2026-12-30 00:55 +0500 | Adeel
+- **Request:** Made-up rides with replay on the demo, without speeds, and no real trips.
+- **Action:** Built, tests first: seven made-up riders on public roads, two weeks up to now, with replay of a duty or a ride. The option to show a real team on the demo is gone, with its API. Nothing was deleted from the database, and no column was changed. Waits for Adeel's yes before it goes live.
+- **Why:** Visitors should see what the website does without seeing where real people were.

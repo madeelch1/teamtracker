@@ -66,7 +66,7 @@ export function Nav({ page, owner }: { page: 'map' | 'summary' | 'riders' | 'dem
   if (!owner)
     return (
       <header className="nav">
-        <Link href="/" aria-label="Team Tracker, home"><Brand size={30} /></Link><span className="tag">Live demo</span><span className="who" /><Link href="/get-app">Android app</Link><Link href="/">Sign in</Link>
+        <Link href="/" aria-label="Team Tracker, home"><Brand size={30} /></Link><span className="tag">Demo</span><span className="who" /><Link href="/get-app">Android app</Link><Link href="/">Sign in</Link>
       </header>
     )
   return (

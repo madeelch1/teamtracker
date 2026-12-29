@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS teams (
   id INT NOT NULL PRIMARY KEY COMMENT 'Random number',
   name VARCHAR(60) NOT NULL COMMENT 'Shown on the dashboard and in the app',
   code VARCHAR(12) NOT NULL COMMENT 'Team code riders type when joining',
-  is_public TINYINT NOT NULL DEFAULT 0 COMMENT '1 when the owner shows the team on the public /demo',
+  is_public TINYINT NOT NULL DEFAULT 0 COMMENT 'Not used since 30 December 2026: the demo has made-up rides only',
   owner_id CHAR(36) NULL COMMENT 'Who owns the team. An owner can have several.',
   base_lat DOUBLE NULL COMMENT 'Where riders work from, if the owner chose a place. Only the owner sees it.',
   base_lng DOUBLE NULL COMMENT 'As above: longitude',

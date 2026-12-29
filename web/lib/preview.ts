@@ -1,47 +1,12 @@
 // Made-up riders for working on the website without a database. Never used in production.
 import { randomUUID } from 'node:crypto'
 import { createApi, type Api } from '../core/api.ts'
-import { distanceMetres } from '../core/journey.ts'
 import { memoryStore } from '../core/memoryStore.ts'
-import { ROADS } from './previewRoutes.ts'
+import { along, decode, ROADS, type Place } from '../core/roads.ts'
 
 const MIN = 60_000
-type Place = [lng: number, lat: number]
 type Leg = { road: string; minutes: number } | { wait: number } | { rest: number } | { silent: number; road: string }
 
-/** Reads an encoded polyline. */
-function decode(text: string): Place[] {
-  const out: Place[] = []
-  let [i, lat, lng] = [0, 0, 0]
-  const next = () => {
-    let [value, shift, part] = [0, 0, 0]
-    do {
-      part = text.charCodeAt(i++) - 63
-      value |= (part & 31) << shift
-      shift += 5
-    } while (part >= 32)
-    return value & 1 ? ~(value >> 1) : value >> 1
-  }
-  while (i < text.length) {
-    lat += next()
-    lng += next()
-    out.push([lng / 1e5, lat / 1e5])
-  }
-  return out
-}
-
-/** The place after a share of the way, from 0 to 1. */
-function along(path: Place[]): (share: number) => Place {
-  const far = [0]
-  for (let i = 1; i < path.length; i++)
-    far.push(far[i - 1] + distanceMetres({ lng: path[i - 1][0], lat: path[i - 1][1] }, { lng: path[i][0], lat: path[i][1] }))
-  return (share) => {
-    const goal = share * far[far.length - 1]
-    const i = Math.max(1, far.findIndex((d) => d >= goal))
-    const f = far[i] === far[i - 1] ? 0 : (goal - far[i - 1]) / (far[i] - far[i - 1])
-    return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * f, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * f]
-  }
-}
 /** A few metres, as a phone's GPS is never exact. */
 const drift = () => (Math.random() - 0.5) * 0.00005
 
@@ -52,7 +17,6 @@ export async function previewApi(): Promise<Api> {
   })
   const session = (await api.signIn('preview')).body.session
   await api.renameTeam(session, 'City Riders')
-  await api.setPublic(session, true)
 
   async function rider(name: string, start: number, legs: Leg[], ended: boolean) {
     const { riderCode, teamCode } = (await api.addRider(session, name)).body

@@ -5,7 +5,7 @@ import { averageKmh, speedOf } from '../../core/speed.ts'
 
 type Props = {
   journey: Journey; part: number | null; onPart: (index: number | null) => void
-  /** Only for the owner, who also sees the speeds. */
+  /** The speeds are shown where they are known, which is only for the owner. */
   onReplay?: (index: number) => void
 }
 
@@ -16,10 +16,10 @@ export function RideList({ journey, part, onPart, onReplay }: Props) {
   const speeds = (i: number) => {
     const ride = onlyRide(journey, i)
     const speed = speedOf(ride)
-    if (!onReplay || !speed) return null
+    if (!onReplay) return null
     return (
       <div className="speeds">
-        <span>Average <b>{Math.round(averageKmh(ride) ?? 0)}</b>{speed.fastest && <>, top <b>{Math.round(speed.fastest.kmh)}</b></>} <b>km/h</b></span>
+        <span>{speed && <>Average <b>{Math.round(averageKmh(ride) ?? 0)}</b>{speed.fastest && <>, top <b>{Math.round(speed.fastest.kmh)}</b></>} <b>km/h</b></>}</span>
         <button type="button" aria-label={`Replay ride ${i + 1}`} onClick={() => onReplay(i)}>▶ Replay</button>
       </div>
     )

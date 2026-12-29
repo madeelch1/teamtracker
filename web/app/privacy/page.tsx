@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { BETA_LAST_DAY } from '../../core/beta.ts'
 import { Brand } from '../ui/Logo.tsx'
 
 export const metadata: Metadata = { title: 'Privacy, Team Tracker' }
@@ -25,7 +24,7 @@ export default function Page() {
         <li>The rider, from version 1.3.0: their own hours, distance, average and top speed, in the app.</li>
         <li>The owner of the rider&apos;s team. Apart from the rider, only the owner sees how fast they went. Only the owner can replay a ride, and sees the battery and problems of the phone.</li>
         <li>Anyone with a link the owner shares. It shows one rider&apos;s live location, and ends after 4 hours or when the owner stops it.</li>
-        <li>Everyone, on the <Link href="/demo">live demo</Link>, if the owner chooses to show the team there. During the beta, until {BETA_LAST_DAY}, it shows live places and past rides. Teams are private until the owner changes it, and the demo stops when the beta ends.</li>
+        <li>Nobody else. The <Link href="/demo">demo</Link> shows made-up rides only, and nothing of a real team.</li>
       </ul>
       <p>We do not sell this data, show adverts or use it for anything else.</p>
 

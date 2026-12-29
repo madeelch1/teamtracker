@@ -49,14 +49,13 @@ for (let i = 0; i < 2; i++) {
   await upgraded.db.query(read('./upgrades/2026-12-28-keep-removed-riders.sql'))
   await upgraded.db.query(read('./schema.sql'))
 }
-await upgraded.db.query("UPDATE teams SET is_public = 1, claim_email = 'owner@example.com' WHERE id = 1")
+await upgraded.db.query("UPDATE teams SET claim_email = 'owner@example.com' WHERE id = 1")
 
 // Tests start only once both databases are ready, because the connections close when the tests end.
 storeContract('new tidb', fresh.store)
 
 test('upgrade keeps riders, codes and shifts, and hands the team to its owner once', async () => {
   const { store } = upgraded
-  assert.equal((await store.demoTeams())[0]?.name, 'Karachi Riders')
   const joined = await store.claimCode('OLDONE', 'old-code', 'sealed', 'phone')
   assert.equal(joined?.name, 'Tango')
   assert.deepEqual(await store.history('r1'), [{ id: 's1', kind: 'work', startedAt: 100, endedAt: 200 }])

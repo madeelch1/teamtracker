@@ -1,13 +1,12 @@
 // Every API action, without any web framework, so it can be tested directly.
 import { randomInt, randomUUID } from 'node:crypto'
 import { latestFor } from './appVersion.ts'
-import { BETA_ENDS } from './beta.ts'
+import { demoRide, demoRides } from './demo.ts'
 import type { Person } from './google.ts'
 import { buildJourney, type Shift } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import { duties } from './rides.ts'
 import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { batteryIn, drivingOf, phoneOf } from './signals.ts'
 import { averageKmh, speedOf } from './speed.ts'
@@ -68,50 +67,6 @@ export function createApi(deps: {
     const out: R[] = []
     for (let i = 0; i < items.length; i += AT_ONCE) out.push(...(await Promise.all(items.slice(i, i + AT_ONCE).map(work))))
     return out
-  }
-
-  const publicTeams = async () => (now() < BETA_ENDS ? store.demoTeams() : [])
-
-  /** Every ride of the public teams, without routes, so the list stays small. */
-  async function demoRides(): Promise<Reply> {
-    const teams = await inTurn(await publicTeams(), async (team) => {
-      const [rows, shifts] = await Promise.all([store.riders(team.id), store.teamShifts(team.id, 0, now())])
-      return rows.map((rider) => ({ team, rider, rides: duties(shifts.filter((s) => s.riderId === rider.id)) }))
-    })
-    const active = teams.flat().filter((x) => x.rides.length > 0)
-    const rides = await inTurn(active.flatMap((x) => x.rides.map((parts) => ({ ...x, parts }))), async ({ rider, parts }) => {
-      const stats = await Promise.all(parts.filter((s) => s.kind !== 'break').map(statsOf))
-      const [from, to] = [parts[0].startedAt, parts.at(-1)!.endedAt]
-      return {
-        id: parts[0].id, riderId: rider.id, startedAt: from, endedAt: to,
-        workedMs: timeIn(parts, 'work', 0, Infinity, openUntil(rider)), breakMs: timeIn(parts, 'break', 0, Infinity, now()),
-        distanceM: stats.reduce((n, x) => n + x.distanceM, 0), stops: stats.reduce((n, x) => n + x.stops, 0),
-      }
-    })
-    return ok({
-      rides: rides.sort((a, b) => b.startedAt - a.startedAt),
-      // The last place on duty. Every ride on the demo is public, so this is too.
-      riders: active.map(({ team, rider: r }) => ({
-        id: r.id, name: r.name, teamName: team.name, status: riderStatus(r, now()), lastSeenAt: r.lastSeenAt,
-        position: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
-      })),
-    })
-  }
-
-  /** One ride with its route. */
-  async function demoRide(id: string): Promise<Reply> {
-    for (const team of await publicTeams()) {
-      const shifts = await store.teamShifts(team.id, 0, now())
-      const first = shifts.find((s) => s.id === id)
-      if (!first) continue
-      const parts = duties(shifts.filter((s) => s.riderId === first.riderId)).find((d) => d[0].id === id)
-      if (!parts) break
-      const until = parts.at(-1)!.endedAt ?? now()
-      const points = await store.points(first.riderId, parts[0].startedAt, until + 1)
-      const drawn = parts.map((s) => ({ kind: s.kind, startedAt: s.startedAt, endedAt: s.kind === 'break' ? s.endedAt ?? now() : s.endedAt }))
-      return ok({ id, ended: parts.at(-1)!.endedAt !== null, journey: buildJourney(points, drawn) })
-    }
-    return fail(404, 'No such ride.')
   }
 
   /** Where a rider is, unless they are off duty. */
@@ -278,8 +233,12 @@ export function createApi(deps: {
 
     // For anyone
 
-    demoRides,
-    demoRide,
+    /** Made-up rides only. Nothing of a real team is on the demo. */
+    demoRides: async (): Promise<Reply> => ok(demoRides(now())),
+    demoRide: async (id: string): Promise<Reply> => {
+      const ride = demoRide(id, now())
+      return ride ? ok(ride) : fail(404, 'No such ride.')
+    },
 
     async shared(token: string): Promise<Reply> {
       const s = await store.sharedRider(hashSecret(token, key), now())
@@ -328,7 +287,7 @@ export function createApi(deps: {
         const riders = (await store.riders(team.id)).map((r) => ({
           id: r.id, name: r.name, joined: r.joined, riderCode: r.codeSealed && unseal(r.codeSealed, key), dutyFrom: r.dutyFrom, dutyTo: r.dutyTo,
         }))
-        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, isPublic: team.isPublic, autoStart: team.autoStart, teams, riders, tester: isTester(team) })
+        return ok({ teamId: team.id, teamName: team.name, teamCode: team.code, email: team.email, autoStart: team.autoStart, teams, riders, tester: isTester(team) })
       }),
 
     renameTeam: (session: Session, rawName: unknown) =>
@@ -337,14 +296,6 @@ export function createApi(deps: {
         if (!name) return fail(400, 'Enter a team name of up to 40 characters.')
         await store.renameTeam(team.id, name)
         return ok({ teamName: name })
-      }),
-
-    /** Shows the team on the public demo, or takes it off. */
-    setPublic: (session: Session, isPublic: unknown) =>
-      forOwner(session, async (team) => {
-        if (typeof isPublic !== 'boolean') return fail(400, 'Choose yes or no.')
-        await store.setPublic(team.id, isPublic)
-        return ok({ isPublic })
       }),
 
     /** Lets duty start by itself when a rider drives. Each rider must also agree in the app. */
