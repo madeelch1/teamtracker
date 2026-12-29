@@ -1,4 +1,6 @@
-# Team Tracker 1.2.4: the app for everyone
+# Team Tracker 1.2.4
+
+Replaced by [1.3.0](RELEASE-1.3.0.md).
 
 **Download:** https://github.com/madeelch1/teamtracker/releases/download/v1.2.4/teamtracker-1.2.4.apk
 

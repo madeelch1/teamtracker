@@ -470,3 +470,9 @@ Format:
 - **Request:** Push the new demo page live.
 - **Action:** Adeel approved the demo with made-up rides and replay. A data review, a test review and a release check run first, then it goes to `main`.
 - **Why:** It replaces the real trips that the public demo still shows.
+
+## 2026-12-30 00:47 +0500 | Adeel
+- **Request:** Make 1.3.0 the default download, as all tests pass. Adeel tests it on 31 December.
+- **Action:** The made-up demo is live, and no real trip is on it. App 1.3.0 becomes the main download on GitHub and on the website, and phones with an older app are told about it. Documents changed to match. It was not tried on a real phone before this, and its battery use is not measured.
+- **Why:** Adeel's decision. It replaces the plan to measure the battery before other riders get it.
+- **Correction:** The three entries before this one, marked 00:55, 01:00 and 01:10, were written before 00:46. Their order is right.
