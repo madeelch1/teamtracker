@@ -46,7 +46,7 @@ type LngLat = [number, number]
 /** path: ridden lines. gaps: straight lines across missing data. Both are [longitude, latitude] for the map. */
 export type Journey = {
   segments: Segment[]; path: LngLat[][]; gaps: [LngLat, LngLat][]; distanceM: number; tripMs: number; stopMs: number
-  /** The day cut into rides at every long stop or break, so each can be shown on its own. */
+  /** The day cut into rides at every long stop, break or End duty, so each can be shown on its own. */
   rides: Ride[]
   slow: Slow[]
   shortStops: ShortStop[]
@@ -162,7 +162,7 @@ export function buildJourney(points: Point[], shifts: Shift[], base: LatLng | nu
     distanceM: segments.reduce((sum, s) => sum + s.distanceM, 0),
     tripMs: time('trip'),
     stopMs: time('stop'),
-    rides: splitRides(segments, drawn, slow, shortStops, withPace),
+    rides: splitRides(segments, offDuty(windows), drawn, slow, shortStops, withPace),
     slow,
     shortStops,
     ...(withPace && { pace: drawn.map(paceOf) }),
@@ -183,9 +183,19 @@ export function rideEnds(journey: Pick<Journey, 'segments'>, shifts: Shift[]): {
   return seen.length ? { start: seen[0].start, end: shifts.at(-1)?.endedAt == null ? null : seen[seen.length - 1].end } : null
 }
 
-/** Cuts the day at every long stop and break. A stretch without any riding is not a ride. */
-function splitRides(segments: Segment[], drawn: Point[][], slow: Slow[], shortStops: ShortStop[], withPace: boolean): Ride[] {
-  const cuts = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
+/** The times between End duty and the next Start duty. Work that goes on has none. */
+function offDuty(windows: { startedAt: number | null; endedAt: number | null }[]): Cut[] {
+  return windows.slice(1).flatMap(({ startedAt }, i) => {
+    const { endedAt } = windows[i]
+    return endedAt !== null && startedAt !== null && startedAt > endedAt ? [{ start: endedAt, end: startedAt }] : []
+  })
+}
+
+type Cut = { start: number; end: number }
+/** Cuts the day at every long stop, break and End duty. A stretch without any riding is not a ride. */
+function splitRides(segments: Segment[], offDuty: Cut[], drawn: Point[][], slow: Slow[], shortStops: ShortStop[], withPace: boolean): Ride[] {
+  const long = segments.filter((s) => s.type === 'break' || (s.type === 'stop' && s.end - s.start >= LONG_STOP_MS))
+  const cuts = [...long, ...offDuty].sort((a, b) => a.start - b.start || a.end - b.end)
   const bounds = [-Infinity, ...cuts.flatMap((c) => [c.start, c.end]), Infinity]
   const rides: Ride[] = []
   for (let i = 0; i < bounds.length; i += 2) {

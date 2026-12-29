@@ -120,7 +120,7 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
   const stats: [string, string][] =
     state === 'break' ? [[timeOnDuty(summary.workedTodayMs), 'Worked'], [km, 'Distance'], breaks]
     : [[km, 'Distance'], [speedText(summary.averageKmh), 'Average speed'], [speedText(summary.topKmh), 'Top speed'],
-      [String(summary.stops), 'Stops'], [timeOnDuty(summary.rideTodayMs), 'Riding'], breaks]
+      [String(summary.stops), 'Stops'], [summary.rideTodayMs === null ? '–' : timeOnDuty(summary.rideTodayMs), 'Riding'], breaks]
 
   const saved = `${waiting} update${waiting === 1 ? '' : 's'}`
   const syncText = waiting === 0 ? (state === 'break' ? 'Location is off' : 'All synced')

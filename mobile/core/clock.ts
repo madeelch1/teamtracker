@@ -8,6 +8,12 @@ export function counterAt(counter: { awakeMs: number; boot: number | null } | nu
   return awakeMs >= 0 ? { awakeMs, boot: counter.boot } : null
 }
 
+/** When a position was made, by the phone's clock, which may differ from that of the GPS. made: its counter then. Null: not known. */
+export function phoneTime(counter: { awakeMs: number; boot: number | null } | null, now: number, made: { awakeMs: number; boot: number | null } | null): number | null {
+  if (!counter || !made || counter.boot === null || counter.boot !== made.boot || made.awakeMs > counter.awakeMs) return null
+  return now - (counter.awakeMs - made.awakeMs)
+}
+
 /** When the phone was switched on, by the server's clock, and what its counter was when it found out. */
 export type Boot = { boot: number; bootedBy: number; measuredAt: number }
 const TOO_SLOW_MS = 20_000

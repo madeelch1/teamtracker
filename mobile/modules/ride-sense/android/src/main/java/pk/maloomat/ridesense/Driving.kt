@@ -26,6 +26,7 @@ internal class Driving {
   private class Runs {
     private var run: Run? = null
     private var last: Double? = null
+    val on get() = run != null
 
     fun step(a: Sample, b: Sample, change: Double, rate: Double, hard: Boolean): Run? {
       val r = run
@@ -54,6 +55,9 @@ internal class Driving {
   private val speeds = Runs()
   private val turns = Runs()
   private val toldAt = HashMap<String, Long>()
+
+  /** Something may be going on. It is sure only when it is over. */
+  val busy @Synchronized get() = speeds.on || turns.on
 
   /** One position. What is found is known one position later. */
   @Synchronized

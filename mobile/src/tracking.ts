@@ -4,6 +4,7 @@ import * as TaskManager from 'expo-task-manager'
 import { AppRegistry, PermissionsAndroid, Platform } from 'react-native'
 import * as native from './native.ts'
 import type { ChangeProblem } from '../core/changeTeam.ts'
+import { phoneTime } from '../core/clock.ts'
 import { getMember, joinOther, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
@@ -25,8 +26,9 @@ async function collect(): Promise<void> {
   if (!news) return
   selfStartSeen = news.selfStartedAt
   if (await isNewStart(news.selfStartedAt)) await store.startDuty(news.selfStartedAt!)
+  const [counter, now] = [native.clock(), Date.now()]
   for (const fix of news.fixes) {
-    if (await store.record(fix)) noteSaved(fix.recordedAt)
+    if (await store.record(fix, phoneTime(counter, now, fix.sense ?? null) ?? undefined)) noteSaved(fix.recordedAt)
     if ((fix.accuracy ?? Infinity) <= GOOD_M) goodAt = Date.now()
   }
   native.savedFixes(news.lastFix)

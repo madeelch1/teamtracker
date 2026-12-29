@@ -23,7 +23,9 @@ export type DayTotals = {
   distanceM: number | null; rideMs: number | null; averageKmh: number | null; topKmh: number | null
 }
 export type Summary = {
-  workedTodayMs: number; breakTodayMs: number; rideTodayMs: number; distanceM: number; stops: number
+  workedTodayMs: number; breakTodayMs: number; distanceM: number; stops: number
+  /** Null on the day of the update to 1.3.0, when only a part was measured. */
+  rideTodayMs: number | null
   averageKmh: number | null; topKmh: number | null
 }
 export type PhoneStore = Outbox & {
@@ -39,8 +41,8 @@ export type PhoneStore = Outbox & {
   takeBreak(now: number): Promise<void>
   resume(now: number): Promise<void>
   endDuty(now: number): Promise<void>
-  /** Saves the fix if working and worth saving. */
-  record(fix: Fix): Promise<boolean>
+  /** Saves the fix if working and worth saving. madeAt: its time by the clock of the phone, which also counts the hours. */
+  record(fix: Fix, madeAt?: number): Promise<boolean>
   summary(now: number): Promise<Summary>
   /**
    * Five days up to the one that began at `newest`. first: the first day with a duty. unsentFrom: the oldest position that
@@ -119,10 +121,15 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       for (const [name, type] of [['kind', "TEXT NOT NULL DEFAULT 'work'"], ['distance_m', 'REAL NOT NULL DEFAULT 0'], ['stops', 'INTEGER NOT NULL DEFAULT 0'], ['started_by', 'TEXT'], ['ended_by', 'TEXT']]) // the last two in 1.2.3
         if (!columns.has(name)) await sql.run(`ALTER TABLE shifts ADD COLUMN ${name} ${type}`)
       // Added in 1.3.0. moving_m: the part of the distance for which moving_ms was measured. Null: not measured.
-      if (!(await columnsOf('days')).size) {
-        await sql.run('CREATE TABLE IF NOT EXISTS days (start INTEGER PRIMARY KEY, distance_m REAL NOT NULL, ride_ms INTEGER, moving_m REAL, moving_ms INTEGER, top_kmh REAL)')
-        for (const s of await sql.all('SELECT started_at, distance_m FROM shifts WHERE distance_m > 0'))
-          await sql.run('INSERT INTO days (start, distance_m) VALUES (?, ?) ON CONFLICT (start) DO UPDATE SET distance_m = distance_m + excluded.distance_m', [dayStart(Number(s.started_at)), Number(s.distance_m)])
+      await sql.run('CREATE TABLE IF NOT EXISTS days (start INTEGER PRIMARY KEY, distance_m REAL NOT NULL, ride_ms INTEGER, moving_m REAL, moving_ms INTEGER, top_kmh REAL)')
+      if (!(await sql.all('SELECT start FROM days LIMIT 1')).length) {
+        const metres = new Map<number, number>()
+        for (const s of await sql.all('SELECT started_at, distance_m FROM shifts WHERE distance_m > 0')) {
+          const start = dayStart(Number(s.started_at))
+          metres.set(start, (metres.get(start) ?? 0) + Number(s.distance_m))
+        }
+        // In one statement, so that a set-up that is cut short copies all of them or none
+        if (metres.size) await sql.run(`INSERT INTO days (start, distance_m) VALUES ${[...metres].map((day) => `(${day.join(', ')})`).join(', ')}`)
       }
       await sql.run('CREATE TABLE IF NOT EXISTS boots (boot INTEGER PRIMARY KEY, booted_by INTEGER NOT NULL, measured_at INTEGER NOT NULL)')
       // A duty that was open during the update to 1.2.3 gets its counter now
@@ -179,7 +186,7 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
 
     endDuty: (now) => finish(now),
 
-    async record(fix) {
+    async record(fix, madeAt = fix.recordedAt) {
       const shift = await openShift()
       if (shift?.kind !== 'work') return false
       const saved = shift.last_fix ? JSON.parse(String(shift.last_fix)) : null
@@ -195,9 +202,9 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       ])
       await sql.run(
         `INSERT INTO days (start, distance_m, ride_ms, moving_m, moving_ms, top_kmh) VALUES (?1, ?2, ?3, ?2, ?4, ?5)
-         ON CONFLICT (start) DO UPDATE SET distance_m = distance_m + ?2, ride_ms = COALESCE(ride_ms, 0) + ?3,
-         moving_m = COALESCE(moving_m, 0) + ?2, moving_ms = COALESCE(moving_ms, 0) + ?4, top_kmh = COALESCE(MAX(top_kmh, ?5), top_kmh, ?5)`,
-        [dayStart(fix.recordedAt), next.movedM, next.rideMs, next.movingMs, next.kmh],
+         ON CONFLICT (start) DO UPDATE SET distance_m = distance_m + ?2, ride_ms = ride_ms + ?3, moving_m = moving_m + ?2, moving_ms = moving_ms + ?4,
+         top_kmh = CASE WHEN ride_ms IS NOT NULL THEN COALESCE(MAX(top_kmh, ?5), top_kmh, ?5) END`, // a day not measured from its beginning stays unknown
+        [dayStart(madeAt), next.movedM, next.rideMs, next.movingMs, next.kmh],
       )
       return true
     },
@@ -207,7 +214,7 @@ export function phoneStore(sql: Sql, newId: () => string, counterAt: (at: number
       const all = await allShifts()
       const today = totalsOf(all, await rideDays(start, start), now, start)
       return {
-        workedTodayMs: today.workedMs, breakTodayMs: today.breakMs, rideTodayMs: today.rideMs ?? 0, distanceM: today.distanceM ?? 0,
+        workedTodayMs: today.workedMs, breakTodayMs: today.breakMs, rideTodayMs: today.distanceM === null ? 0 : today.rideMs, distanceM: today.distanceM ?? 0,
         stops: all.filter((s) => (s.endedAt ?? now) > start).reduce((sum, s) => sum + s.stops, 0),
         averageKmh: today.averageKmh, topKmh: today.topKmh,
       }

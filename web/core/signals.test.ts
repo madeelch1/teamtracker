@@ -229,3 +229,11 @@ test('driving is placed by the clock of the positions, also when the clock of th
   const brake = (detail: object, when = at) => drivingOf([log(when, 'drive', { what: 'brake', before: 14, after: 4, rate: 3, ...detail })], day, [{ ...near2(5, 24.1), givenAt: at + 90 * MIN }, near2(9, 24.2)]).brake
   assert.deepEqual(brake({ gpsAt: at + 90 * MIN }, at + 40 * MIN).map((e) => [e.start, e.place?.lat]), [[at, 24.1]])
 })
+
+test('driving at midnight belongs to the new day only', () => {
+  const midnight = T0 + 60 * MIN
+  const [day, next] = [{ start: midnight - 60 * MIN, end: midnight }, { start: midnight, end: midnight + 60 * MIN }]
+  const logs = [log(midnight, 'drive', { what: 'brake', before: 14, after: 4, rate: 3, gpsAt: midnight })]
+  assert.equal(drivingOf(logs, day, []).brake.length, 0)
+  assert.equal(drivingOf(logs, next, []).brake.length, 1)
+})

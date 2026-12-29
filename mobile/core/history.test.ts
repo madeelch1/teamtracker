@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { barOf, daysUntil, detailOf, pages, pick, shiftDays, spanName, withServer } from './history.ts'
+import { barOf, dayName, daysUntil, detailOf, pages, pick, shiftDays, spanName, withServer } from './history.ts'
 import type { DayTotals } from './phoneStore.ts'
 
 const H = 3_600_000
@@ -40,7 +40,12 @@ test('the lines under the graph', () => {
   assert.deepEqual(detailOf(day(12, { workedMs: H })), {
     work: '1:00', riding: '\u2013', still: '\u2013', rest: '0:00', distance: '\u2013', average: '\u2013', top: '\u2013' })
 })
+test('never more riding than work', () => {
+  const d = detailOf(day(12, { workedMs: H, rideMs: 2 * H }))
+  assert.deepEqual([d.riding, d.still], ['1:00', '0:00'])
+})
 test('the days on screen have a short name', () => {
+  assert.deepEqual([13, 14, 16].map((d) => dayName(at(d))), ['Sunday, 13 December', 'Monday, 14 December', 'Wednesday, 16 December'])
   assert.equal(spanName(daysUntil(at(16))), '12 to 16 Dec')
   assert.equal(spanName(daysUntil(at(2))), '28 Nov to 2 Dec')
 })

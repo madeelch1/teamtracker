@@ -61,5 +61,7 @@ export function spanName(starts: number[]): string {
 export const withServer = (days: DayTotals[], server: ServerDay[], today: number, unsentFrom: number | null): DayTotals[] =>
   days.map((d) => {
     const known = d.start < today && (unsentFrom === null || unsentFrom >= d.end) ? server.find((s) => s.start === d.start) : undefined
+    // Nothing at all there, but rides here: the clock of the phone was wrong, so the server has them on another day
+    if (known && !known.distanceM && !known.rideMs && d.distanceM) return d
     return known ? { ...d, distanceM: known.distanceM, rideMs: known.rideMs, averageKmh: known.averageKmh, topKmh: known.topKmh } : d
   })

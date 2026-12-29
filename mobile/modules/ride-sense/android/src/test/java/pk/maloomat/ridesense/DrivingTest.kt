@@ -102,6 +102,18 @@ class DrivingTest {
     assertEquals("widely", emptyList<Drive>(), turns(40.0, 0f, 0f, 15f, 30f, 45f, 60f, 75f, 90f, 90f))
   }
 
+  @Test fun `thirty degrees in all is the limit`() {
+    assertEquals(emptyList<Drive>(), turns(60.0, 0f, 0f, 25f, 26f, 27f))
+    assertEquals(35.0, turns(60.0, 0f, 0f, 35f, 36f, 37f).single().degrees!!, 0.5)
+  }
+
+  @Test fun `a turn right after braking is told too`() {
+    val d = Driving()
+    val found = listOf(60 to 0f, 60 to 0f, 48 to 0f, 36 to 0f, 36 to 0f, 36 to 40f, 36 to 80f, 36 to 81f, 36 to 82f).withIndex()
+      .flatMap { (s, now) -> d.add(s * 1_000L, now.first / 3.6f, now.second, 8f) }
+    assertEquals(listOf("brake", "turn"), found.map { it.what })
+  }
+
   @Test fun `changing lane is not a sharp turn`() = assertEquals(emptyList<Drive>(), turns(50.0, 0f, 0f, 25f, 0f, 0f))
 
   @Test fun `a direction that jumps is a GPS error`() {

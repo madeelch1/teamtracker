@@ -914,6 +914,19 @@ test('a rider sees the same numbers of their own days as the owner', async () =>
   assert.ok(Math.abs(day.topKmh - 8 * 3.6) < 0.01, String(day.topKmh))
 })
 
+test('a short stop and one wrong speed change the numbers of the rider as they do for the owner', async () => {
+  const r = await joined('Falcon')
+  const start = T0 - 60 * MIN
+  const at = (s: number, metres: number, speed: number, i: number) =>
+    ({ id: uuid(7000 + i), shiftId: uuid(9), lat: 24.86 + metres / 111_195, lng: 67, accuracy: 8, speed, recordedAt: start + s * 1000 })
+  const points = Array.from({ length: 41 }, (_, i) => at(i * 15, i * 150, i === 20 ? 30 : 10, i))
+  points.push(...[660, 720, 780].map((s, i) => at(s, 6000, 0, 50 + i)), ...Array.from({ length: 41 }, (_, i) => at(795 + i * 15, 6000 + i * 150, 10, 60 + i)))
+  await api.sync(r.token, { points, shifts: [shift(9, start, T0 - 30 * MIN)] })
+  const [day] = (await api.history(r.token, daysOf(midnight))).body.days
+  assert.ok(Math.abs(day.topKmh - 36) < 0.01, String(day.topKmh))
+  assert.ok(Math.abs(day.averageKmh - 36) < 1, String(day.averageKmh))
+})
+
 test('only a joined phone gets a history, and only for up to five days that make sense', async () => {
   const r = await joined('Falcon')
   assert.equal((await api.history(undefined, daysOf(midnight))).status, 401)
@@ -923,6 +936,7 @@ test('only a joined phone gets a history, and only for up to five days that make
   for (const body of bad) assert.equal((await api.history(r.token, body)).status, 400, JSON.stringify(body))
   assert.deepEqual((await api.history(r.token, { days: [] })).body, { days: [] })
   assert.equal((await api.history(r.token, { days: [{ start: midnight, end: midnight + 25 * 60 * MIN }] })).status, 200, 'the day the clocks go back')
+  assert.equal((await api.history(r.token, daysOf(...[0, 1, 2, 3, 4].map((d) => midnight - d * DAY)))).body.days.length, 5)
   await api.removeRider(owner, r.id)
   assert.equal((await api.history(r.token, daysOf(midnight))).status, 401)
 })

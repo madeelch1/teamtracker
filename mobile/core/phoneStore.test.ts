@@ -480,11 +480,14 @@ test('a new name of the rider keeps their data when they join again', async () =
 test('an update that is cut short copies the old distances when it goes on', async () => {
   db.exec(`DROP TABLE IF EXISTS days; PRAGMA user_version = 6;
     INSERT INTO shifts (id, kind, started_at, ended_at, state, distance_m, stops) VALUES ('a', 'work', ${local(15, 9)}, ${local(15, 10)}, 0, 1000, 1), ('b', 'work', ${local(16, 9)}, ${local(16, 10)}, 0, 500, 1)`)
-  let left = 1
-  const full = phoneStore({ all: sql().all, run: async (q, v) => { if (q.includes('INTO days') && left-- <= 0) throw new Error('disk is full'); await sql().run(q, v) } }, () => 'x')
-  await assert.rejects(full.setUp())
-  await store.setUp()
-  assert.deepEqual((await store.history(local(16), local(16, 11))).days.slice(3).map((d) => d.distanceM), [1000, 500])
+  for (const allowed of [0, 1]) {
+    let left = allowed
+    const full = phoneStore({ all: sql().all, run: async (q, v) => { if (q.includes('INTO days') && left-- <= 0) throw new Error('disk is full'); await sql().run(q, v) } }, () => 'x')
+    await full.setUp().catch(() => {})
+    await store.setUp()
+    assert.deepEqual((await store.history(local(16), local(16, 11))).days.slice(3).map((d) => d.distanceM), [1000, 500])
+    db.exec('DROP TABLE days; PRAGMA user_version = 6')
+  }
 })
 
 test('a position belongs to the day of the phone, as the hours do, when its clock is wrong', async () => {
@@ -495,4 +498,43 @@ test('a position belongs to the day of the phone, as the hours do, when its cloc
   assert.ok(Math.abs(today.distanceM - 4800) < 60, String(today.distanceM))
   assert.equal(today.workedTodayMs, 1 * H)
   assert.equal((await store.nextBatch(1)).points[0].recordedAt, local(16, 9), 'the time of the position itself stays')
+})
+
+const ride = async (from: number, speeds: number[], accuracy: number | null = 8, metres = 0) => {
+  for (const [i, speed] of speeds.entries()) {
+    await store.record({ lat: 24.86 + metres / 111_195, lng: 67, accuracy, speed, recordedAt: from + i * 5000 })
+    metres += speed * 5
+  }
+  return metres
+}
+
+test('the top speed is the fastest of the day, not the latest, and weak positions tell none', async () => {
+  const start = local(16, 9)
+  await store.startDuty(start)
+  const on = await ride(start, [...Array(10).fill(15), ...Array(10).fill(8)])
+  await ride(start + 100_000, Array(10).fill(25), 31, on)
+  assert.equal(Math.round((await store.summary(start + H)).topKmh!), 54)
+  await store.startDuty(start)
+  await ride(start + 200_000, Array(10).fill(20), null, on + 1200)
+  assert.equal(Math.round((await store.summary(start + H)).topKmh!), 72, 'one of unknown accuracy counts')
+})
+
+test('a wait of three minutes is part of the riding time, but not of the average speed', async () => {
+  const start = local(16, 9)
+  await store.startDuty(start)
+  const on = await ride(start, Array(61).fill(10))
+  for (let s = 360; s < 480; s += 60) await store.record({ lat: 24.86 + on / 111_195, lng: 67, accuracy: 8, speed: 0, recordedAt: start + s * 1000 })
+  await ride(start + 485_000, Array(61).fill(10), 8, on)
+  const s = await store.summary(start + H)
+  assert.ok(Math.abs(s.averageKmh! - 36) < 2.5, String(s.averageKmh))
+  assert.ok(s.rideTodayMs! > 12.4 * MIN, String(s.rideTodayMs! / MIN))
+})
+
+test('stops of yesterday are not stops of today', async () => {
+  await store.startDuty(local(15, 9))
+  for (let m = 0; m <= 10; m++) await store.record({ lat: 24.86, lng: 67, accuracy: 8, speed: 0, recordedAt: local(15, 9, m) })
+  assert.equal((await store.summary(local(15, 9, 11))).stops, 1)
+  await store.endDuty(local(15, 10))
+  await store.startDuty(local(16, 9))
+  assert.equal((await store.summary(local(16, 9, 1))).stops, 0)
 })

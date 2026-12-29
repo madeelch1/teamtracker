@@ -17,13 +17,14 @@ class RouteTest {
     for (offset in 0..3) {
       val route = RouteTest()
       val from = 12 + offset
-      val speeds = (0..from).map { it to 60.0 } + listOf(from + 1 to 48.0, from + 2 to 36.0) + (from + 3..from + 12).map { it to 36.0 }
+      val speeds = (0..from).map { it to 60.0 } + listOf(from + 1 to 49.0, from + 2 to 38.0) + (from + 3..from + 12).map { it to 38.0 }
       val kept = speeds.map { (s, v) -> route.add(s, v) }
       val seconds = kept.flatMap { it.spots }.map { (it.at / 1_000).toInt() }
       assertEquals(seconds.sorted().distinct(), seconds)
       val drive = kept.flatMap { it.drives }.single()
       assertEquals("brake", drive.what)
       assertEquals("by the counter of the phone", 500_000L + from * 1_000L, drive.at)
+      assertEquals("by the clock of the positions", from * 1_000L, kept.single { it.drives.isNotEmpty() }.gpsAt(drive))
       assertEquals("offset $offset", (from + 1..from + 8).toList(), seconds.filter { it in from + 1..from + 8 })
     }
   }

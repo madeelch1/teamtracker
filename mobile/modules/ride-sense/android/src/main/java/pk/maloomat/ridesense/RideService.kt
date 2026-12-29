@@ -31,9 +31,8 @@ import com.google.android.gms.location.Priority
 
 /** Records while on duty, with a notice the rider can see. Goes on when the app is swiped away. */
 class RideService : Service() {
-  private val pace = Pace()
+  private val route = Route()
   private val gpsPace = GpsPace()
-  private val driving = Driving()
   /** How often positions were asked for. Null: not yet, or Android refused. */
   private var askedEvery: Long? = null
   private var askedParked: Boolean? = null
@@ -53,7 +52,7 @@ class RideService : Service() {
       val now = SystemClock.elapsedRealtime()
       // Indoors there may be no position to show that the phone is parked
       if (Memory(this@RideService).working) Surroundings.look(this@RideService, goodAt)
-      endIfOver(pace.parked || now - goodAt >= QUIET_MS)
+      endIfOver(route.parked || now - goodAt >= QUIET_MS)
       clock.postDelayed(this, CHECK_MS)
     }
   }
@@ -66,7 +65,7 @@ class RideService : Service() {
   }
   private val moved = object : TriggerEventListener() {
     override fun onTrigger(event: TriggerEvent?) {
-      pace.wake()
+      route.wake()
       follow()
     }
   }
@@ -118,9 +117,9 @@ class RideService : Service() {
   @SuppressLint("MissingPermission") // The service cannot run without it, and a refusal is caught
   private fun follow() {
     if (!Memory(this).working) return
-    val parked = pace.parked
+    val parked = route.parked
     val sensor = motion
-    val every = gpsPace.every(parked, speed, battery(), sensor != null)
+    val every = gpsPace.every(parked, speed, battery(), sensor != null, SystemClock.elapsedRealtime())
     if (askedEvery == every && askedParked == parked) return
     if (askedParked != null && askedParked != parked) Recorder.log("pace", mapOf("parked" to parked))
     askedEvery = every
@@ -158,15 +157,14 @@ class RideService : Service() {
       if (l.elapsedRealtimeNanos / 1_000_000 < since) continue
       val spot = Spot(l.time, l.latitude, l.longitude, l.speed.takeIf { l.hasSpeed() }, l.bearing.takeIf { l.hasBearing() }, if (l.hasAccuracy()) l.accuracy else 0f)
       known[spot.at] = describe(l)
-      kept = save(pace.add(spot)) || kept
-      val madeAt = l.elapsedRealtimeNanos / 1_000_000
-      for (d in driving.add(madeAt, spot.speed, spot.bearing, if (l.hasAccuracy()) l.accuracy else Float.MAX_VALUE)) {
+      val now = route.add(spot, l.elapsedRealtimeNanos / 1_000_000, l.hasAccuracy())
+      kept = save(now.spots) || kept
+      for (d in now.drives) {
         // The clock of the phone may differ from that of its positions, so the log gets both
         Recorder.log("drive", mapOf(
           "what" to d.what, "before" to d.before, "after" to d.after, "rate" to d.rate, "degrees" to d.degrees,
-          "gpsAt" to (l.time - (madeAt - d.at)).toDouble(),
+          "gpsAt" to now.gpsAt(d).toDouble(),
         ), Senses.clockTime(d.at))
-        kept = save(pace.around(spot.at)) || kept
       }
       known.keys.removeAll { it < spot.at - KNOWN_MS }
       speed = spot.speed
@@ -177,9 +175,9 @@ class RideService : Service() {
     val now = System.currentTimeMillis()
     if (now - batteryLoggedAt >= BATTERY_MS || now < batteryLoggedAt) {
       batteryLoggedAt = now
-      Recorder.logBattery(this, pace.parked)
+      Recorder.logBattery(this, route.parked)
     }
-    endIfOver(pace.parked)
+    endIfOver(route.parked)
     // Without good positions too, so that logs go out and the rider hears about weak GPS
     if (kept || SystemClock.elapsedRealtime() - rangAt >= RING_MS) {
       rangAt = SystemClock.elapsedRealtime()
@@ -205,7 +203,7 @@ class RideService : Service() {
     gps.removeLocationUpdates(positions)
     askedEvery = null
     askedParked = null
-    driving.clear()
+    route.stopped()
     quiet(this)
     Recorder.ring(this)
   }
