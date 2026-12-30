@@ -10,7 +10,7 @@ test('the page explains exactly the permissions the app has', () => {
   const module = [...read('modules/ride-sense/android/src/main/AndroidManifest.xml').matchAll(/<uses-permission android:name="([^"]+)"/g)].map((m) => short(m[1]))
   const config = [.../^\s*permissions: \[([^\]]*)\]/m.exec(read('app.config.js'))![1].matchAll(/'([^']+)'/g)].map((m) => short(m[1]))
   assert.ok(module.length > 5 && config.length > 0)
-  const app = new Set([...module, ...config, 'INTERNET']) // every React Native app has INTERNET
+  const app = new Set([...module, ...config, 'INTERNET', 'USE_BIOMETRIC', 'USE_FINGERPRINT']) // from React Native and expo-secure-store, seen in the finished APK
   assert.deepEqual([...ASKED, ...QUIET].flatMap((p) => p.android).sort(), [...app].sort())
 })
 

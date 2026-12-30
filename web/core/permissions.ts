@@ -40,4 +40,5 @@ export const QUIET: { why: string; android: string[] }[] = [
   { why: 'Keep recording while the screen is off', android: ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION', 'WAKE_LOCK'] },
   { why: 'Go on after the phone restarts', android: ['RECEIVE_BOOT_COMPLETED'] },
   { why: 'Vibrate with a warning', android: ['VIBRATE'] },
+  { why: 'Use the fingerprint reader. The app does not use it. It comes with the part that keeps your sign-in safe on the phone', android: ['USE_BIOMETRIC', 'USE_FINGERPRINT'] },
 ]
