@@ -575,10 +575,10 @@ test('a phone with a test version is told about the newest test version, others 
   for (const app of ['1.2.1', '1.2.0', '1.1.4', '1.0.0', undefined, 7, 'x']) assert.equal(await latest(app), LATEST_APP, String(app))
 })
 
-test('phones with 1.2.4 or older are told about 1.3.0, and phones with 1.3.0 are up to date', async () => {
+test('phones with 1.3.0 or older are told about 1.4.0, and phones with 1.4.0 are up to date', async () => {
   const r = await joined('Falcon')
-  for (const app of ['1.3.0', '1.2.4', '1.2.2', '1.2.1', '1.1.4', undefined]) {
-    assert.equal((await api.sync(r.token, { shifts: [], points: [], app })).body.latestApp, '1.3.0', String(app))
+  for (const app of ['1.4.0', '1.3.0', '1.2.4', '1.2.2', '1.2.1', '1.1.4', undefined]) {
+    assert.equal((await api.sync(r.token, { shifts: [], points: [], app })).body.latestApp, '1.4.0', String(app))
   }
 })
 

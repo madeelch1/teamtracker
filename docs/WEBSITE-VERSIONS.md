@@ -6,7 +6,7 @@ The newest is at the top. The website shows it in the footer, from [webVersion.t
 
 ## 2.1.0
 
-30 December 2026
+31 December 2026
 
 - **About us** page: why Team Tracker was made, what it does for a small fleet, and who made it.
 - The privacy page says that Team Tracker is in its beta phase.

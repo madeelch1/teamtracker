@@ -10,7 +10,7 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 
 ## App 1.4.0 and website 2.1.0: approved
 
-Approved by Adeel on 30 December 2026. Written on the branch `change-team`. Not live, and no APK is built.
+Approved by Adeel on 30 December 2026. Released on 31 December 2026, not yet tried on a real phone.
 
 | # | Item | Decided? |
 |---|---|---|

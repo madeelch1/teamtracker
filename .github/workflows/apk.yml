@@ -61,7 +61,7 @@ jobs:
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -E "^package|uses-permission|sdkVersion|native-code"
           "$TOOLS/aapt2" dump badging teamtracker.apk | grep -q "versionName='$VERSION'"
           # Class names are shortened in a release. The names of functions the app calls are not.
-          test ! -d modules/ride-sense || unzip -p teamtracker.apk "classes*.dex" | grep -aq "isBatteryLimited" || { echo "Our Kotlin module is missing"; exit 1; }
+          test ! -d modules/ride-sense || unzip -p teamtracker.apk "classes*.dex" | grep -aq "phoneSetup" || { echo "Our Kotlin module is missing"; exit 1; }
           "$TOOLS/aapt2" dump resources teamtracker.apk | grep -q "drawable/start_mark" || { echo "Our start-up logo is missing"; exit 1; }
           ls -lh teamtracker.apk
       - name: Publish

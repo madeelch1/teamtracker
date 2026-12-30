@@ -54,7 +54,7 @@ Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with
 | Database | Live in TiDB. SQL tested on a real TiDB, documented with SchemaSpy. |
 | API logic: join, sync, status, journeys, teams, sharing | Done, tested |
 | Website version 2: Google sign-in, several private teams, summary with fuel estimate and CSV download, share links, public demo with rides by rider or day, a day split into rides at long stops, breaks and End duty, speed colours, average and top speed, replay of a ride or a day, and problems of the rider's phone for the owner | Live |
-| Android app: background tracking, breaks, hours | [1.3.0](docs/RELEASE-1.3.0.md) is the app for everyone, with **Change team**, a **History** of past days, average and top speed for the rider, driving judged by the speed only, and our own Kotlin recorder: a position every 2 to 4 seconds while moving, wrong and fake positions skipped, wrong clocks corrected, one upload a minute. Two real 11 and 13 hour shifts were recorded. Breaks and time offline still need a test on the road. The battery use of 1.3.0 is not measured yet. 1.4.0 is written but not built: a loud warning when location is off, a setup with one button for each step, and a reminder when duty hours begin. |
+| Android app: background tracking, breaks, hours | [1.4.0](docs/RELEASE-1.4.0.md) is the app for everyone, with a loud warning when location is off, a setup with one button for each step, a reminder when duty hours begin, **Change team**, a **History** of past days, average and top speed for the rider, driving judged by the speed only, and our own Kotlin recorder: a position every 2 to 4 seconds while moving, wrong and fake positions skipped, wrong clocks corrected, one upload a minute. Two real 11 and 13 hour shifts were recorded. Breaks and time offline still need a test on the road. The battery use is not measured yet, and the warning and setup of 1.4.0 still need a test on a real phone. |
 | APK build on GitHub | Newest version in [Releases](https://github.com/madeelch1/teamtracker/releases) |
 
 ## Architecture
@@ -76,7 +76,7 @@ Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with
 | [Build instructions](BUILD.md) | Step by step: make your own copy of everything |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
 | [Website versions](docs/WEBSITE-VERSIONS.md) | What changed on the website in each version |
-| [App 1.3.0](docs/RELEASE-1.3.0.md) | Download, what is new, how to test it |
+| [App 1.4.0](docs/RELEASE-1.4.0.md) | Download, what is new, how to test it |
 | [Backlog](BACKLOG.md) | What comes next, what is for later |
 | [Ledger](LEDGER.md) | What was asked, done and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI agents working here |

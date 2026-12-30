@@ -516,3 +516,8 @@ Format:
 - **Request:** The page to get the app must name the permissions clearly, and say why each is needed.
 - **Action:** Added on the branch, not live. A test compares the list with the permissions of the app itself, so none can be left out later.
 - **Why:** Riders should know what they allow.
+
+## 2026-12-31 00:07 +0500 | Adeel
+- **Request:** Put the website live, build the mobile app and make it the main download. Adeel tests the warning sound, Autostart and the rest on a real phone.
+- **Action:** Database upgrade `2026-12-31-phone-news.sql`, website 2.1.0 and app 1.4.0 released. The APK workflow now looks for a function that 1.4.0 has.
+- **Why:** The approved list is finished, and only a real phone can show the rest.
