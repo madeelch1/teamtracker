@@ -28,6 +28,14 @@ class ReminderTest {
     assertTrue("duty ended yesterday", reminds(off.copy(endedAt = pk(2, 21))))
   }
 
+  @Test fun `planning again does not lose a reminder that Android has not given yet`() {
+    assertEquals("the alarm of 7:00 is late", pk(3, 7), remindAt(day, pk(3, 7, 1), zone, planned = pk(3, 7)))
+    assertEquals("it was given", pk(4, 7), remindAt(day, pk(3, 7, 1), zone, planned = null))
+    assertEquals("much too late", pk(4, 7), remindAt(day, pk(3, 8), zone, planned = pk(3, 7)))
+    assertEquals("the hours were changed", pk(3, 20), remindAt(night, pk(3, 7, 1), zone, planned = pk(3, 7)))
+    assertEquals(pk(3, 7), remindAt(day, pk(3, 6), zone, planned = pk(3, 7)))
+  }
+
   @Test fun `each single reason keeps it quiet`() {
     assertFalse("no team", reminds(joined = false))
     assertFalse("on duty already", reminds(off.copy(working = true)))

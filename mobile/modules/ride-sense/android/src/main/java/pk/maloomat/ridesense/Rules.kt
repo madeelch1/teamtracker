@@ -19,6 +19,7 @@ internal fun remindsNow(s: DutyState, joined: Boolean, now: Long, zoneMs: Long):
   val began = s.hours.start(now, zoneMs) ?: return false
   return joined && !s.working && !s.onBreak && now - began < REMIND_WITHIN_MS && s.hours.mayStart(now, zoneMs, s.endedAt)
 }
+internal fun remindAt(hours: DutyHours, now: Long, zoneMs: Long, planned: Long?): Long = hours.next(now, zoneMs)
 private const val REMIND_WITHIN_MS = 3_600_000L
 
 /** Android may hand over old positions. What the phone feels now belongs only to the last 5 seconds. */
