@@ -48,6 +48,26 @@ class DrivingTest {
     assertEquals(34 / 3.6, b.after, 0.02)
   }
 
+  @Test fun `a speed-up that no normal vehicle can make is a wrong speed`() {
+    assertEquals("6 to 28 km/h in one second", emptyList<String>(), whats(6.0, 6.0, 28.4, 28.0, 27.0))
+    assertEquals("18 km/h each second is the limit", listOf("speedup"), whats(5.0, 5.0, 22.5, 40.0, 40.0))
+    assertEquals("one step of it is enough", emptyList<String>(), whats(5.0, 5.0, 16.0, 35.0, 36.0))
+  }
+
+  @Test fun `a sudden speed-up needs good positions all the way`() {
+    fun found(vararg accuracy: Float) = Driving().let { d ->
+      listOf(10.0, 10.0, 22.0, 34.0, 35.0).withIndex().flatMap { (i, v) -> d.add(1_000L * (i + 1), (v / 3.6).toFloat(), 0f, accuracy[i]) }.map { it.what }
+    }
+    assertEquals(listOf("speedup"), found(15f, 15f, 15f, 15f, 15f))
+    assertEquals("where it began", emptyList<String>(), found(8f, 16f, 8f, 8f, 8f))
+    assertEquals("on the way", emptyList<String>(), found(8f, 8f, 16f, 8f, 8f))
+    assertEquals("at its end", emptyList<String>(), found(8f, 8f, 8f, 16f, 8f))
+  }
+
+  @Test fun `hard braking keeps its own limits`() {
+    assertEquals(listOf("brake"), speeds(50.0, 50.0, 28.0, 28.0, accuracy = 25f).map { it.what })
+  }
+
   @Test fun `with a position every two seconds it is measured each second too`() {
     assertEquals(listOf("brake"), speeds(50.0, 50.0, 28.0, 28.0, everyMs = 2_000).map { it.what })
     assertEquals(emptyList<String>(), speeds(50.0, 50.0, 32.0, 14.0, 14.0, everyMs = 2_000).map { it.what })
