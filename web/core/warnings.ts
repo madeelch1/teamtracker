@@ -13,7 +13,7 @@ const OFFLINE_MS = 20 * MIN
 const LATE_MS = 15 * MIN
 const IN_USE_MS = 7 * DAY_MS
 
-type OnDuty = Pick<RiderRow, 'onDuty' | 'onBreak' | 'since' | 'lastSeenAt' | 'contactAt' | 'locationOffAt'>
+type OnDuty = Pick<RiderRow, 'onDuty' | 'onBreak' | 'since' | 'lastSeenAt' | 'contactAt' | 'locationOffAt' | 'locationOnAt'>
 type Rider = OnDuty & Pick<RiderRow, 'joined' | 'dutyEndedAt' | 'dutyFrom' | 'dutyTo' | 'setup'>
 export type Warning = { kind: 'off' | 'offline' | 'late'; since: number } | { kind: 'setup'; missing: number }
 /** said: only the rider's word. no: the rider does not want it. */
@@ -34,8 +34,9 @@ export const statusOf = (r: OnDuty, now: number): Status => (offSince(r) !== nul
 /** Until when an open shift counts as worked: the last sign of the rider, if the signal is lost. */
 export function workedUntil(r: OnDuty, now: number): number {
   if (statusOf(r, now) !== 'no_signal') return now
-  const seen = r.lastSeenAt ?? r.since ?? now
-  return offSince(r) === null ? seen : Math.max(seen, r.contactAt ?? 0)
+  // Location that is on again was off until then, with the phone in touch
+  const sign = offSince(r) === null ? r.locationOnAt : r.contactAt
+  return Math.max(r.lastSeenAt ?? 0, sign ?? 0, r.since ?? 0) || now
 }
 
 /** When the duty hours that are going on now began, in the zone of the owner. Null outside them. */

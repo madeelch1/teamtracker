@@ -28,7 +28,7 @@ function toSense(p: Record<string, unknown>): Sense | null {
   }
 }
 
-const toContact = (r: Record<string, unknown>) => ({ contactAt: num(r.contact_at), locationOffAt: num(r.location_on) === 0 ? num(r.location_at) : null })
+const toContact = (r: Record<string, unknown>) => ({ contactAt: num(r.contact_at), locationOffAt: num(r.location_on) === 0 ? num(r.location_at) : null, locationOnAt: num(r.location_on) === 1 ? num(r.location_at) : null })
 
 function toRider(r: Record<string, unknown>): RiderRow {
   const onDuty = num(r.started_at) !== null && num(r.ended_at) === null

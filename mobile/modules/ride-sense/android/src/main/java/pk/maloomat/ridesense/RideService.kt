@@ -48,6 +48,7 @@ class RideService : Service() {
   private val clock = Handler(Looper.getMainLooper())
   private val offWarning = OffWarning()
   private var isLocated = true
+  private var looked = false
   private var awake: PowerManager.WakeLock? = null
   private val warnAgain = Runnable { Surroundings.look(this, goodAt) }
   private val check = object : Runnable {
@@ -147,13 +148,19 @@ class RideService : Service() {
 
   /** Location was looked at. The rider hears it when it is off, because then there is no route. */
   private fun locatedNow(on: Boolean) {
-    if (on && isLocated) return // nearly always, and with every position
+    if (on && isLocated) { // nearly always, and with every position
+      if (!looked) Notices.clearLocation(this) // from before Android stopped and started this service
+      looked = true
+      return
+    }
+    looked = true
     val memory = Memory(this)
     if (!memory.working) return
     val now = SystemClock.elapsedRealtime()
     if (on != isLocated) {
       isLocated = on
       getSystemService(NotificationManager::class.java).notify(NOTICE, notice(this, memory.selfStartedAt != null, on))
+      Recorder.ring(this) // the owner hears it now, not with the next battery level
     }
     when (offWarning.step(!on, now)) {
       OffWarning.Say.LOUD -> Notices.locationOff(this)

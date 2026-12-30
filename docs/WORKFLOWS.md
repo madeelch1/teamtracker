@@ -165,7 +165,7 @@ Below the name stands at most one warning, the most urgent first:
 | Warning | When |
 |---|---|
 | No connection since | On duty, and the phone did not reach the server for 20 minutes |
-| Location off since | On duty, and the phone said that location is off. From app 1.4.0 the phone tells this every 15 minutes or sooner, so the hours go on. After 35 minutes without contact they stop at the last contact |
+| Location off since | On duty, and the phone said that location is off. From app 1.4.0 the phone tells this at once, and then keeps in touch about every 15 minutes, so the hours go on. After 35 minutes without contact they stop at the last contact |
 | Has not started | 15 minutes after the duty hours began, for a phone that was in use in the last 7 days. Also on days off |
 | Phone not ready | A setting is missing, from app 1.4.0. The day of the rider lists them all |
 

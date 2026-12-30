@@ -6,6 +6,7 @@ import * as native from './native.ts'
 import type { ChangeProblem } from '../core/changeTeam.ts'
 import { phoneTime } from '../core/clock.ts'
 import { startWork, type Problem as StartProblem } from '../core/startWork.ts'
+import { isUrgent } from '../core/syncTiming.ts'
 import { getMember, joinOther, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
@@ -35,6 +36,7 @@ async function collect(): Promise<void> {
   native.savedFixes(news.lastFix)
   if (news.endAskedAt !== null) await finishDuty(news.endAskedAt)
   for (const l of news.logs) await store.log(l.at, l.kind, l.detail)
+  urgent ||= isUrgent(news.logs)
   native.savedLogs(news.lastLog)
 }
 /** Duty started because the rider drives, and it is not one that was already saved and ended. */
@@ -43,12 +45,18 @@ async function isNewStart(at: number | null): Promise<boolean> {
   const { state, endedAt } = await store.duty()
   return state === 'off' && (endedAt ?? 0) < at
 }
+let urgent = false
+async function send(): Promise<void> {
+  if (!urgent) return syncIfDue()
+  urgent = false
+  await syncNow()
+}
 let ringing = 0
 function onRing(): Promise<void> {
   ringing++
   const work = queue.then(collect)
   queue = work.catch(() => {})
-  return work.then(syncIfDue).catch(() => {}).finally(() => { if (--ringing === 0) native.rest() })
+  return work.then(send).catch(() => {}).finally(() => { if (--ringing === 0) native.rest() })
 }
 // Android calls this with every kept position. While it runs, timers work with the screen off too.
 AppRegistry.registerHeadlessTask('ride', () => onRing)

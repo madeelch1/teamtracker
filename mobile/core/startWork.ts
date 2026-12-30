@@ -14,6 +14,6 @@ export async function startWork(phone: StartPhone): Promise<Problem | null> {
   const problem = await phone.allowed()
   if (problem) return problem
   await phone.begin()
-  if (!(await phone.locationIsOn())) phone.askForLocation().catch(() => {}) // not waited for, the rider may leave it open
+  if (!(await phone.locationIsOn().catch(() => true))) phone.askForLocation().catch(() => {}) // not waited for, the rider may leave it open
   return null
 }

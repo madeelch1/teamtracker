@@ -57,6 +57,10 @@ internal class Memory(context: Context) {
   var joined: Boolean
     get() = saved.getBoolean("joined", false)
     set(v) = saved.edit { putBoolean("joined", v) }
+  /** For when the reminder is planned, until it is given. */
+  var remindAt: Long?
+    get() = time("remindAt")
+    set(v) = saved.edit { putLong("remindAt", v ?: 0) }
   /** The rider said that Autostart is on. The phone does not tell us. */
   var autostartOn: Boolean
     get() = saved.getBoolean("autostartOn", false)

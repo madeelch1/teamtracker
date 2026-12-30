@@ -10,7 +10,7 @@ const now = pk('10:00')
 /** On duty since 9:00, last position and contact a moment ago. */
 const riding = {
   joined: true, onDuty: true, onBreak: false, since: pk('09:00'), dutyEndedAt: null as number | null, dutyFrom: 420, dutyTo: 1320,
-  lastSeenAt: now - MIN as number | null, contactAt: now - MIN as number | null, locationOffAt: null as number | null, setup: null as string | null,
+  lastSeenAt: now - MIN as number | null, contactAt: now - MIN as number | null, locationOffAt: null as number | null, locationOnAt: null as number | null, setup: null as string | null,
 }
 const off = { ...riding, lastSeenAt: pk('09:13') as number | null, locationOffAt: pk('09:13') }
 const home = { ...riding, onDuty: false, since: pk('09:00') - 24 * H, dutyEndedAt: now - 14 * H, lastSeenAt: now - 14 * H, contactAt: now - 14 * H }
@@ -22,6 +22,11 @@ test('location off is known from the phone, only for this duty and until positio
   assert.equal(offSince({ ...off, onBreak: true }), null, 'on a break location may be off')
   assert.equal(offSince({ ...off, onDuty: false }), null)
   assert.equal(offSince({ ...off, lastSeenAt: pk('09:20') }), null, 'a later position proves that it is on')
+  const at = off.locationOffAt
+  assert.equal(offSince({ ...off, lastSeenAt: at + MIN }), at, 'a last position may come a little later')
+  assert.equal(offSince({ ...off, lastSeenAt: at + MIN + 1 }), null)
+  assert.equal(offSince({ ...off, lastSeenAt: null, locationOffAt: riding.since - MIN }), riding.since)
+  assert.equal(offSince({ ...off, lastSeenAt: null, locationOffAt: riding.since - MIN - 1 }), null)
   assert.equal(offSince({ ...off, locationOffAt: pk('08:30') }), null, 'from an earlier duty')
   assert.equal(offSince({ ...off, lastSeenAt: null, locationOffAt: riding.since - 2_000 }), riding.since, 'the phone notes it a moment before the duty is saved')
 })
@@ -41,6 +46,7 @@ test('hours count without a route, up to the last contact when that is lost', ()
   assert.equal(workedUntil(off, now), now)
   assert.equal(workedUntil({ ...off, contactAt: now - 40 * MIN }, now), now - 40 * MIN)
   assert.equal(workedUntil({ ...riding, lastSeenAt: now - 10 * MIN }, now), now - 10 * MIN, 'location is on, so as before')
+  assert.equal(workedUntil({ ...riding, lastSeenAt: pk('09:05'), locationOnAt: now - 5 * MIN }, now), now - 5 * MIN, 'it was off until then')
   assert.equal(workedUntil({ ...riding, lastSeenAt: null, contactAt: null }, now), riding.since)
 })
 
@@ -60,6 +66,8 @@ test('location off and a lost connection are told with their time', () => {
   assert.deepEqual(warned(off), { kind: 'off', since: pk('09:13') })
   assert.deepEqual(warned({ lastSeenAt: now - 29 * MIN, contactAt: now - 29 * MIN }), { kind: 'offline', since: now - 29 * MIN })
   assert.equal(warned({ lastSeenAt: now - 19 * MIN, contactAt: now - 19 * MIN }), null, 'a short time without internet is normal')
+  assert.deepEqual(warned({ lastSeenAt: now - 20 * MIN, contactAt: now - 20 * MIN }), { kind: 'offline', since: now - 20 * MIN })
+  assert.deepEqual(warned({ lastSeenAt: null, contactAt: riding.since - 5 * H }), { kind: 'offline', since: riding.since }, 'not from before this duty')
   assert.equal(warned({ lastSeenAt: now - 29 * MIN, contactAt: now - 5 * MIN }), null, 'weak GPS, but the phone is in touch')
   assert.deepEqual(warned({ ...off, contactAt: now - 40 * MIN }), { kind: 'offline', since: now - 40 * MIN }, 'nobody knows whether location is still off')
   assert.deepEqual(warned({ lastSeenAt: now - 29 * MIN, contactAt: null }), { kind: 'offline', since: now - 29 * MIN }, 'from before contact was kept')
@@ -76,6 +84,8 @@ test('a rider who has not started is told a quarter of an hour after their hours
   assert.equal(late({ dutyEndedAt: pk('09:30') }), null, 'they worked already')
   assert.equal(late({ joined: false }), null)
   assert.deepEqual(late({ dutyEndedAt: null, since: null, lastSeenAt: null }), { kind: 'late', since: pk('07:00') }, 'joined, but never on duty')
+  assert.deepEqual(late({ lastSeenAt: null, contactAt: now - 7 * 24 * H + 1 }), { kind: 'late', since: pk('07:00') })
+  assert.equal(late({ lastSeenAt: null, contactAt: now - 7 * 24 * H }), null)
   assert.equal(late({ lastSeenAt: now - 8 * 24 * H, contactAt: now - 8 * 24 * H }), null, 'not in use any more')
   assert.equal(late({ lastSeenAt: null, contactAt: null }), null, 'never in use')
 })

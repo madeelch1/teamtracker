@@ -1,7 +1,7 @@
 // Checks what a phone sends before it reaches the database.
 
 import type { Kind, Sense } from './journey.ts'
-import type { Log } from './store.ts'
+import type { Log, News } from './store.ts'
 
 export const MAX_POINTS = 500
 const MAX_SHIFTS = 100
@@ -22,12 +22,13 @@ export type SyncShift = { id: string; kind: Kind; startedAt: number; endedAt: nu
  * The phone may delete rejected items, because they can never be saved. Items with a time still to come, and no counter
  * to correct it, are in neither list: the phone's clock is ahead, so it sends them again until the time has come.
  */
-type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; logs: Log[]; rejectedIds: string[] }
+/** news: what the logs tell about location and settings, at the real time. */
+type SyncBatch = { points: SyncPoint[]; shifts: SyncShift[]; logs: Log[]; rejectedIds: string[]; news?: Omit<News, 'at'> }
 
 const isId = (v: unknown): v is string => typeof v === 'string' && UUID.test(v)
 const between = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && v >= min && v <= max
 /** The phone's counter since it was switched on, which nobody can set. boot changes with every restart. */
-type Counter = { awakeMs?: unknown; boot?: unknown; boots?: unknown } | null | undefined
+type Counter = { awakeMs?: unknown; boot?: unknown; boots?: unknown; at?: unknown } | null | undefined
 
 const MAX_AWAKE_MS = 5 * 365 * 24 * 3_600_000
 /** The phone's own measurement can be some seconds off. */
@@ -59,6 +60,14 @@ function parseSense(raw: any, clock: Counter, now: number): Sense | null {
 }
 const positiveOrNull = (v: unknown) => (between(v, 0, 100_000) ? v : null)
 
+/** The newest of each counts. */
+function addNews(batch: SyncBatch, kind: unknown, at: number, detail: any): void {
+  const news = batch.news
+  if (kind === 'location' && typeof detail?.on === 'boolean' && at > (news?.location?.at ?? 0)) batch.news = { ...news, location: { at, on: detail.on } }
+  const setup = kind === 'setup' ? JSON.stringify(detail ?? null) : null
+  if (setup && setup.length <= MAX_DETAIL && at > (news?.setup?.at ?? 0)) batch.news = { ...news, setup: { at, detail: setup } }
+}
+
 /**
  * Times are kept exactly as sent. A late upload looks the same as a wrong phone clock from here, and a retry
  * must carry the same times, because the database keeps a point once per id and time.
@@ -86,6 +95,8 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
   /** A time that can be saved, though it may be wrong. */
   const isGiven = (v: unknown, real: number | null): v is number => (real === null ? isTime(v) : between(v, 1, Number.MAX_SAFE_INTEGER))
   const batch: SyncBatch = { points: [], shifts: [], logs: [], rejectedIds: [] }
+  // How far the phone's clock is ahead, from app 1.4.0. Only when the times of its duties are corrected too
+  const ahead = typeof clock?.at === 'number' && Math.abs(clock.at - now) > WRONG_CLOCK_MS && boots.has(clock.boot as number) ? clock.at - now : 0
 
   for (const s of shifts) {
     if (!isId(s?.id)) continue
@@ -115,7 +126,9 @@ export function parseSync(body: unknown, now: number): SyncBatch | null {
     else batch.rejectedIds.push(p.id)
   }
   for (const l of Array.isArray(logs) ? logs.slice(0, MAX_LOGS) : []) {
-    if (!isId(l?.id) || isAhead(l.at)) continue
+    if (!isId(l?.id)) continue
+    if (typeof l.at === 'number' && isTime(l.at - ahead)) addNews(batch, l.kind, Math.round(l.at - ahead), l.detail)
+    if (isAhead(l.at)) continue
     const detail = JSON.stringify(l.detail ?? null)
     if (isTime(l.at) && typeof l.kind === 'string' && /^[a-z-]{1,30}$/.test(l.kind) && detail.length <= MAX_DETAIL)
       batch.logs.push({ id: l.id, at: Math.round(l.at), kind: l.kind, detail })

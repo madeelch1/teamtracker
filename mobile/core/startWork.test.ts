@@ -44,3 +44,16 @@ test('without the permission nothing starts', async () => {
     assert.deepEqual(p.did, [])
   }
 })
+
+test('the duty is saved before the question, and a duty that cannot be saved is told', async () => {
+  const p = phone(false)
+  const slow = { ...p, begin: () => new Promise<void>((r) => setTimeout(() => { p.did.push('saved'); r() }, 10)) }
+  await startWork(slow)
+  assert.equal(p.did[0], 'saved')
+  await assert.rejects(startWork({ ...phone(false), begin: () => Promise.reject(new Error('full')) }))
+})
+
+test('a duty that began stays begun when nobody knows whether location is on', async () => {
+  const p = { ...phone(true), locationIsOn: () => Promise.reject(new Error('unknown')) }
+  assert.equal(await startWork(p), null)
+})

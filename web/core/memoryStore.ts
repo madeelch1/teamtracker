@@ -33,7 +33,7 @@ export function memoryStore(demo: Team): Store {
   const pointsOf = (id: string) => [...points.values()].filter((p) => p.riderId === id)
     .map((p) => ({ ...p, ...(p.trueAt != null && { recordedAt: p.trueAt, givenAt: p.recordedAt }) })).sort((a, b) => a.recordedAt - b.recordedAt)
   const plain = ({ id, kind, startedAt, endedAt }: SyncShift): SyncShift => ({ id, kind, startedAt, endedAt })
-  const contactOf = (r: Rider) => ({ contactAt: r.contactAt ?? null, locationOffAt: r.location?.on === false ? r.location.at : null })
+  const contactOf = (r: Rider) => ({ contactAt: r.contactAt ?? null, locationOffAt: r.location?.on === false ? r.location.at : null, locationOnAt: r.location?.on ? r.location.at : null })
   const toRow = (r: Rider): RiderRow => {
     const last = pointsOf(r.id).at(-1)
     const shift = shiftsOf(r.id).at(-1)

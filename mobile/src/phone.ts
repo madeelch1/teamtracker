@@ -176,7 +176,7 @@ const sync = createSync(store, async (batch): Promise<Reply> => {
     await store.rememberBoot(b).catch(() => {}) // full storage must not stop the uploads
   })
   const boots = (await knownBoots()).map(({ boot, bootedBy }) => ({ boot, bootedBy }))
-  const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), boots }, app: VERSION }, me.token)
+  const r = await post('/api/sync', { ...batch, clock: { ...native.clock(), at: Date.now(), boots }, app: VERSION }, me.token)
   if (r.status === 200) {
     newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null
     watched = r.body.watched === true

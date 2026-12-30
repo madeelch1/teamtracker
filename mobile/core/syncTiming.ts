@@ -13,3 +13,6 @@ export function syncEveryMs(savedTimes: number[], now: number, watched = false):
   const recent = savedTimes.filter((t) => now - t <= RECENT_MS).length
   return watched && recent >= 2 ? WATCHED_SYNC_MS : CALM_SYNC_MS
 }
+
+/** News that does not wait for the next upload. */
+export const isUrgent = (logs: { kind: string }[]) => logs.some((l) => l.kind === 'location')

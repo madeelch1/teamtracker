@@ -18,8 +18,8 @@ export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops
 export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
 /** What a phone told besides its duties and positions. at: of an upload by the server's clock, of the rest by the phone's. */
 export type News = { at: number; location?: { at: number; on: boolean }; setup?: { at: number; detail: string } }
-/** contactAt: when the phone last reached the server. locationOffAt: since when location is off, null when it is on or not known. */
-export type Contact = { contactAt: number | null; locationOffAt: number | null }
+/** contactAt: when the phone last reached the server. locationOffAt and locationOnAt: since when location is off or on. One of them is always null, both when it is not known. */
+export type Contact = { contactAt: number | null; locationOffAt: number | null; locationOnAt: number | null }
 export type RiderRow = DutyHours & Contact & {
   id: string
   name: string

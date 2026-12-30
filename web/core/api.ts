@@ -7,7 +7,7 @@ import { buildJourney, type Shift } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import type { Log, News, OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
+import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { batteryIn, drivingOf, phoneOf } from './signals.ts'
 import { averageKmh, speedOf } from './speed.ts'
 import { parseSync } from './sync.ts'
@@ -42,17 +42,6 @@ const NO_RIDER = fail(404, 'No such rider.')
 const cleanName = (v: unknown, max: number) => {
   const name = typeof v === 'string' ? v.trim() : ''
   return name && name.length <= max ? name : null
-}
-
-/** The newest of what the phone told about its location and settings. */
-function newsIn(logs: Log[], at: number): News {
-  const news: News = { at }
-  for (const l of logs) {
-    const detail = JSON.parse(l.detail)
-    if (l.kind === 'location' && typeof detail?.on === 'boolean' && l.at > (news.location?.at ?? 0)) news.location = { at: l.at, on: detail.on }
-    if (l.kind === 'setup' && l.at > (news.setup?.at ?? 0)) news.setup = { at: l.at, detail: l.detail }
-  }
-  return news
 }
 
 export function createApi(deps: {
@@ -172,11 +161,11 @@ export function createApi(deps: {
     const lastPoint = day.points.at(-1)?.recordedAt ?? 0
     const latest = day.shifts.at(-1)
     const onBreak = latest?.kind === 'break'
-    const phone = { onDuty: latest?.endedAt === null, onBreak, since: latest?.startedAt ?? null, lastSeenAt: lastPoint || null, contactAt: day.contactAt, locationOffAt: day.locationOffAt }
+    const phone = { onDuty: latest?.endedAt === null, onBreak, since: latest?.startedAt ?? null, lastSeenAt: lastPoint || null, contactAt: day.contactAt, locationOffAt: day.locationOffAt, locationOnAt: day.locationOnAt }
     const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
     return ok({
       name: day.name, date, shifts, base: team.base,
-      workedMs: timeIn(shifts, 'work', range.start, range.end, offSince(phone) === null ? lastPoint : workedUntil(phone, now())),
+      workedMs: timeIn(shifts, 'work', range.start, range.end, offSince(phone) === null ? Math.max(lastPoint, phone.locationOnAt ?? 0) : workedUntil(phone, now())),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
       journey: buildJourney(day.points, drawn(shifts, range), team.base, true),
       phone: phoneOf(logs, phone.onDuty && !onBreak, range, now(), day.points, day.shifts),
@@ -214,7 +203,7 @@ export function createApi(deps: {
       if (!batch) return fail(400, 'Not a valid batch.')
       await store.save(phone.id, batch.shifts, batch.points)
       await store.saveLogs(phone.id, batch.logs, now())
-      await store.heard(phone.id, newsIn(batch.logs, now()))
+      await store.heard(phone.id, { at: now(), ...batch.news })
       const { autoStart, dutyFrom, dutyTo, watchedAt } = phone
       return ok({
         savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,

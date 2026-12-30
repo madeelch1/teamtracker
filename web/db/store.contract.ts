@@ -455,6 +455,7 @@ export function storeContract(label: string, store: Store) {
   test(`${label}: the last contact, location and settings of a phone are kept, the newest of each`, async () => {
     const [r, other] = [await rider(), await rider()]
     const news = async (id = r.id) => { const { contactAt, locationOffAt, setup } = await row(id); return [contactAt, locationOffAt, setup] }
+    const on = async () => (await row(r.id)).locationOnAt
     assert.deepEqual(await news(), [null, null, null])
     await store.heard(r.id, { at: T0 })
     assert.deepEqual(await news(), [T0, null, null])
@@ -462,8 +463,10 @@ export function storeContract(label: string, store: Store) {
     assert.deepEqual(await news(), [T0 + 9, T0 + 5, '{"battery":false}'])
     await store.heard(r.id, { at: T0 + 3, location: { at: T0 + 4, on: true }, setup: { at: T0 + 4, detail: '{}' } })
     assert.deepEqual(await news(), [T0 + 9, T0 + 5, '{"battery":false}'], 'a late upload changes nothing')
+    assert.equal(await on(), null)
     await store.heard(r.id, { at: T0 + 20, location: { at: T0 + 15, on: true } })
     assert.deepEqual(await news(), [T0 + 20, null, '{"battery":false}'])
+    assert.equal(await on(), T0 + 15)
     assert.deepEqual(await news(other.id), [null, null, null])
   })
 
@@ -471,7 +474,7 @@ export function storeContract(label: string, store: Store) {
     const r = await rider()
     await store.heard(r.id, { at: T0 + 9, location: { at: T0 + 5, on: false } })
     const day = (await store.day(r.team.id, r.id, T0, T0 + 1))!
-    assert.deepEqual([day.contactAt, day.locationOffAt], [T0 + 9, T0 + 5])
+    assert.deepEqual([day.contactAt, day.locationOffAt, day.locationOnAt], [T0 + 9, T0 + 5, null])
   })
 
   test(`${label}: another phone of the same rider begins without the news of the old one`, async () => {

@@ -12,15 +12,21 @@ internal object Alarms {
   fun planReminder(context: Context) {
     val memory = Memory(context)
     val alarm = pending(context, WakeReceiver.REMIND, 3)
-    if (!memory.joined) return manager(context).cancel(alarm)
+    if (!memory.joined) {
+      memory.remindAt = null
+      return manager(context).cancel(alarm)
+    }
     val now = System.currentTimeMillis()
-    manager(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, memory.hours.next(now, Recorder.zoneMs(now)), alarm)
+    val at = remindAt(memory.hours, now, Recorder.zoneMs(now), memory.remindAt)
+    memory.remindAt = at
+    manager(context).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, alarm)
   }
 
   fun remind(context: Context) {
     val memory = Memory(context)
     val now = System.currentTimeMillis()
     if (remindsNow(memory.state(), memory.joined, now, Recorder.zoneMs(now))) Notices.reminder(context)
+    memory.remindAt = null
     planReminder(context)
   }
 
