@@ -127,7 +127,7 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
-            onDate={setChosenDate} speed={daySpeed} chart={bySpeed ? speed : null} part={part} onPart={show} onReplay={canPlay ? play : undefined} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
+            onDate={setChosenDate} speed={daySpeed} chart={bySpeed ? speed : null} part={part} onPart={show} onReplay={canPlay && map ? play : undefined} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
             problem={problem} onProblem={setProblem} />
         )}
         <Footer />{/* on a phone, where the panels are one long page */}

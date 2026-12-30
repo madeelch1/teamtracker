@@ -1,4 +1,5 @@
 'use client'
+import { tryMap } from '../../core/tryMap.ts'
 import { useEffect, useRef, useState } from 'react'
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -108,11 +109,13 @@ const NONE: Alert[] = []
 export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = false, alerts = NONE, arrows = true, ends = true, replaying = false, overview, clicks, onSelect, onMap }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
+  const [failed, setFailed] = useState(false)
   const shownFor = useRef('')
 
   useEffect(() => {
     setWorkerUrl('/maplibre-gl-worker.mjs')
-    const m = new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5, attributionControl: false })
+    const m = tryMap(() => new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5, attributionControl: false }))
+    if (!m) return setFailed(true)
     m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
     m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
     m.on('load', () => {
@@ -276,5 +279,10 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
     map.fitBounds(all.reduce((b, p) => b.extend(p), new LngLatBounds(all[0], all[0])), { padding: padding(map, replaying), maxZoom: 15, animate })
   }, [map, day, position, selectedId, clicks, overview, replaying])
 
+  if (failed) return (
+    <div className="map no-map" role="status">
+      <p><b>Your browser cannot draw the map right now.</b><br />Everything else on this page works. Close the browser completely and open it again. If that does not help, turn on graphics acceleration in its settings, under System.</p>
+    </div>
+  )
   return <div ref={box} className="map" role="region" aria-label="Map of riders" />
 }

@@ -25,6 +25,16 @@ Approved by Adeel on 30 December 2026. Released on 31 December 2026, not yet tri
 | J | No internet: no sound, because everything is saved on the phone and sent later | Yes |
 | I | Website: "Location off since", "Phone not ready" and "Has not started" beside the rider | Yes |
 
+## Next app version
+
+Collected from Adeel's test of 1.4.0. Nothing is started until Adeel says so.
+
+| # | Item | Why | Notes |
+|---|---|---|---|
+| A | Stronger alarm when location is off | The warning of 1.4.0 is easy to miss. Asked by Adeel on 31 December 2026 | Sound and vibration without a pause for 10 to 15 seconds or more. The rider can switch it off as soon as they notice. Proposed: 15 seconds each at once, after 2 and after 5 minutes. A large "Stop sound" button ends all of them, and so does location that is on again. The silent notice stays. It also sounds when the phone is on silent, like an alarm clock |
+| B | Check that recording still runs | When Android puts the app to sleep, nothing on the phone notices. Agreed by Adeel on 31 December 2026 | On duty Android wakes a small check about every 15 minutes, which starts recording again. If Android refuses: the alarm of A with "Recording has stopped. Tap to continue." It cannot help after Force stop |
+| C | Report the phone's settings once | At the start 1.4.0 sent the same report four times. Harmless | `tellSetup` in `mobile/src/phone.ts` runs more than once at the same time |
+
 ## Later
 
 | # | Item | Why | Notes |

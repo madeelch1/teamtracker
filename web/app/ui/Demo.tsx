@@ -232,8 +232,8 @@ export function Demo() {
                       <small>{grouping === 'rider' ? partOfDay(r.startedAt) : riders.get(r.riderId)?.name}</small><small>{hours(r.workedMs)} worked</small>
                       {picked && <small className="facts">{count(r.stops, 'stop')}, {hours(r.breakMs)} on breaks, {miles(r.distanceM)}</small>}
                     </button>
-                    {picked && canPlay && <button type="button" className="main play" onClick={() => play(null)}>▶ {route!.journey.rides.length > 1 ? 'Replay the whole duty' : 'Replay the ride'}</button>}
-                    {picked && route && <RideList journey={route.journey} part={part} onPart={pickPart} onReplay={canPlay ? play : undefined} />}
+                    {picked && canPlay && map && <button type="button" className="main play" onClick={() => play(null)}>▶ {route!.journey.rides.length > 1 ? 'Replay the whole duty' : 'Replay the ride'}</button>}
+                    {picked && route && <RideList journey={route.journey} part={part} onPart={pickPart} onReplay={canPlay && map ? play : undefined} />}
                   </li>
                 )
               })}

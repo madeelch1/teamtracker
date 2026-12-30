@@ -4,6 +4,12 @@ The newest is at the top. The website shows it in the footer, from [webVersion.t
 
 - The last number goes up for a repair, the middle one for something new, the first one for a big change.
 
+## 2.1.1
+
+31 December 2026
+
+- A browser that cannot draw the map no longer loses the whole page. It shows a note in place of the map, and riders, hours and warnings go on.
+
 ## 2.1.0
 
 31 December 2026

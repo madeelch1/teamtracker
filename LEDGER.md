@@ -521,3 +521,13 @@ Format:
 - **Request:** Put the website live, build the mobile app and make it the main download. Adeel tests the warning sound, Autostart and the rest on a real phone.
 - **Action:** Database upgrade `2026-12-31-phone-news.sql`, website 2.1.0 and app 1.4.0 released. The APK workflow now looks for a function that 1.4.0 has.
 - **Why:** The approved list is finished, and only a real phone can show the rest.
+
+## 2026-12-31 00:36 +0500 | Adeel
+- **Request:** First test of app 1.4.0. Keep the check for a sleeping app in the backlog. The warning for location off is too easy to miss: continuous sound and vibration for 10 to 15 seconds or more, which the rider can switch off.
+- **Action:** The phone's reports checked, read only: all settings arrived, and location off and on were noted at the right times. Both points and a repeated report are in `BACKLOG.md` under "Next app version". Nothing was built.
+- **Why:** Fixes are collected into one next version.
+
+## 2026-12-31 00:48 +0500 | Adeel
+- **Request:** The live page does not load. Was it tested before going live?
+- **Action:** Signed in, it had been tested only on Adeel's PC with made-up riders, not on the live site. The cause was not the update: Adeel's Chrome could not use WebGL2, which the map needs, and that one error took the whole page down. Website 2.1.1 shows a note in place of the map and keeps the rest.
+- **Why:** A problem with the map must not hide the riders.

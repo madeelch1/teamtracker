@@ -441,3 +441,6 @@ tbody th .status { display: flex; margin-top: 2px; }
 .permissions ul { padding-left: 20px; list-style: disc; }
 .permissions li { padding: 2px 0; }
 @media (max-width: 700px) { .permissions dl div { grid-template-columns: 1fr; } }
+
+.no-map { display: grid; place-items: center; }
+.no-map p { max-width: 260px; text-align: center; }
