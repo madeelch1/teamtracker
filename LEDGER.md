@@ -531,3 +531,8 @@ Format:
 - **Request:** The live page does not load. Was it tested before going live?
 - **Action:** Signed in, it had been tested only on Adeel's PC with made-up riders, not on the live site. The cause was not the update: Adeel's Chrome could not use WebGL2, which the map needs, and that one error took the whole page down. Website 2.1.1 shows a note in place of the map and keeps the rest.
 - **Why:** A problem with the map must not hide the riders.
+
+## 2026-12-31 00:59 +0500 | Adeel
+- **Request:** Users cannot be told to change a browser setting. Fix the issue and the case itself. What is the "3D map", and why did the page break when nothing was changed?
+- **Action:** Built a simple map that draws the same free map data without WebGL2 (`web/app/ui/FlatMap.ts`, `web/core/flatMap.ts`). The page uses it by itself when WebGL2 is missing or lost. It is part of website 2.1.1. The normal map is the same as before. The two libraries it needs, `pbf` and `@mapbox/vector-tile`, came with MapLibre already.
+- **Why:** The page had always needed WebGL2, so any browser without it failed.

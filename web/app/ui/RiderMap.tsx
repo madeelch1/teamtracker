@@ -1,7 +1,7 @@
 'use client'
 import { tryMap } from '../../core/tryMap.ts'
 import { useEffect, useRef, useState } from 'react'
-import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl'
+import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type MarkerOptions } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { clock, count, duration, stopWords } from '../../core/format.ts'
 import { rideEnds } from '../../core/journey.ts'
@@ -105,20 +105,41 @@ type Props = {
   onMap?: (map: Map | null) => void
 }
 const NONE: Alert[] = []
+const LOST_MS = 3000
+
+/** A pin on either map. */
+export const newMarker = (map: Map, options: MarkerOptions): Marker =>
+  'newMarker' in map ? (map.newMarker as (o: MarkerOptions) => Marker)(options) : new Marker(options)
 
 export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = false, alerts = NONE, arrows = true, ends = true, replaying = false, overview, clicks, onSelect, onMap }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
+  /** Without 3D graphics the simple map is shown. */
+  const [simple, setSimple] = useState(false)
   const [failed, setFailed] = useState(false)
   const shownFor = useRef('')
 
   useEffect(() => {
     setWorkerUrl('/maplibre-gl-worker.mjs')
-    const m = tryMap(() => new Map({ container: box.current!, style: STYLE, center: WORLD, zoom: 1.5, attributionControl: false }))
-    if (!m) return setFailed(true)
-    m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
-    m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
-    m.on('load', () => {
+    const view = { container: box.current!, center: WORLD, zoom: 1.5 }
+    let gone = false
+    let lost: ReturnType<typeof setTimeout> | undefined
+    let m = simple ? null : tryMap(() => new Map({ ...view, style: STYLE, attributionControl: false }))
+    if (m) {
+      m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
+      m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
+      // A computer short of memory can take the graphics away while the page is open
+      m.on('webglcontextlost', () => { lost = setTimeout(() => setSimple(true), LOST_MS) })
+      m.on('webglcontextrestored', () => clearTimeout(lost))
+      start(m)
+    } else {
+      import('./FlatMap.ts').then(({ FlatMap }) => {
+        if (gone) return
+        m = new FlatMap(view) as unknown as Map // it answers to the calls used here
+        start(m)
+      }).catch(() => { if (!gone) setFailed(true) })
+    }
+    function start(m: Map) { m.on('load', () => {
       for (const [layers, what, color] of COLOURS) for (const l of layers) if (m.getLayer(l)) m.setPaintProperty(l, what, color)
       m.addSource('path', { type: 'geojson', data: lines([]) })
       m.addSource('gaps', { type: 'geojson', data: lines([]) })
@@ -139,12 +160,15 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 100, 'icon-image': 'ride-arrow', 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
       })
       setMap(m)
-    })
+    }) }
     return () => {
+      gone = true
+      shownFor.current = '' // a new map finds the rider again
+      clearTimeout(lost)
       setMap(null)
-      m.remove()
+      m?.remove()
     }
-  }, [])
+  }, [simple])
 
   useEffect(() => {
     onMap?.(map)
@@ -172,7 +196,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
       el.append(document.createElement('i'), name)
       el.setAttribute('aria-label', `Show ${r.name}${r.status === 'on_duty' ? '' : ', last known position'}`)
       el.addEventListener('click', () => onSelect(r.id))
-      return [new Marker({ element: el, anchor: 'left', offset: [-10, 0] }).setLngLat(r.position).addTo(map)]
+      return [newMarker(map, { element: el, anchor: 'left', offset: [-10, 0] }).setLngLat(r.position).addTo(map)]
     })
     // The chosen rider's tag comes first, then those on duty, and those off duty last.
     const inOrder = ['.selected', '.on_duty', '.on_break, .no_signal', '*']
@@ -199,7 +223,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
       const el = document.createElement('div')
       el.className = `pin ${cls}`
       el.textContent = text
-      return new Marker({ element: el }).setLngLat(at).addTo(map)
+      return newMarker(map, { element: el }).setLngLat(at).addTo(map)
     }
     const slow = bySpeed ? [] : day?.journey.slow ?? [] // the speed colours already show it
     map.getSource<GeoJSONSource>('slow')?.setData(lines(slow.map((s) => s.path)))
@@ -281,7 +305,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
 
   if (failed) return (
     <div className="map no-map" role="status">
-      <p><b>Your browser cannot draw the map right now.</b><br />Everything else on this page works. Close the browser completely and open it again. If that does not help, turn on graphics acceleration in its settings, under System.</p>
+      <p><b>The map cannot be shown right now.</b><br />Everything else on this page works.</p>
     </div>
   )
   return <div ref={box} className="map" role="region" aria-label="Map of riders" />

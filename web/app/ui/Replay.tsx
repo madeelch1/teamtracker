@@ -1,10 +1,10 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Marker, type GeoJSONSource, type Map } from 'maplibre-gl'
+import type { GeoJSONSource, Map, Marker } from 'maplibre-gl'
 import { clock, duration, kilometres } from '../../core/format.ts'
 import { replayAt, type Replay as Played } from '../../core/replay.ts'
 import { BANDS } from '../../core/speed.ts'
-import { ROUTE, SLOW } from './RiderMap.tsx'
+import { newMarker, ROUTE, SLOW } from './RiderMap.tsx'
 
 /** An hour of riding takes 30 seconds. */
 const TIMES = 120
@@ -31,7 +31,7 @@ export function Replay({ map, replay, bySpeed, title, onClose }: { map: Map; rep
     map.addLayer({ id: 'done', type: 'line', source: 'done', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 5 } }, 'gaps')
     const el = document.createElement('div')
     el.className = 'me'
-    rider.current = new Marker({ element: el })
+    rider.current = newMarker(map, { element: el })
     drawn.current = []
     return () => {
       rider.current?.remove()

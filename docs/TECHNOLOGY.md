@@ -19,6 +19,7 @@ Every technology in the project, with exact versions installed on 2026-12-20. Th
 | Next.js (App Router) | 16.5.3 | Website pages and API in one project | MIT |
 | React and React DOM | 19.3.1 | Screens | MIT |
 | MapLibre GL JS | 6.23.0 | Draws the map, routes and riders | BSD-3-Clause |
+| pbf, @mapbox/vector-tile | 5.2.1, 3.0.0 | Read the map data for the simple map, in browsers without WebGL2. MapLibre uses them too. | BSD-3-Clause |
 | TiDB serverless driver (`@tidbcloud/serverless`) | 0.3.0 | Sends SQL to the database over HTTPS | Apache-2.0 |
 | Geist | Not versioned | Website font, loaded through Next.js | OFL-1.1 |
 

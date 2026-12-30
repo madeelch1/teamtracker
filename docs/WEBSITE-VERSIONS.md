@@ -8,7 +8,9 @@ The newest is at the top. The website shows it in the footer, from [webVersion.t
 
 31 December 2026
 
-- A browser that cannot draw the map no longer loses the whole page. It shows a note in place of the map, and riders, hours and warnings go on.
+- The map now also works in browsers without 3D graphics (WebGL2). They get a simple map by themselves, with riders, routes, stops and the replay. Before, the whole page failed there.
+- If a browser loses its 3D graphics while the page is open, the simple map takes over.
+- If even that fails, a note takes the place of the map, and the rest of the page goes on.
 
 ## 2.1.0
 
