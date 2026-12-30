@@ -431,3 +431,13 @@ tbody th .status { display: flex; margin-top: 2px; }
 .phone-setup .ok .icon { color: var(--green); }
 .phone-setup .missing .icon { color: var(--amber); }
 .phone-setup .note { margin-top: 6px; }
+
+.permissions { display: grid; gap: 14px; width: 100%; margin-top: 12px; }
+.permissions dl { border-top: 1px solid var(--line); }
+.permissions dl div { display: grid; grid-template-columns: 220px 1fr; gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.permissions dt { font-weight: 600; }
+.permissions dd { margin: 0; }
+.permissions dd small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
+.permissions ul { padding-left: 20px; list-style: disc; }
+.permissions li { padding: 2px 0; }
+@media (max-width: 700px) { .permissions dl div { grid-template-columns: 1fr; } }

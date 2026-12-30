@@ -13,6 +13,7 @@ The newest is at the top. The website shows it in the footer, from [webVersion.t
 - A footer with the version, About us and Privacy.
 - The beta and the demo have no end date any more.
 - A warning beside a rider when something is wrong: location off, no connection, not started, or a phone that is not ready. The day of the rider lists the settings of the phone, from app 1.4.0.
+- The page to get the app lists every permission of the app, and why it is needed.
 - With location off the hours of duty count while the phone keeps in touch.
 
 Updates before this had no number. They are in the [ledger](../LEDGER.md).

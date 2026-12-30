@@ -511,3 +511,8 @@ Format:
 - **Request:** The mocks for the website and the functions of the app are approved. Test first, then build.
 - **Action:** App 1.4.0 and the warnings on the website written on the branch, each after its failing tests: the warning with sound when location is off, the reminder, the setup, stricter speed-ups, and the four warnings with the phone checklist. The database needs a new upgrade script, which was not run. Nothing is live and no APK was built.
 - **Why:** A route was lost because location was off and nobody noticed.
+
+## 2026-12-30 23:47 +0500 | Adeel
+- **Request:** The page to get the app must name the permissions clearly, and say why each is needed.
+- **Action:** Added on the branch, not live. A test compares the list with the permissions of the app itself, so none can be left out later.
+- **Why:** Riders should know what they allow.

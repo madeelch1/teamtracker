@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ASKED, QUIET } from '../../core/permissions.ts'
 import { Footer } from '../ui/Footer.tsx'
 import { Brand } from '../ui/Logo.tsx'
 
@@ -29,11 +30,20 @@ export default async function Page() {
       <ol className="steps">
         <li>Open the downloaded file. If Android asks, allow installs from this source.</li>
         <li>Open the app and enter your team code and rider code.</li>
-        <li>Allow location when asked.</li>
+        <li>Allow what the app asks for. <a href="#permissions">What it asks, and why</a></li>
         <li>Tap <b>Start duty</b> when you begin work, <b>Break</b> when you rest, and <b>End duty</b> when you finish.</li>
       </ol>
       <p className="note">Already have the app? Install the new version over it. You stay joined and keep your journeys.</p>
-      <p className="note">Your location is recorded only while you are on duty, never during a break.</p>
+      <section id="permissions" className="permissions">
+        <h2>What the app asks for, and why</h2>
+        <p>Your location is recorded only while you are on duty, never during a break. You can change every permission later in the settings of your phone.</p>
+        <dl>
+          {ASKED.map((p) => <div key={p.name}><dt>{p.name}</dt><dd>{p.why}<small>{p.tap}</small></dd></div>)}
+        </dl>
+        <h3>Allowed by Android without a question</h3>
+        <ul>{QUIET.map((p) => <li key={p.why}>{p.why}</li>)}</ul>
+        <p>The app never asks for your contacts, messages, calls, camera, microphone or photos. <Link href="/privacy">Privacy</Link></p>
+      </section>
       <Footer />
     </main>
   )
