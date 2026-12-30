@@ -138,6 +138,7 @@ export class FlatMap {
   private readonly sized: ResizeObserver
   private frame = 0
   private settle: ReturnType<typeof setTimeout> | undefined
+  private moving = false
 
   constructor(private readonly o: { container: HTMLElement; center: XY; zoom: number }) {
     this.view = { center: o.center, zoom: o.zoom, width: 1, height: 1 }
@@ -229,9 +230,14 @@ export class FlatMap {
   }
   /** Moves by hand come in many small steps, and count as done after a moment. */
   private byHand(to: Partial<View>) {
+    this.moving = true
     this.move(to)
     clearTimeout(this.settle)
-    this.settle = setTimeout(() => this.fire('moveend'), 150)
+    this.settle = setTimeout(() => {
+      this.moving = false
+      this.ask()
+      this.fire('moveend')
+    }, 150)
   }
   private middle(): XY { return [this.view.width / 2, this.view.height / 2] }
 
@@ -351,6 +357,7 @@ export class FlatMap {
   /** Draws the streets again when the view left what was drawn, or when new data came. */
   private drawStreets(dpr: number) {
     const { view, base } = this
+    if (base && this.moving && base.zoom !== view.zoom) return // the old picture is stretched until the zooming ends: drawing is slow on some computers
     if (base && !this.stale && base.zoom === view.zoom && base.width === view.width + 2 * MARGIN && base.height === view.height + 2 * MARGIN) {
       const [x, y] = toScreen(view, base.center)
       if (Math.abs(x - view.width / 2) <= MARGIN && Math.abs(y - view.height / 2) <= MARGIN) return
@@ -373,7 +380,6 @@ export class FlatMap {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.fillStyle = '#f2f3f0'
     c.fillRect(0, 0, w, h)
-    c.lineCap = c.lineJoin = 'round'
     LOOKS.forEach((look, i) => {
       const width = look.width?.(view.zoom)
       if (view.zoom < (look.from ?? 0) || width === 0) return
@@ -385,6 +391,7 @@ export class FlatMap {
         if (width === undefined) c.fill(path)
         else {
           c.lineWidth = width / size
+          ;[c.lineCap, c.lineJoin] = width > 4 ? ['round', 'round'] : ['butt', 'bevel'] // thin lines look the same and draw faster
           c.stroke(path)
         }
       }
