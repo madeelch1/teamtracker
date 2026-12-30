@@ -1,6 +1,7 @@
 import { onlyRide, type Journey, type LatLng, type Shift } from '../../core/journey.ts'
 import type { Status } from '../../core/rules.ts'
 import type { Driving, Phone } from '../../core/signals.ts'
+import type { Item, Warning } from '../../core/warnings.ts'
 
 export type Rider = {
   id: string
@@ -15,6 +16,10 @@ export type Rider = {
   sharedUntil: number | null
   /** In percent. Null when it is not low, not known, or the rider is off duty. */
   lowBattery: number | null
+  /** The most urgent thing the owner should know, or null. */
+  warning: Warning | null
+  /** The settings the phone reported. Null from apps before 1.4.0. */
+  setup: Item[] | null
 }
 /** One duty on the public demo. Its route is loaded on its own. */
 export type Ride = {

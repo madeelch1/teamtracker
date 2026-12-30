@@ -476,3 +476,38 @@ Format:
 - **Action:** The made-up demo is live, and no real trip is on it. App 1.3.0 becomes the main download on GitHub and on the website, and phones with an older app are told about it. Documents changed to match. It was not tried on a real phone before this, and its battery use is not measured.
 - **Why:** Adeel's decision. It replaces the plan to measure the battery before other riders get it.
 - **Correction:** The three entries before this one, marked 00:55, 01:00 and 01:10, were written before 00:46. Their order is right.
+
+## 2026-12-30 22:45 +0500 | Adeel
+- **Request:** An About us page with the reason, the team and Pak Angels, Cohort 12. The version of the website in the footer. No end date for the beta. Review the analytics, today's rides and new accounts. Explain why nothing was recorded when location was off, and why duty did not start by itself. Build nothing in the app yet.
+- **Action:** Built the page, the footer (website 2.1.0) and the texts, tests first. Not live before Adeel's yes. The live data was only read. Two causes found in the app: Start duty waits for location and starts nothing without it, and duty does not start by itself again in the same duty hours after End duty.
+- **Why:** Visitors should know who made this and why. The app part waits for a talk with Adeel.
+
+## 2026-12-30 22:52 +0500 | Adeel
+- **Request:** Add fleet management to About us and the beta phase to the privacy page. Show how the warning for location off would look and sound. Check one ride of another team, with a replay for testing. Nothing goes live yet.
+- **Action:** Both pages changed on the branch. A mock of the warning with sounds was shown. The replay ran on Adeel's PC only, from data that was only read. Its log suggests that Android had put the app to sleep for over 3 hours on duty.
+- **Why:** Adeel decides on the app changes after seeing them.
+
+## 2026-12-30 23:02 +0500 | Adeel
+- **Request:** Approved the warning sound and the About us page. Show how Android asks for unrestricted battery use, and explain how to deal with phones that put the app to sleep, or where it is never opened. No 30-minute pause after End duty. Build nothing until the fixes are understood.
+- **Action:** Explained, with a mock of the setup. Nothing was built.
+- **Why:** The features are discussed first and built together, so there are few app versions.
+
+## 2026-12-30 23:06 +0500 | Adeel
+- **Request:** Autostart must be part of the app. After End duty only the rider's tap starts duty again on the same day. The warning sounds at once, after 2 and after 5 minutes. Show which settings screens would open.
+- **Action:** Decisions noted in `memory/project.md`, and a mock of the settings screens shown. Nothing was built.
+- **Why:** Riders must be able to do this without help.
+
+## 2026-12-30 23:10 +0500 | Adeel
+- **Request:** What is waiting on Adeel? Then: check the day's rides made with app 1.3.0, and finalize everything before building.
+- **Action:** Checked the rides, read only: recorded without missing parts. Both sudden speed-ups that day began from a standstill or a slow roll, and at least one was a wrong GPS speed. The list for the next app version is in `BACKLOG.md`. Nothing was built.
+- **Why:** One agreed list, so there are few app versions.
+
+## 2026-12-30 23:17 +0500 | Adeel
+- **Request:** Check whether automatic start is on for Adeel's team. Approved: the warning when location is switched off during duty, leaving out weak speed-ups, the morning reminder and the one-time setup in a new app version. What happens without internet? Show a mock of the warnings on the website.
+- **Action:** Setting checked, read only. The list in `BACKLOG.md` updated and the mock shown. Nothing was built.
+- **Why:** The list is agreed before the build.
+
+## 2026-12-30 23:35 +0500 | Adeel
+- **Request:** The mocks for the website and the functions of the app are approved. Test first, then build.
+- **Action:** App 1.4.0 and the warnings on the website written on the branch, each after its failing tests: the warning with sound when location is off, the reminder, the setup, stricter speed-ups, and the four warnings with the phone checklist. The database needs a new upgrade script, which was not run. Nothing is live and no APK was built.
+- **Why:** A route was lost because location was off and nobody noticed.

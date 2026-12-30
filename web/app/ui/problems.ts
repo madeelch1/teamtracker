@@ -21,8 +21,10 @@ export const DRIVING: Row<keyof Driving>[] = [
 const KINDS: Row<Kind>[] = [...PHONE, ...DRIVING]
 const isDriving = (kind: Kind): kind is keyof Driving => DRIVING.some((d) => d.kind === kind)
 export const eventsOf = (day: Noticed, kind: Kind): Problem[] => (isDriving(kind) ? day.driving?.[kind] : day.phone?.[kind]) ?? []
-export const svgOf = (kind: Kind, size: number) =>
-  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${KINDS.find((k) => k.kind === kind)!.icon}</svg>`
+export const svgOf = (kind: Kind, size: number) => svg(KINDS.find((k) => k.kind === kind)!.icon, size)
+/** Lines in a box of 24. */
+export const svg = (lines: string, size: number) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${lines}</svg>`
 
 export function wordsOf(kind: Kind, p: Problem): string {
   if (isDriving(kind)) return drivingWords(kind, p as Drive)

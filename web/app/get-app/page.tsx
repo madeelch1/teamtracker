@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Footer } from '../ui/Footer.tsx'
 import { Brand } from '../ui/Logo.tsx'
 
 export const metadata: Metadata = { title: 'Install Team Tracker' }
@@ -33,6 +34,7 @@ export default async function Page() {
       </ol>
       <p className="note">Already have the app? Install the new version over it. You stay joined and keep your journeys.</p>
       <p className="note">Your location is recorded only while you are on duty, never during a break.</p>
+      <Footer />
     </main>
   )
 }

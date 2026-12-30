@@ -8,11 +8,28 @@ Work we have agreed to do later, or still need to decide. Nothing here is starte
 |---|---|
 | End-to-end test on a real phone | The ride test in [docs/SETUP.md](docs/SETUP.md) passes: locked screen, one stop, time without internet, and the dashboard matches what happened |
 
+## App 1.4.0 and website 2.1.0: approved
+
+Approved by Adeel on 30 December 2026. Written on the branch `change-team`. Not live, and no APK is built.
+
+| # | Item | Decided? |
+|---|---|---|
+| A | Duty starts also when location is off. Hours count, and recording begins when location is on | Yes |
+| B | Warning with sound and vibration at once, after 2 and after 5 minutes. Then a silent notice stays until location is on | Yes |
+| C | The same warning when location is switched off during duty. None on a break or off duty | Yes |
+| D | One-time setup with one button for each step: location all the time, battery without limits, Autostart on phones that have it | Yes |
+| E | Duty starts by itself when the rider drives in duty hours. The setup asks the rider to agree | Yes |
+| F | After End duty only the rider's tap starts duty again in the same duty hours | Yes. Works this way already |
+| G | Sudden speed-ups: leave out weak positions and changes that no normal vehicle can make. Only test owners see them | Yes |
+| H | A reminder on the phone when duty hours begin | Yes |
+| J | No internet: no sound, because everything is saved on the phone and sent later | Yes |
+| I | Website: "Location off since", "Phone not ready" and "Has not started" beside the rider | Yes |
+
 ## Later
 
 | # | Item | Why | Notes |
 |---|---|---|---|
-| 2 | Remove the public `/demo` page | Live locations must not be public in a real product | It stops by itself after 18 January 2027. Remove the code after the hackathon. |
+| 2 | Remove the public `/demo` page | Live locations must not be public in a real product | Settled on 30 December 2026: the demo has made-up rides only and stays, without an end date. |
 | 5 | New logo in the rider app | The icon files are ready | Comes with the next APK build, together with fixes from the ride test. That build also has a fix already in the code: joining another team under the same code name no longer carries over unsent points. |
 | 6 | Drop impossible moves | On 22 December one point 10.4 km off the road, with a claimed accuracy of 17 m, drew a long straight line and added about 21 km. Three such points added about 31 km to one ride. | Drop any point that would mean moving faster than about 120 km/h, in the journey and in the phone's own count, whatever accuracy it claims. Tried in the local preview: 22 December goes from 137.8 to 92.5 km and 21 December from 90.7 to 89.8 km, which match Adeel's estimates. **Done in app 1.1 and the website.** |
 | 7 | Zigzags onto nearby streets | Weak positions, 50 to 100 m off, put the rider on parallel streets, mostly 19:00 to 20:05 on 22 December | Options to compare: keep only fixes of about 30 m or better while moving, smooth the line, and snap it to roads with OSRM's map matching, as ride-hailing apps do. Snapping is a new use of an outside service. Tried in the local preview: keeping only fixes of 30 m or better removes the zigzags but leaves new gaps and lowers the distance a little; smoothing cuts corners and loses a quarter of the distance, so it is not suitable. Snapping is still to try. The phone asks for a position every 15 seconds and saves one after 10 m or a minute, about every 17 to 20 seconds while moving; every 5 seconds while moving would draw curves better and help find wrong points. |

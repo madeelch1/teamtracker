@@ -30,6 +30,7 @@ Team name and code are always at the top, and the version number at the bottom.
 | `/share/...` | Anyone with the link | One rider's live location, for 4 hours |
 | `/get-app` | Anyone | The main APK, not test builds, and install steps. Linked from the sign-in page and the top bar. |
 | `/privacy` | Anyone | What is kept and who sees it |
+| `/about` | Anyone | Why Team Tracker was made, and by whom. Linked from the footer. |
 
 The team picker at the top left changes team or makes a new one, up to 10. Each team has its own code, riders and summary. The last one opened is remembered.
 
@@ -81,7 +82,7 @@ For a rider who leaves one vendor and joins another. A phone works with one team
 
 ```mermaid
 flowchart TD
-    A[Tap Start duty] --> B{Location allowed<br/>and GPS on?}
+    A[Tap Start duty] --> B{Location allowed?}
     B -- No --> C[Explain and open settings] --> B
     B -- Yes --> D[Notification shows tracking is on]
     D --> E[Record a point about every 5 s while moving]
@@ -104,9 +105,21 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 
 **No internet.** Everything is saved on the phone and sent later.
 
-**Notices.** The duty screen tells the rider, one at a time: the GPS signal is weak, the phone may stop the app to save battery, or a new version is ready. None of them stops the work.
+**Notices.** The duty screen tells the rider, one at a time: the GPS signal is weak, the phone is not ready yet (with **Fix it now**), or a new version is ready. None of them stops the work.
 
-**Location switched off.** No app can know where the phone is. Team Tracker warns the rider when the app is open, the owner sees **No signal**, and recording continues once location is back on.
+**Location switched off.** No app can know where the phone is. From app 1.4.0:
+
+- Duty starts also with location off. The hours count, and the route begins when location is on.
+- The phone warns with sound and vibration at once, after 2 minutes and after 5 minutes. Then a silent notice stays until location is on. A soft sound says that the route is recorded again. There is no warning on a break or off duty.
+- The owner sees **Location off since 9:13 AM** beside the rider, who stays **On duty** while the phone keeps in touch.
+
+Older apps warn only when they are open.
+
+**No internet.** There is no sound, because nothing is lost.
+
+**Setting up the phone.** From app 1.4.0 the app shows what is still missing after joining or an update, one step at a time with one button each: notifications, location all the time, automatic start (only if the owner turned it on, and the rider may say no), battery without limits, and Autostart on phones that have such a page. Steps already done are left out. Later a notice on the duty screen and **Help** lead back to it.
+
+**Reminder.** From app 1.4.0 the phone says "Tap to start duty" when the duty hours begin and duty is not on. There is no setting for days off, so it comes every day.
 
 ## Summary
 
@@ -127,7 +140,7 @@ Anything unsent at End duty goes when the app is next open with internet, even t
    - **Replay the whole duty**, or one ride, with the time and distance. Speeds and problems of the phone are not on the demo.
    - Lists have pages, so many riders do not make a long scroll.
    - Riders far from the first one, such as in another country, are in the list but outside the first view.
-3. The demo is for the beta only. It stops by itself after 18 January 2027, set in `web/core/beta.ts`.
+3. The demo has no end date.
 
 ## Sharing a live location
 
@@ -147,7 +160,16 @@ Anything unsent at End duty goes when the app is next open with internet, even t
 | No signal | On duty, last update 3 minutes ago or more. Amber triangle at the last known place, with "Last seen 5:21 PM, 31 min ago". |
 | Off duty | Not on duty. No marker. The list shows "Duty ended at 5:45 PM". |
 
-The server cannot tell why a rider has no signal: no internet, phone off, GPS off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
+Below the name stands at most one warning, the most urgent first:
+
+| Warning | When |
+|---|---|
+| No connection since | On duty, and the phone did not reach the server for 20 minutes |
+| Location off since | On duty, and the phone said that location is off. From app 1.4.0 the phone tells this every 15 minutes or sooner, so the hours go on. After 35 minutes without contact they stop at the last contact |
+| Has not started | 15 minutes after the duty hours began, for a phone that was in use in the last 7 days. Also on days off |
+| Phone not ready | A setting is missing, from app 1.4.0. The day of the rider lists them all |
+
+With no connection the server cannot tell why: no internet, phone off or app closed all look the same. When the phone reconnects, the saved points fill in the path. If a rider taps End duty without internet, they show as No signal until the phone syncs.
 
 3. Click a rider, on the map or in the list, and choose a date. Days and times follow the viewer's own time zone.
    - The map moves to that rider, wherever they are. Riders can be in different countries.

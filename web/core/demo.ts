@@ -1,6 +1,5 @@
 // The public demo: made-up riders on public roads. Their days follow the pattern of real ones, never a real place or time.
 // Everything is worked out from the date alone, so every viewer sees the same rides and nothing is stored.
-import { BETA_ENDS } from './beta.ts'
 import { buildJourney, distanceMetres, type Journey, type Pace, type Point, type Shift } from './journey.ts'
 import { along, decode, ROADS, type Place } from './roads.ts'
 import type { Status } from './rules.ts'
@@ -131,7 +130,7 @@ const timeOf = (parts: Part[], kind: Part['kind'], now: number) =>
 
 /** Every ride without its route, so the list stays small, and where each rider was last. */
 export function demoRides(now: number) {
-  const all = now < BETA_ENDS ? plans(now).map((plan) => shown(plan, now)).sort((a, b) => b.duty.parts[0].startedAt - a.duty.parts[0].startedAt) : []
+  const all = plans(now).map((plan) => shown(plan, now)).sort((a, b) => b.duty.parts[0].startedAt - a.duty.parts[0].startedAt)
   return {
     rides: all.map(({ duty: { id, who, parts }, journey }) => ({
       id, riderId: who.id, startedAt: parts[0].startedAt, endedAt: parts.at(-1)!.endedAt,
@@ -151,7 +150,7 @@ export function demoRides(now: number) {
 
 /** One ride with its route. */
 export function demoRide(id: string, now: number): { id: string; ended: boolean; journey: Journey } | null {
-  const plan = now < BETA_ENDS ? plans(now).find((p) => p.id === id) : undefined
+  const plan = plans(now).find((p) => p.id === id)
   if (!plan) return null
   const { duty, journey } = shown(plan, now)
   return { id, ended: duty.ended, journey }

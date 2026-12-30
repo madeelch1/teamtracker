@@ -7,10 +7,11 @@ import { buildJourney, type Shift } from './journey.ts'
 import { today } from './format.ts'
 import { ATTEMPT_WINDOW_MS, dayRange, isBlocked, period, riderStatus, timeIn, weekStart } from './rules.ts'
 import { cleanCode, hashSecret, newRiderCode, newTeamCode, newToken, readSession, seal, signSession, unseal } from './secrets.ts'
-import type { OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
+import type { Log, News, OwnedTeam, RiderRow, Stats, Store, Team, TeamShift } from './store.ts'
 import { batteryIn, drivingOf, phoneOf } from './signals.ts'
 import { averageKmh, speedOf } from './speed.ts'
 import { parseSync } from './sync.ts'
+import { offSince, setupItems, statusOf, warningOf, workedUntil } from './warnings.ts'
 
 export type Reply = { status: number; body: any }
 export type Api = ReturnType<typeof createApi>
@@ -41,6 +42,17 @@ const NO_RIDER = fail(404, 'No such rider.')
 const cleanName = (v: unknown, max: number) => {
   const name = typeof v === 'string' ? v.trim() : ''
   return name && name.length <= max ? name : null
+}
+
+/** The newest of what the phone told about its location and settings. */
+function newsIn(logs: Log[], at: number): News {
+  const news: News = { at }
+  for (const l of logs) {
+    const detail = JSON.parse(l.detail)
+    if (l.kind === 'location' && typeof detail?.on === 'boolean' && l.at > (news.location?.at ?? 0)) news.location = { at: l.at, on: detail.on }
+    if (l.kind === 'setup' && l.at > (news.setup?.at ?? 0)) news.setup = { at: l.at, detail: l.detail }
+  }
+  return news
 }
 
 export function createApi(deps: {
@@ -75,10 +87,7 @@ export function createApi(deps: {
     const shown = status !== 'off_duty' && r.lat !== null && r.lng !== null
     return { status, lastSeenAt: r.lastSeenAt, position: shown ? { lat: r.lat, lng: r.lng } : null }
   }
-  /** Until when an open shift counts as worked: the last sign of the rider, if the signal is lost. */
-  const openUntil = (r: RiderRow) => (riderStatus(r, now()) === 'no_signal' ? (r.lastSeenAt ?? r.since ?? now()) : now())
-
-  async function ridersOf(team: Team, zone: string): Promise<Reply> {
+  async function ridersOf(team: OwnedTeam, zone: string): Promise<Reply> {
     const date = safeToday(now(), zone)
     const day = date && dayRange(date, zone)
     const monday = date && weekStart(date, zone)
@@ -91,9 +100,9 @@ export function createApi(deps: {
     const riders = rows.map((r) => {
       const own = shifts.filter((s) => s.riderId === r.id)
       return {
-        id: r.id, name: r.name, ...place(r), lowBattery: lowOf(r.id), since: r.onDuty ? r.since : null, dutyEndedAt: r.onDuty ? null : r.dutyEndedAt,
-        workedTodayMs: timeIn(own, 'work', day.start, day.end, openUntil(r)),
-        workedWeekMs: timeIn(own, 'work', monday, day.end, openUntil(r)),
+        id: r.id, name: r.name, ...place(r), status: statusOf(r, now()), warning: warningOf(r, team.autoStart, now(), zone), setup: setupItems(r.setup, team.autoStart), lowBattery: lowOf(r.id), since: r.onDuty ? r.since : null, dutyEndedAt: r.onDuty ? null : r.dutyEndedAt,
+        workedTodayMs: timeIn(own, 'work', day.start, day.end, workedUntil(r, now())),
+        workedWeekMs: timeIn(own, 'work', monday, day.end, workedUntil(r, now())),
         sharedUntil: r.sharedUntil !== null && r.sharedUntil > now() ? r.sharedUntil : null,
       }
     })
@@ -125,10 +134,10 @@ export function createApi(deps: {
       const own = shifts.filter((s) => s.riderId === r.id)
       const done = own.flatMap((s) => stats.get(s.id) ?? [])
       const sum = (key: keyof Stats) => done.reduce((n, x) => n + x[key], 0)
-      const perDay = days.map((d) => timeIn(own, 'work', d.start, d.end, openUntil(r)))
+      const perDay = days.map((d) => timeIn(own, 'work', d.start, d.end, workedUntil(r, now())))
       return {
-        id: r.id, name: r.name, status: riderStatus(r, now()),
-        workedMs: timeIn(own, 'work', span.start, span.end, openUntil(r)),
+        id: r.id, name: r.name, status: statusOf(r, now()),
+        workedMs: timeIn(own, 'work', span.start, span.end, workedUntil(r, now())),
         breakMs: timeIn(own, 'break', span.start, span.end, now()),
         daysWorked: perDay.filter((ms) => ms > 0).length, perDay,
         distanceM: sum('distanceM'), ridingMs: sum('ridingMs'), stopMs: sum('stopMs'), stops: sum('stops'),
@@ -162,13 +171,15 @@ export function createApi(deps: {
     const shifts = within(day.shifts, range)
     const lastPoint = day.points.at(-1)?.recordedAt ?? 0
     const latest = day.shifts.at(-1)
+    const onBreak = latest?.kind === 'break'
+    const phone = { onDuty: latest?.endedAt === null, onBreak, since: latest?.startedAt ?? null, lastSeenAt: lastPoint || null, contactAt: day.contactAt, locationOffAt: day.locationOffAt }
     const logs = await store.logs(riderId, range.start - AROUND_MS, range.end + AROUND_MS)
     return ok({
       name: day.name, date, shifts, base: team.base,
-      workedMs: timeIn(shifts, 'work', range.start, range.end, lastPoint),
+      workedMs: timeIn(shifts, 'work', range.start, range.end, offSince(phone) === null ? lastPoint : workedUntil(phone, now())),
       breakMs: timeIn(shifts, 'break', range.start, range.end, now()),
       journey: buildJourney(day.points, drawn(shifts, range), team.base, true),
-      phone: phoneOf(logs, latest?.endedAt === null && latest.kind !== 'break', range, now(), day.points, day.shifts),
+      phone: phoneOf(logs, phone.onDuty && !onBreak, range, now(), day.points, day.shifts),
       ...(isTester(team) && { driving: drivingOf(logs, range, day.points) }),
     })
   }
@@ -203,6 +214,7 @@ export function createApi(deps: {
       if (!batch) return fail(400, 'Not a valid batch.')
       await store.save(phone.id, batch.shifts, batch.points)
       await store.saveLogs(phone.id, batch.logs, now())
+      await store.heard(phone.id, newsIn(batch.logs, now()))
       const { autoStart, dutyFrom, dutyTo, watchedAt } = phone
       return ok({
         savedIds: [...batch.shifts, ...batch.points, ...batch.logs].map((x) => x.id), rejectedIds: batch.rejectedIds,

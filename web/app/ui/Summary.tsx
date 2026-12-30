@@ -4,6 +4,7 @@ import { hours, kilometres, miles, shortDate } from '../../core/format.ts'
 import type { Status } from '../../core/rules.ts'
 import { fuelCost, fuelFrom, readFuelInputs, stoppedPercent, summaryFilename, summaryToCsv, type FuelInputs } from '../../core/summaryExport.ts'
 import { HttpError, load, useRefresh, ZONE } from './client.ts'
+import { Footer } from './Footer.tsx'
 import { Nav } from './Nav.tsx'
 import { StatusTag } from './StatusTag.tsx'
 import type { Team } from './types.ts'
@@ -212,6 +213,7 @@ export function Summary({ team, onSignedOut }: { team: Team; onSignedOut: () => 
             <p className="note">Hours are shown as hours:minutes, in your time zone. Distance is an estimate from GPS. A shift that runs past midnight counts its distance and stops on the day it began.</p>
           </>
         )}
+        <Footer />
       </main>
     </div>
   )

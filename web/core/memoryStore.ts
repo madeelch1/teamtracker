@@ -1,9 +1,9 @@
 // Store for tests and for previewing the website without a database.
 import type { LatLng } from './journey.ts'
-import { DAY_SHIFT, type DutyHours, type Log, type RiderRow, type Stats, type Store, type Team } from './store.ts'
+import { DAY_SHIFT, type DutyHours, type Log, type News, type RiderRow, type Stats, type Store, type Team } from './store.ts'
 import type { SyncPoint, SyncShift } from './sync.ts'
 
-type Rider = DutyHours & { watchedAt: number | null; id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null; removedAt: number }
+type Rider = DutyHours & { watchedAt: number | null; id: string; teamId: number; name: string; codeHash: string; codeSealed: string | null; tokenHash: string | null; removedAt: number; contactAt?: number; location?: News['location']; setup?: News['setup'] }
 const LOG_DAYS_MS = 30 * 86_400_000
 type Share = { tokenHash: string; riderId: string; expiresAt: number }
 
@@ -33,6 +33,7 @@ export function memoryStore(demo: Team): Store {
   const pointsOf = (id: string) => [...points.values()].filter((p) => p.riderId === id)
     .map((p) => ({ ...p, ...(p.trueAt != null && { recordedAt: p.trueAt, givenAt: p.recordedAt }) })).sort((a, b) => a.recordedAt - b.recordedAt)
   const plain = ({ id, kind, startedAt, endedAt }: SyncShift): SyncShift => ({ id, kind, startedAt, endedAt })
+  const contactOf = (r: Rider) => ({ contactAt: r.contactAt ?? null, locationOffAt: r.location?.on === false ? r.location.at : null })
   const toRow = (r: Rider): RiderRow => {
     const last = pointsOf(r.id).at(-1)
     const shift = shiftsOf(r.id).at(-1)
@@ -42,7 +43,7 @@ export function memoryStore(demo: Team): Store {
       id: r.id, name: r.name, joined: r.tokenHash !== null, codeSealed: r.codeSealed, dutyFrom: r.dutyFrom, dutyTo: r.dutyTo,
       onDuty: open, onBreak: open && shift.kind === 'break', since: shift?.startedAt ?? null, dutyEndedAt: shift?.endedAt ?? null,
       lastSeenAt: last?.recordedAt ?? null, lat: last?.lat ?? null, lng: last?.lng ?? null,
-      sharedUntil: until.length ? Math.max(...until) : null,
+      sharedUntil: until.length ? Math.max(...until) : null, ...contactOf(r), setup: r.setup?.detail ?? null,
     }
   }
 
@@ -104,18 +105,26 @@ export function memoryStore(demo: Team): Store {
       const r = find(teamId, id)
       if (!r) return null
       return {
-        name: r.name,
+        name: r.name, ...contactOf(r),
         shifts: shiftsOf(id).filter((s) => s.startedAt < end && (s.endedAt === null || s.endedAt > start)),
         points: pointsOf(id).filter((p) => p.recordedAt >= start && p.recordedAt < end),
       }
     },
 
+    heard: async (riderId, news) => {
+      const r = riders.find((x) => x.id === riderId)
+      if (!r) return
+      r.contactAt = Math.max(r.contactAt ?? 0, news.at)
+      if (news.location && news.location.at > (r.location?.at ?? 0)) r.location = news.location
+      if (news.setup && news.setup.at > (r.setup?.at ?? 0)) r.setup = news.setup
+    },
     claimCode: async (teamCode, codeHash, codeSealed, tokenHash) => {
       const team = teams.find((t) => t.code === teamCode)
       const r = present().find((x) => x.codeHash === codeHash && x.teamId === team?.id)
       if (!team || !r) return null
       r.tokenHash = tokenHash
       r.codeSealed ??= codeSealed
+      r.location = r.setup = undefined
       const seen = pointsOf(r.id).at(-1)?.recordedAt ?? 0
       for (const s of shifts.values()) {
         if (s.riderId !== r.id || s.endedAt !== null) continue

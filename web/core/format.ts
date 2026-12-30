@@ -1,6 +1,7 @@
 // Text shown on the website. Without a time zone, times are in the viewer's own.
 import type { Journey, Ride } from './journey.ts'
 import type { Status } from './rules.ts'
+import type { Item, Warning } from './warnings.ts'
 
 export const STATUS_WORDS: Record<Status, string> = { on_duty: 'On duty', on_break: 'On a break', no_signal: 'No signal', off_duty: 'Off duty' }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -79,3 +80,31 @@ export function pauseWords({ segments, rides }: Pick<Journey, 'segments'> & { ri
 /** What the owner reads about hard braking, a sharp turn or a sudden speed-up. */
 export const drivingWords = (what: 'brake' | 'turn' | 'speedup', { from, to }: { from: number; to: number }) =>
   what === 'turn' ? `Sharp turn at ${from} km/h` : `${what === 'brake' ? 'Braked hard' : 'Sped up'}, ${from} to ${to} km/h`
+
+export function warningWords(w: Warning, now: number, timeZone?: string): string {
+  if (w.kind === 'setup') return `Phone not ready: ${count(w.missing, 'setting')} missing`
+  const day = today(w.since, timeZone)
+  const when = `${day === today(now, timeZone) ? '' : `${shortDate(day)}, `}${clock(w.since, timeZone)}`
+  if (w.kind === 'late') return `Has not started. Duty hours began at ${when}`
+  return `${w.kind === 'off' ? 'Location off' : 'No connection'} since ${when}`
+}
+
+const BY_HAND = 'Duty starts only when the rider taps Start duty.'
+const MISSING: Record<Item['key'], [string, string]> = {
+  location: ['Location is not allowed all the time', 'Recording may stop when the app is closed.'],
+  notifications: ['Notifications are off', 'The rider sees and hears no warnings.'],
+  battery: ['Battery is limited', 'The phone may stop recording.'],
+  automatic: ['Automatic start: not agreed or not allowed yet', BY_HAND],
+  autostart: ['Autostart is not turned on yet', 'The phone may not let the app start by itself.'],
+}
+const FINE: Record<Item['key'], string> = {
+  location: 'Location allowed all the time', notifications: 'Notifications on', battery: 'Battery: no limit',
+  automatic: 'Automatic start: agreed', autostart: 'Autostart on',
+}
+/** A setting of the phone, and what it means when it needs a word. */
+export function setupWords({ key, state }: Item): [string, string | null] {
+  if (state === 'missing') return MISSING[key]
+  if (state === 'no') return ['Automatic start: the rider said no', BY_HAND]
+  if (state === 'said') return ['Autostart: the rider said yes', 'The phone does not let us check this.']
+  return [FINE[key], null]
+}

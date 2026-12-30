@@ -90,7 +90,7 @@ Everything below was agreed by Adeel and is built. Items marked * still need the
 | 17 | Public demo at `/demo`, with no login and view only, so judges can try it |
 | 18 | The demo shows made-up riders and rides, by rider or by day, one duty at a time, with replay. Nothing of a real team is on it. |
 
-The demo is for the beta only. It stops by itself after 18 January 2027.
+The website is in beta. The demo has no end date.
 
 An owner's riders are expected to be in one region, so the map opens on that owner's riders.
 

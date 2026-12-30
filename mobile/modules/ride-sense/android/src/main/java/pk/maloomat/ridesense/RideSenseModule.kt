@@ -23,9 +23,6 @@ class RideSenseModule : Module() {
     /** Milliseconds since Android started the app. */
     Function("sinceStart") { (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()).toDouble() }
 
-    /** True when Android may stop the app to save battery. */
-    Function("isBatteryLimited") { !PhoneSettings.batteryFree(context) }
-
     /** What the phone allows, and the pages where the rider changes it. */
     Function("phoneSetup") { PhoneSettings.read(context) }
     Function("askBattery") { PhoneSettings.askBattery(context) }

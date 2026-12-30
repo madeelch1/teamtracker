@@ -1,7 +1,6 @@
 'use client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Map as MapView } from 'maplibre-gl'
-import { BETA_LAST_DAY } from '../../core/beta.ts'
 import { clock, count, hours, kilometres, miles, today } from '../../core/format.ts'
 import { byDay, byRider, dayTitle, inPeriod, partOfDay, PARTS, type Period } from '../../core/groups.ts'
 import type { Journey } from '../../core/journey.ts'
@@ -10,6 +9,7 @@ import { load, useNow, useRefresh } from './client.ts'
 import { RiderMap } from './LazyMap.tsx'
 import { Replay } from './Replay.tsx'
 import { RideList } from './RideList.tsx'
+import { Footer } from './Footer.tsx'
 import { Nav } from './Nav.tsx'
 import { NO_DAY, type Day, type DemoRider, type Ride, rideOfDay } from './types.ts'
 
@@ -207,7 +207,8 @@ export function Demo() {
             {data && groups.length === 0 && <li className="note">{data.rides.length ? 'No rides match. Try another period or name.' : 'No rides yet.'}</li>}
           </ul>
           <Pager page={shownPage} pages={pages} size={listRows} of={groups.length} onPage={setPage} back="Back" next="Next" />
-          <p className="note beta">Sample rides, made up to look like real working days. Shown until {BETA_LAST_DAY}. Times are in your time zone.</p>
+          <p className="note beta">Sample rides, made up to look like real working days. Times are in your time zone.</p>
+          <Footer />
         </section>
 
         {open && (

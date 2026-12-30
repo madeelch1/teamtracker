@@ -34,7 +34,7 @@ Every technology in the project, with exact versions installed on 2026-12-20. Th
 | expo-sqlite | 58.0.19 | Keeps points on the phone until the server confirms them | MIT |
 | expo-secure-store | 58.0.4 | Keeps the phone's secret token safe | MIT |
 | expo-crypto | 58.0.9 | Makes a unique ID for every point | MIT |
-| ride-sense | 1.3.0 | Our own Kotlin module in `mobile/modules/ride-sense`: the recorder, automatic start, walking rhythm, charging, satellites, and from 1.2.4 air pressure, low battery, and internet and location on or off, a clock nobody can set, and updates. From 1.3.0 hard braking, sharp turns and sudden speed-ups, from the GPS only. Location all the time and physical activity are asked only for automatic start and going on after a restart. | Apache-2.0 |
+| ride-sense | 1.4.0 | Our own Kotlin module in `mobile/modules/ride-sense`: the recorder, automatic start, walking rhythm, charging, satellites, and from 1.2.4 air pressure, low battery, and internet and location on or off, a clock nobody can set, and updates. From 1.3.0 hard braking, sharp turns and sudden speed-ups, from the GPS only. From 1.4.0 the warning with sound when location is off, the reminder, and the pages for battery and Autostart. Location all the time and physical activity are asked only for automatic start and going on after a restart. | Apache-2.0 |
 | expo-constants | 58.0.16 | Reads the app version and server address | MIT |
 | react-native-safe-area-context | 5.11.1 | Keeps content clear of the status bar | MIT |
 

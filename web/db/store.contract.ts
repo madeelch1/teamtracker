@@ -452,6 +452,38 @@ export function storeContract(label: string, store: Store) {
     assert.equal((await store.logs(other.id)).length, 2, 'old logs of others stay')
   })
 
+  test(`${label}: the last contact, location and settings of a phone are kept, the newest of each`, async () => {
+    const [r, other] = [await rider(), await rider()]
+    const news = async (id = r.id) => { const { contactAt, locationOffAt, setup } = await row(id); return [contactAt, locationOffAt, setup] }
+    assert.deepEqual(await news(), [null, null, null])
+    await store.heard(r.id, { at: T0 })
+    assert.deepEqual(await news(), [T0, null, null])
+    await store.heard(r.id, { at: T0 + 9, location: { at: T0 + 5, on: false }, setup: { at: T0 + 5, detail: '{"battery":false}' } })
+    assert.deepEqual(await news(), [T0 + 9, T0 + 5, '{"battery":false}'])
+    await store.heard(r.id, { at: T0 + 3, location: { at: T0 + 4, on: true }, setup: { at: T0 + 4, detail: '{}' } })
+    assert.deepEqual(await news(), [T0 + 9, T0 + 5, '{"battery":false}'], 'a late upload changes nothing')
+    await store.heard(r.id, { at: T0 + 20, location: { at: T0 + 15, on: true } })
+    assert.deepEqual(await news(), [T0 + 20, null, '{"battery":false}'])
+    assert.deepEqual(await news(other.id), [null, null, null])
+  })
+
+  test(`${label}: a day also tells the last contact and location`, async () => {
+    const r = await rider()
+    await store.heard(r.id, { at: T0 + 9, location: { at: T0 + 5, on: false } })
+    const day = (await store.day(r.team.id, r.id, T0, T0 + 1))!
+    assert.deepEqual([day.contactAt, day.locationOffAt], [T0 + 9, T0 + 5])
+  })
+
+  test(`${label}: another phone of the same rider begins without the news of the old one`, async () => {
+    const r = await rider()
+    await store.heard(r.id, { at: T0, location: { at: T0, on: false }, setup: { at: T0, detail: '{"battery":false}' } })
+    await store.claimCode(r.team.code, r.code, 'sealed', hash())
+    const { contactAt, locationOffAt, setup } = await row(r.id)
+    assert.deepEqual([contactAt, locationOffAt, setup], [T0, null, null])
+    await store.heard(r.id, { at: T0 + 1, setup: { at: T0 - 5, detail: '{"battery":true}' } })
+    assert.equal((await row(r.id)).setup, '{"battery":true}', 'its clock may be behind that of the old one')
+  })
+
   test(`${label}: logs of a part of the time, with its start and without its end`, async () => {
     const r = await rider()
     const logs = [0, 1, 2, 3].map((i) => ({ id: randomUUID(), at: T0 + i, kind: 'start', detail: '{}' }))

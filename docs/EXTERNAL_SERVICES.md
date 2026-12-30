@@ -47,7 +47,7 @@ All map requests go to one host, with no API key:
 | `GET /api/summary?period=&zone=` | Website | Signed-in owner, own team only |
 | `POST` and `DELETE /api/session` | Website | Google token to sign in |
 | `GET /api/share/:token` | Anyone with the link | Secret link, ends after 4 hours |
-| `GET /api/demo/rides` (the list), `GET /api/demo/rides/:id` (one route) | Anyone | Public, made-up rides only, until the beta ends |
+| `GET /api/demo/rides` (the list), `GET /api/demo/rides/:id` (one route) | Anyone | Public, made-up rides only |
 | `PUT /api/team/auto`, `PUT /api/riders/:id/hours` | Website | Signed-in owner, own team only |
 | `PUT /api/team/base` | Website | Signed-in owner, own team only. The base is never on the demo or a shared link. |
 
@@ -77,6 +77,7 @@ Anyone on the internet can reach it, but only the public demo answers without pr
 | Google Fonts | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` | Geist for the website, downloaded when Vercel builds it and then served from our own site. Fira Sans in the mock screens. |
 | SchemaSpy, MySQL and TiDB images | `https://hub.docker.com` | Test the SQL and document the tables, on GitHub only |
 | Excalidraw | `https://excalidraw.com`, library from `https://esm.sh` | Architecture diagrams |
+| LinkedIn | `https://www.linkedin.com` | Links to the team's profiles on `/about`. Nothing is sent. |
 | OSRM | `https://router.project-osrm.org` | Asked once for road paths between public places in Karachi and New York, for the made-up riders of the demo and the local preview. Data from OpenStreetMap (ODbL). |
 | UI UX Pro Max | `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill` | Starting point for the design (MIT) |
 

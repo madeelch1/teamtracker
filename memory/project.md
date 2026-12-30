@@ -17,7 +17,7 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - **Website:** Google sign-in, up to 10 private teams per owner, live map, each rider's day, summary with fuel estimate and CSV download, share links for 4 hours, public demo.
 - **Rider app:** version 1.0.2, APK from GitHub Releases.
 - **Database:** TiDB Cloud Starter `teamtracker`, AWS Singapore, $0 spending limit, seven tables.
-- **Public demo:** `/demo` shows made-up rides with replay, without speeds. Real trips are off it, and stay in the database. Decided by Adeel on 30 December 2026. It ends by itself after 18 January 2027.
+- **Public demo:** `/demo` shows made-up rides with replay, without speeds. Real trips are off it, and stay in the database. Decided by Adeel on 30 December 2026. It has no end date. The website stays in beta until Adeel launches it.
 - Taiwo, Daniyal and Ali will ride in it under code names.
 
 ## Not proven yet
@@ -33,6 +33,7 @@ Team Tracker was created in the hackathon of Pak Angels, Cohort 12. Owners in Pa
 - Removing a rider is a soft delete: it only marks the rider in the database. No ride is ever deleted by a button. Decided by Adeel on 28 December 2026.
 - Every owner sees their riders' battery level, no internet, location off and weak GPS, as icons without counts. Floors, air pressure and braking felt by the phone are shown to nobody. Decided by Adeel on 29 December 2026, instead of showing them to the owners in `TEST_OWNERS`.
 - Hard braking, sharp turns and sudden speed-ups come from the speed and direction only, never from how the phone tilts. Built in app 1.3.0. Only owners in `TEST_OWNERS` see them until real rides show that the limits are right. Few app versions: collect changes into one. Decided by Adeel on 29 December 2026.
+- Decided by Adeel on 30 December 2026 for app 1.4.0, written on 30 December and not yet an APK: duty starts also when location is off, with a loud warning at once, after 2 minutes and after 5 minutes. The app helps the rider with the settings for battery and Autostart. After End duty nothing is recorded, and only the rider's tap starts duty again that day, without a pause.
 - App 1.3.0 is the app for everyone since 30 December 2026, by Adeel's decision, before its battery use was measured on a real ride. That test is still to do.
 - A new ride starts after 10 minutes without moving or without data, after a break, and after End duty. Decided by Adeel on 30 December 2026.
 - Speeds have three colours: under 15, 15 to 59, 60 km/h and over. The replay always runs at 120 times. With all rides shown the map stays clean, without start and end. Decided by Adeel on 29 December 2026.

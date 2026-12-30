@@ -28,6 +28,8 @@ function toSense(p: Record<string, unknown>): Sense | null {
   }
 }
 
+const toContact = (r: Record<string, unknown>) => ({ contactAt: num(r.contact_at), locationOffAt: num(r.location_on) === 0 ? num(r.location_at) : null })
+
 function toRider(r: Record<string, unknown>): RiderRow {
   const onDuty = num(r.started_at) !== null && num(r.ended_at) === null
   return {
@@ -35,6 +37,7 @@ function toRider(r: Record<string, unknown>): RiderRow {
     dutyFrom: Number(r.duty_from), dutyTo: Number(r.duty_to),
     onDuty, onBreak: onDuty && r.kind === 'break', since: num(r.started_at), dutyEndedAt: num(r.ended_at),
     lastSeenAt: num(r.last_seen_at), lat: num(r.last_lat), lng: num(r.last_lng), sharedUntil: num(r.shared_until),
+    ...toContact(r), setup: r.setup === null ? null : String(r.setup),
   }
 }
 
@@ -50,7 +53,7 @@ export function sqlStore(run: Run): Store {
     }))
   }
   const inTeam = async (teamId: number, riderId: string) =>
-    (await run('SELECT name FROM riders WHERE id = ? AND team_id = ? AND removed_at = 0', [riderId, teamId])).rows[0]
+    (await run('SELECT name, contact_at, location_at, location_on FROM riders WHERE id = ? AND team_id = ? AND removed_at = 0', [riderId, teamId])).rows[0]
   /**
    * Riders with their newest shift and the end of their last shared link.
    * Three plain queries, because TiDB Cloud's planner fails on one that joins them all.
@@ -181,10 +184,25 @@ export function sqlStore(run: Run): Store {
       ])
       if (!rider) return null
       return {
-        name: String(rider.name),
+        name: String(rider.name), ...toContact(rider),
         shifts: shifts.rows.map(toShift),
         points,
       }
+    },
+
+    async heard(riderId, { at, location, setup }) {
+      // Each value before its time, so that it is compared with the old time
+      const sets = ['contact_at = GREATEST(COALESCE(contact_at, 0), ?)']
+      const values: Value[] = [at]
+      if (location) {
+        sets.push('location_on = IF(COALESCE(location_at, 0) < ?, ?, location_on)', 'location_at = GREATEST(COALESCE(location_at, 0), ?)')
+        values.push(location.at, Number(location.on), location.at)
+      }
+      if (setup) {
+        sets.push('setup = IF(COALESCE(setup_at, 0) < ?, ?, setup)', 'setup_at = GREATEST(COALESCE(setup_at, 0), ?)')
+        values.push(setup.at, setup.detail, setup.at)
+      }
+      await run(`UPDATE riders SET ${sets.join(', ')} WHERE id = ?`, [...values, riderId])
     },
 
     async claimCode(teamCode, codeHash, codeSealed, tokenHash) {
@@ -194,7 +212,7 @@ export function sqlStore(run: Run): Store {
       if (!r) return null
       const id = String(r.rider_id)
       // The code is checked again here, in case the owner replaced it in between.
-      const claimed = await run('UPDATE riders SET token_hash = ?, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ? AND removed_at = 0', [tokenHash, codeSealed, id, codeHash])
+      const claimed = await run('UPDATE riders SET token_hash = ?, location_at = NULL, location_on = NULL, setup_at = NULL, setup = NULL, code_sealed = COALESCE(code_sealed, ?) WHERE id = ? AND code_hash = ? AND removed_at = 0', [tokenHash, codeSealed, id, codeHash])
       if (claimed.affected !== 1) return null
       // Not in true_ended_at, so that the phone can still send the real end
       await run(`UPDATE shifts SET ended_at = GREATEST(${START}, ?) WHERE rider_id = ? AND ended_at IS NULL`, [num(r.last_seen_at) ?? 0, id])

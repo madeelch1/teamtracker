@@ -5,10 +5,11 @@ import { AppRegistry, PermissionsAndroid, Platform } from 'react-native'
 import * as native from './native.ts'
 import type { ChangeProblem } from '../core/changeTeam.ts'
 import { phoneTime } from '../core/clock.ts'
+import { startWork, type Problem as StartProblem } from '../core/startWork.ts'
 import { getMember, joinOther, noteSaved, ready, store, syncIfDue, syncNow } from './phone.ts'
 
 const TASK = 'team-tracker-location'
-export type StartProblem = 'permission' | 'precise' | 'gps'
+export type { StartProblem }
 
 // Fixes are handled one after another, so two cannot be saved as the same step.
 let queue: Promise<unknown> = Promise.resolve()
@@ -99,40 +100,47 @@ export const locationIsOn = () => Location.hasServicesEnabledAsync()
 /** Shows Android's own "turn on location" question. */
 export const turnOnLocation = () => Location.enableNetworkProviderAsync().catch(() => {})
 
-/** Returns what the rider must fix first, or null when recording may start. */
+let asking = false
+/** Asks when location is off, but not again at once after the rider said no. */
+export async function askIfOff(): Promise<void> {
+  if (asking || (await locationIsOn())) return
+  asking = true
+  await turnOnLocation()
+  setTimeout(() => { asking = false }, 3_000) // closing the question looks like opening the app
+}
+
+/** Returns what the rider must allow first, or null when recording may start. */
 async function allow(): Promise<StartProblem | null> {
   const allowed = await Location.requestForegroundPermissionsAsync()
   if (!allowed.granted) return 'permission'
   if (allowed.android?.accuracy === 'coarse') return 'precise'
-  if (!(await locationIsOn())) {
-    await turnOnLocation()
-    if (!(await locationIsOn())) return 'gps'
-  }
   // Tracking works without this. It only decides whether the notice is visible.
   if (Platform.OS === 'android' && Platform.Version >= 33)
     await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')
   return null
 }
 
+/** In turn, so that the first position waits until the duty is saved. */
+const begin = (work: () => Promise<void>) =>
+  startWork({ allowed: allow, begin: () => inTurn(work), locationIsOn, askForLocation: askIfOff })
+
 export async function startDuty(): Promise<StartProblem | null> {
-  const problem = await allow()
-  if (problem) return problem
-  await inTurn(async () => { // so that the first position waits until the duty is saved
+  const problem = await begin(async () => {
     await collect() // a duty that is over must be saved first
     await beginUpdates()
     await store.startDuty(Date.now())
   })
+  if (problem) return problem
   void syncNow()
   return null
 }
 
 export async function resume(): Promise<StartProblem | null> {
-  const problem = await allow()
-  if (problem) return problem
-  await inTurn(async () => {
+  const problem = await begin(async () => {
     await beginUpdates()
     await store.resume(Date.now())
   })
+  if (problem) return problem
   void syncNow()
   return null
 }
@@ -182,6 +190,12 @@ export async function joinOtherTeam(teamCode: string, riderCode: string, loseRef
     problem = await joinOther(teamCode, riderCode, loseRefused, async () => { await collect(); return store.duty() })
   })
   return problem
+}
+
+/** Without this the rider hears no warning. False when Android no longer asks, so only its settings help. */
+export async function allowNotices(): Promise<boolean> {
+  if (Platform.OS !== 'android' || Platform.Version < 33) return false
+  return (await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')) === 'granted'
 }
 
 /** Lets duty start by itself, and recording go on after a restart. False when Android did not allow it. */

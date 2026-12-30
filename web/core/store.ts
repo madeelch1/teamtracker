@@ -16,7 +16,11 @@ export type Log = { id: string; at: number; kind: string; detail: string }
 /** What one stretch of work came to. Worked out from its points, then kept. */
 export type Stats = { distanceM: number; ridingMs: number; stopMs: number; stops: number }
 export type TeamShift = Shift & { id: string; riderId: string; stats: Stats | null }
-export type RiderRow = DutyHours & {
+/** What a phone told besides its duties and positions. at: of an upload by the server's clock, of the rest by the phone's. */
+export type News = { at: number; location?: { at: number; on: boolean }; setup?: { at: number; detail: string } }
+/** contactAt: when the phone last reached the server. locationOffAt: since when location is off, null when it is on or not known. */
+export type Contact = { contactAt: number | null; locationOffAt: number | null }
+export type RiderRow = DutyHours & Contact & {
   id: string
   name: string
   joined: boolean
@@ -30,6 +34,8 @@ export type RiderRow = DutyHours & {
   lat: number | null
   lng: number | null
   sharedUntil: number | null
+  /** The settings of the phone as it reported them, JSON. */
+  setup: string | null
 }
 
 /** Times of points and shifts come back corrected, when the phone's clock was wrong. The times it gave stay in the database. */
@@ -63,9 +69,11 @@ export interface Store {
   /** Only marks the rider as removed. They are hidden and their phone stops, but nothing is deleted. */
   removeRider(teamId: number, id: string, now: number): Promise<void>
   /** Null when the team has no such rider. */
-  day(teamId: number, riderId: string, start: number, end: number): Promise<{ name: string; shifts: Shift[]; points: Point[] } | null>
+  day(teamId: number, riderId: string, start: number, end: number): Promise<(Contact & { name: string; shifts: Shift[]; points: Point[] }) | null>
 
-  /** Links a phone, unlinks the rider's old one and ends any open shift. Null when the codes are not valid. */
+  /** Keeps the newest of each. Older news changes nothing. */
+  heard(riderId: string, news: News): Promise<void>
+  /** Links a phone, unlinks the rider's old one, forgets its location and settings, and ends any open shift. Null when the codes are not valid. */
   claimCode(teamCode: string, codeHash: string, codeSealed: string, tokenHash: string): Promise<{ id: string; name: string; team: Team } | null>
   phone(tokenHash: string): Promise<Phone | null>
   /** Also deletes this rider's logs older than 30 days. Without new logs nothing changes. Saving the same one twice changes nothing. */

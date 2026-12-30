@@ -6,11 +6,13 @@ import { DutyScreen } from './DutyScreen.tsx'
 import { HelpScreen } from './HelpScreen.tsx'
 import { HistoryScreen } from './HistoryScreen.tsx'
 import { JoinScreen } from './JoinScreen.tsx'
-import { firstScreen, getMember, ready, store, type Member } from './phone.ts'
+import { missingNow } from './native.ts'
+import { firstScreen, getMember, ready, sawSetup, store, type Member } from './phone.ts'
+import { SetupScreen } from './SetupScreen.tsx'
 import { looks, styles } from './theme.ts'
 import { continueDuty, endDuty } from './tracking.ts'
 
-type Page = 'duty' | 'history' | 'help' | 'team'
+type Page = 'duty' | 'history' | 'help' | 'team' | 'setup'
 
 function Pages() {
   const insets = useSafeAreaInsets()
@@ -23,6 +25,8 @@ function Pages() {
 
   const load = useCallback(async () => {
     const [saved, duty] = await Promise.all([getMember(), ready.then(() => store.duty())])
+    // Once by itself, after joining or an update, and never in the middle of a duty
+    if (saved && duty.state === 'off' && missingNow().length && !(await sawSetup().catch(() => true))) setPage('setup')
     setState(duty.state)
     setMember(saved)
     setReplaced(false)
@@ -69,9 +73,10 @@ function Pages() {
       <StatusBar barStyle={look.bar} />
       {!joined ? <JoinScreen replaced={replaced} onJoined={onJoined} />
         : page === 'history' ? <HistoryScreen onClose={() => setPage('duty')} />
-        : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} />
+        : page === 'help' ? <HelpScreen onClose={() => setPage('duty')} onSetup={() => setPage('setup')} />
+        : page === 'setup' ? <SetupScreen onDuty={state !== 'off'} onClose={() => setPage('duty')} />
         : page === 'team' ? <JoinScreen from={member.teamName} onCancel={() => setPage('duty')} onBusy={(b) => { changing.current = b }} onJoined={onMoved} />
-        : <DutyScreen key={member.token} member={member} onReplaced={onReplaced} onHistory={() => setPage('history')} onHelp={() => setPage('help')}
+        : <DutyScreen key={member.token} member={member} onReplaced={onReplaced} onHistory={() => setPage('history')} onHelp={() => setPage('help')} onSetup={() => setPage('setup')}
             onChangeTeam={() => { setMoved(false); setPage('team') }} moved={moved} onMovedSeen={() => setMoved(false)} />}
     </View>
   )

@@ -11,8 +11,9 @@ type Leg = { road: string; minutes: number } | { wait: number } | { rest: number
 const drift = () => (Math.random() - 0.5) * 0.00005
 
 export async function previewApi(): Promise<Api> {
+  let clock = 0 // set while an upload of an earlier time is made up
   const api = createApi({
-    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }), now: Date.now, key: 'preview-only-not-a-secret', testers: ['you@example.com'],
+    store: memoryStore({ id: 1, name: 'Karachi Riders', code: 'K7MPQ4' }), now: () => clock || Date.now(), key: 'preview-only-not-a-secret', testers: ['you@example.com'],
     verifyGoogle: async (c) => (c === 'preview' ? { sub: 'preview', email: 'you@example.com', name: 'Adeel Preview' } : null),
   })
   const session = (await api.signIn('preview')).body.session
@@ -79,10 +80,17 @@ export async function previewApi(): Promise<Api> {
   for (let i = 0; i < logs.length; i += 100) await api.sync(falcon, { shifts: [], points: [], logs: logs.slice(i, i + 100) })
   const markhor = await rider('Markhor', now - 40 * MIN, [{ road: ROADS.markhor[0], minutes: 30 }, { road: ROADS.markhor[1], minutes: 10 }], false)
   await api.sync(markhor, { shifts: [], points: [], logs: [{ id: randomUUID(), at: now - 2 * MIN, kind: 'battery', detail: { percent: 14, charging: false } }] })
-  await rider('Chinar', now - 76 * MIN, [{ road: ROADS.chinar[0], minutes: 45 }], false)
-  await rider('Eagle', now - 62 * MIN, [{ road: ROADS.eagle[0], minutes: 20 }, { wait: 12 }, { road: ROADS.eagle[1], minutes: 30 }], false)
+  const chinar = await rider('Chinar', now - 76 * MIN, [{ road: ROADS.chinar[0], minutes: 45 }], false)
+  clock = now - 31 * MIN
+  await rider('Eagle', now - 93 * MIN, [{ road: ROADS.eagle[0], minutes: 20 }, { wait: 12 }, { road: ROADS.eagle[1], minutes: 30 }], false)
+  clock = 0
   await rider('Shaheen', now - 72 * MIN, [{ road: ROADS.shaheen[0], minutes: 25 }, { wait: 35 }, { rest: 12 }], false)
-  await rider('Ravi', now - 30 * 60 * MIN, [{ road: ROADS.ravi[0], minutes: 25 }], true)
+  const ravi = await rider('Ravi', now - 30 * 60 * MIN, [{ road: ROADS.ravi[0], minutes: 25 }], true)
+  // What the owner is warned of: location off, no connection (Eagle), and phones that are not ready
+  const setup = (o: object) => ({ id: randomUUID(), at: now, kind: 'setup', detail: { location: 'always', activity: true, battery: true, notifications: true, autostart: true, agreed: true, ...o } })
+  await api.sync(chinar, { shifts: [], points: [], logs: [setup({ battery: false }), { id: randomUUID(), at: now - 31 * MIN, kind: 'location', detail: { on: false } }] })
+  await api.sync(ravi, { shifts: [], points: [], logs: [setup({ battery: false, agreed: null })] })
+  await api.sync(falcon, { shifts: [], points: [], logs: [setup({})] })
   // Earlier days, for the summary
   for (let back = 1; back <= 19; back++) {
     if (back % 7 === 5) continue

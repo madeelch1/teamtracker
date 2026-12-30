@@ -9,6 +9,7 @@ import { isOlder } from '../core/sense.ts'
 import type { ServerDay } from '../core/history.ts'
 import { phoneStore, type Duty } from '../core/phoneStore.ts'
 import { createSync, type Reply, type SavedShift, type SyncResult } from '../core/sync.ts'
+import { newsOf, setupReport } from '../core/setup.ts'
 import { isDue, syncEveryMs } from '../core/syncTiming.ts'
 import * as native from './native.ts'
 
@@ -100,11 +101,36 @@ export async function join(teamCode: string, riderCode: string): Promise<string 
     // Another team may have other rules, so the rider is asked again
     native.setHours(NO_SELF_START)
     native.agree(null)
+    belongs(true)
+    toldSetup = null // the new owner has not heard of this phone
     return null
   } catch {
     return 'No internet. You need it once, to join.'
   }
 }
+
+let known: boolean | null = null
+/** Android is told only when it changes, because it plans the reminder anew each time. */
+function belongs(yes: boolean): void {
+  if (known !== yes) native.joined(yes)
+  known = yes
+}
+
+let toldSetup: string | null = null
+/** Notes for the owner which settings this phone has, when they changed. */
+async function tellSetup(): Promise<void> {
+  const [phone, self] = [native.phoneSetup(), native.settings()]
+  if (!phone || !self || !(await getMember())) return
+  const report = setupReport(phone, self)
+  const news = newsOf(toldSetup, report)
+  if (news === null) return
+  await store.log(Date.now(), 'setup', report)
+  toldSetup = news
+}
+
+/** The setup opens by itself once. After that a notice on the duty screen leads to it. */
+export const sawSetup = async () => (await SecureStore.getItemAsync('sawSetup')) !== null
+export const rememberSetup = () => SecureStore.setItemAsync('sawSetup', '1')
 
 let held = false // no uploads while the team changes
 /** Sends everything to the old team, then joins the new one. */
@@ -155,9 +181,13 @@ const sync = createSync(store, async (batch): Promise<Reply> => {
     newVersion = isOlder(VERSION, r.body.latestApp) ? r.body.latestApp : null
     watched = r.body.watched === true
     if (r.body.settings) native.setHours(r.body.settings)
+    belongs(true)
     await rename(me, r.body).catch(() => {}) // the upload itself is done
   }
-  if (r.status === 401) native.setHours(NO_SELF_START) // no longer in the team
+  if (r.status === 401) { // no longer in the team
+    native.setHours(NO_SELF_START)
+    belongs(false)
+  }
   return { status: r.status, savedIds: r.body.savedIds ?? [], rejectedIds: r.body.rejectedIds ?? [] }
 })
 
@@ -185,6 +215,7 @@ export async function syncNow(ask = false): Promise<SyncResult> {
   lastTry = Date.now()
   await ready
   if (held) return lastResult
+  await tellSetup().catch(() => {})
   lastResult = await sync(ask)
   return lastResult
 }

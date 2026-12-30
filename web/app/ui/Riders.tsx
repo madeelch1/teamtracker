@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { hours, minuteOfDay } from '../../core/format.ts'
 import { call, copy, load, ZONE, type Result } from './client.ts'
+import { Footer } from './Footer.tsx'
 import { Nav } from './Nav.tsx'
 import type { Rider, Team } from './types.ts'
 
@@ -130,6 +131,7 @@ export function Riders({ team, refresh }: { team: Team; refresh: () => Promise<v
           <span><b>Start duty by itself when a rider drives</b><br />For riders who forget to tap Start duty. Only within their duty hours, only after they agree in the app, and not again after they end duty. Needs app 1.2.2.</span>
         </label>
         <p className="note">A code keeps working until you make a new one. If a rider joins on another phone, the old phone stops.</p>
+        <Footer />
       </main>
     </div>
   )

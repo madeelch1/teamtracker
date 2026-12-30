@@ -2,6 +2,7 @@
 import { requireOptionalNativeModule } from 'expo'
 import type { Fix } from '../core/recorder.ts'
 import type { Reading } from '../core/sense.ts'
+import { missingSteps, type PhoneSetup, type Step } from '../core/setup.ts'
 
 export type Settings = {
   /** The owner's choice, and the rider's answer (null: not asked yet). Duty starts by itself only when both say yes. */
@@ -20,7 +21,11 @@ type Taken = {
 type RideSense = {
   clock(): Pick<Reading, 'awakeMs' | 'boot'>
   sinceStart(): number
-  isBatteryLimited(): boolean
+  phoneSetup(): PhoneSetup
+  askBattery(): boolean
+  openAutostart(): boolean
+  saidAutostart(on: boolean): void
+  joined(yes: boolean): void
   begin(): boolean
   pause(): void
   end(at: number): void
@@ -49,7 +54,18 @@ function attempt<T>(work: (n: RideSense) => T): T | null {
 }
 export const clock = () => attempt((n) => n.clock())
 export const sinceStart = () => attempt((n) => n.sinceStart())
-export const isBatteryLimited = () => attempt((n) => n.isBatteryLimited()) === true
+export const phoneSetup = () => attempt((n) => n.phoneSetup())
+/** Android's own question. False when neither it nor the settings could be opened. */
+export const askBattery = () => attempt((n) => n.askBattery()) === true
+export const openAutostart = () => attempt((n) => n.openAutostart()) === true
+export const saidAutostart = (on: boolean) => void attempt((n) => n.saidAutostart(on))
+/** Whether this phone belongs to a rider, who is reminded when their duty hours begin. */
+export const joined = (yes: boolean) => void attempt((n) => n.joined(yes))
+/** What the rider still has to set on this phone. */
+export function missingNow(): Step[] {
+  const [phone, self] = [phoneSetup(), settings()]
+  return phone && self ? missingSteps(phone, self) : []
+}
 export const begin = () => attempt((n) => n.begin()) === true
 export const pause = () => void attempt((n) => n.pause())
 export const end = (at: number) => void attempt((n) => n.end(at))

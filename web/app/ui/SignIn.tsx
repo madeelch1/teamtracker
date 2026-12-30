@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BETA_LAST_DAY } from '../../core/beta.ts'
+import { Footer } from './Footer.tsx'
 import { call } from './client.ts'
 import { Brand } from './Logo.tsx'
 
@@ -64,7 +64,8 @@ export function SignIn({ clientId, onSignedIn }: { clientId: string; onSignedIn:
           <Link className="button" href="/get-app">Download the Android app</Link>
         </div>
         <Link href="/demo">See the demo</Link>
-        <p className="note">Team Tracker is in beta until {BETA_LAST_DAY}. The demo shows made-up rides. Every real team is private. <Link href="/privacy">Privacy</Link></p>
+        <p className="note">Team Tracker is in beta. The demo shows made-up rides. Every real team is private.</p>
+        <Footer />
       </section>
     </main>
   )

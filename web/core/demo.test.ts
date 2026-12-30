@@ -1,6 +1,5 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BETA_ENDS } from './beta.ts'
 import { demoRide, demoRides } from './demo.ts'
 import { distanceMetres } from './journey.ts'
 import { replayAt, replayOf } from './replay.ts'
@@ -145,9 +144,11 @@ test('a break that goes on is drawn until now', () => {
   assert.ok(seen > 3, String(seen))
 })
 
-test('the demo ends with the beta, and an unknown ride is not there', () => {
-  assert.ok(list(BETA_ENDS - 1).rides.length > 0)
-  assert.deepEqual(list(BETA_ENDS), { rides: [], riders: [] })
-  assert.equal(demoRide(list(BETA_ENDS - 1).rides[5].id, BETA_ENDS), null)
+test('the demo goes on after the beta, and an unknown ride is not there', () => {
+  for (const later of ['2027-01-19T12:00:00+05:00', '2028-06-01T12:00:00+05:00'].map((d) => Date.parse(d))) {
+    const { rides, riders } = list(later)
+    assert.ok(rides.length > 40 && riders.length >= 5, String(rides.length))
+    assert.equal(demoRide(rides[5].id, later)!.id, rides[5].id)
+  }
   for (const id of ['', 'x', '../..', `${list().rides[0].id}x`]) assert.equal(demoRide(id, NOW), null, id)
 })

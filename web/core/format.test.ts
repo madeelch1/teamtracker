@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { duration, kilometres, miles, clock, hours, today, statusNote, stopWords, minuteOfDay } from './format.ts'
+import { setupWords, warningWords, duration, kilometres, miles, clock, hours, today, statusNote, stopWords, minuteOfDay } from './format.ts'
 
 const PK = 'Asia/Karachi'
 const NOW = Date.parse('2026-12-20T12:52:00Z') // 17:52 in Pakistan
@@ -68,4 +68,26 @@ test('a stop says what is known about it, and never more', () => {
 
 test('a minute of the day reads like a clock', () => {
   assert.deepEqual([0, 420, 720, 1320, 1439].map(minuteOfDay), ['12 AM', '7 AM', '12 PM', '10 PM', '11:59 PM'])
+})
+
+test('the owner reads what is wrong with a rider, with its time', () => {
+  const at = Date.parse('2026-12-30T09:13:00+05:00')
+  const now = at + 3_600_000
+  const words = (w: Parameters<typeof warningWords>[0], t = now) => warningWords(w, t, 'Asia/Karachi')
+  assert.equal(words({ kind: 'off', since: at }), 'Location off since 9:13 AM')
+  assert.equal(words({ kind: 'offline', since: at }), 'No connection since 9:13 AM')
+  assert.equal(words({ kind: 'offline', since: at }, now + 24 * 3_600_000), 'No connection since 30 Dec, 9:13 AM')
+  assert.equal(words({ kind: 'late', since: at }), 'Has not started. Duty hours began at 9:13 AM')
+  assert.equal(words({ kind: 'setup', missing: 1 }), 'Phone not ready: 1 setting missing')
+  assert.equal(words({ kind: 'setup', missing: 2 }), 'Phone not ready: 2 settings missing')
+})
+
+test('each setting of the phone has its words, and says what it means when it is missing', () => {
+  assert.deepEqual(setupWords({ key: 'location', state: 'ok' }), ['Location allowed all the time', null])
+  assert.deepEqual(setupWords({ key: 'battery', state: 'missing' }), ['Battery is limited', 'The phone may stop recording.'])
+  assert.deepEqual(setupWords({ key: 'automatic', state: 'missing' }), ['Automatic start: not agreed or not allowed yet', 'Duty starts only when the rider taps Start duty.'])
+  assert.deepEqual(setupWords({ key: 'automatic', state: 'no' }), ['Automatic start: the rider said no', 'Duty starts only when the rider taps Start duty.'])
+  assert.deepEqual(setupWords({ key: 'autostart', state: 'said' }), ['Autostart: the rider said yes', 'The phone does not let us check this.'])
+  for (const key of ['location', 'notifications', 'battery', 'automatic', 'autostart'] as const)
+    for (const state of ['ok', 'missing'] as const) if (key !== 'autostart' || state === 'missing') assert.ok(setupWords({ key, state })[0], `${key} ${state}`)
 })

@@ -2,16 +2,18 @@
 import type { Map as MapView } from 'maplibre-gl'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { hours, statusNote, today } from '../../core/format.ts'
+import { hours, today } from '../../core/format.ts'
 import { replayOf } from '../../core/replay.ts'
 import { averageKmh, speedOf } from '../../core/speed.ts'
 import { HttpError, load, useNow, useRefresh, ZONE } from './client.ts'
 import { JourneyPanel } from './JourneyPanel.tsx'
 import { rideOfDay } from './types.ts'
 import { Replay, RiderMap } from './LazyMap.tsx'
+import { Footer } from './Footer.tsx'
 import { Nav } from './Nav.tsx'
 import { Icon } from './PhoneHealth.tsx'
 import { alertsOf, type Alert, type Kind } from './problems.ts'
+import { noteOf, RiderWarning, tagOf } from './PhoneSetup.tsx'
 import { StatusTag } from './StatusTag.tsx'
 import type { Day, Rider, Team } from './types.ts'
 
@@ -113,19 +115,22 @@ export function Dashboard({ owner, onSignedOut }: { owner: Team; onSignedOut: ()
             {riders.map((r) => (
               <li key={r.id}>
                 <button type="button" aria-pressed={r.id === rider?.id} onClick={() => choose(r.id)}>
-                  <b>{r.name}</b><StatusTag status={r.status} />
-                  <small>{now ? statusNote(r, now) : ''}</small><small title="Worked today">{hours(r.workedTodayMs)}</small>
+                  <b>{r.name}</b><StatusTag status={tagOf(r)} />
+                  <small>{now ? noteOf(r, now) : ''}</small><small title="Worked today">{hours(r.workedTodayMs)}</small>
+                  {now && r.warning && <RiderWarning warning={r.warning} now={now} />}
                   {r.lowBattery !== null && <em><Icon kind="low" size={16} /> Battery {r.lowBattery}%</em>}
                 </button>
               </li>
             ))}
           </ul>
+          <Footer />
         </section>
         {rider && (
           <JourneyPanel key={rider.id} rider={rider} day={day} date={date} maxDate={maxDate} now={now}
             onDate={setChosenDate} speed={daySpeed} chart={bySpeed ? speed : null} part={part} onPart={show} onReplay={canPlay ? play : undefined} teamId={owner.teamId} onShared={() => void loadTeam().catch(() => {})} onBase={() => void loadDay().catch(() => {})}
             problem={problem} onProblem={setProblem} />
         )}
+        <Footer />{/* on a phone, where the panels are one long page */}
       </main>
     </div>
   )

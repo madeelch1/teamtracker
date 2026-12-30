@@ -1,12 +1,13 @@
 'use client'
 import { useState } from 'react'
-import { clock, count, duration, hours, kilometres, miles, statusNote } from '../../core/format.ts'
+import { clock, count, duration, hours, kilometres, miles } from '../../core/format.ts'
 import type { Journey } from '../../core/journey.ts'
 import { averageKmh, type Speed } from '../../core/speed.ts'
 import { timeline, type Entry } from '../../core/timeline.ts'
 import { Base } from './Base.tsx'
 import { call, copy } from './client.ts'
 import { PhoneHealth } from './PhoneHealth.tsx'
+import { noteOf, PhoneSetup, RiderWarning, tagOf } from './PhoneSetup.tsx'
 import type { Kind } from './problems.ts'
 import { RideList } from './RideList.tsx'
 import { SpeedView } from './SpeedView.tsx'
@@ -98,9 +99,11 @@ export function JourneyPanel({ rider, day, date, maxDate, now, onDate, speed, ch
   const average = day && averageKmh(day.journey)
   return (
     <section className="float journey" aria-label={`${rider.name}'s day`}>
-      <div className="heading"><h2>{rider.name}</h2><StatusTag status={rider.status} /></div>
-      <p className="note">{now ? statusNote(rider, now) : ''}</p>
+      <div className="heading"><h2>{rider.name}</h2><StatusTag status={tagOf(rider)} /></div>
+      <p className="note">{now ? noteOf(rider, now) : ''}</p>
+      {now > 0 && rider.warning && <p className="warned"><RiderWarning warning={rider.warning} now={now} /></p>}
       <Share rider={rider} teamId={teamId} onChange={onShared} />
+      {rider.setup && <PhoneSetup key={String(rider.setup.some((i) => i.state === 'missing'))} name={rider.name} items={rider.setup} />}
       <label className="date">Day
         <input type="date" value={date} max={maxDate} onChange={(e) => e.target.value && onDate(e.target.value)} />
       </label>

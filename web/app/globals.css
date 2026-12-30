@@ -62,7 +62,7 @@ input { min-height: 46px; border: 1px solid var(--edge); border-radius: 12px; pa
 .riders button b { font-size: 15px; overflow-wrap: anywhere; }
 .riders button small { color: var(--muted); font-size: 13px; }
 .riders button small:nth-of-type(2) { text-align: right; }
-.riders button em { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; color: var(--amber); font-size: 13px; font-style: normal; }
+.riders button em, .warned em { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; color: var(--amber); font-size: 13px; font-style: normal; }
 .riders button[aria-pressed='true'] { background: var(--mint); }
 .share { display: grid; gap: 6px; margin-top: 12px; }
 .share button { flex: 1; }
@@ -408,3 +408,26 @@ tbody th .status { display: flex; margin-top: 2px; }
 .base .note { font-size: 13px; }
 .base select { width: 100%; min-height: 42px; margin: 8px 0; padding: 0 10px; border: 1px solid var(--edge); border-radius: 12px; background: #fff; color: inherit; font: inherit; }
 .base .buttons { margin-top: 4px; }
+
+/* Footer and About us */
+.foot { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; }
+.page > .foot { width: 100%; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+.float > .foot { flex: none; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; }
+.stage > .foot { display: none; }
+@media (max-width: 900px) {
+  .float.riders > .foot { display: none; }
+  .stage > .foot { display: flex; padding: 16px; border-top: 1px solid var(--line); }
+  .replaying > .foot { display: none; }
+}
+.points li + li { margin-top: 6px; }
+.people { width: 100%; list-style: none; padding: 0; }
+.people li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+
+.phone-setup { margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--line); font-size: 14px; }
+.phone-setup summary { font-weight: 600; cursor: pointer; }
+.phone-setup li { display: flex; gap: 8px; padding: 6px 0; }
+.phone-setup li small { display: block; color: var(--muted); font-size: 13px; }
+.phone-setup .icon { flex: none; margin-top: 1px; color: var(--muted); }
+.phone-setup .ok .icon { color: var(--green); }
+.phone-setup .missing .icon { color: var(--amber); }
+.phone-setup .note { margin-top: 6px; }

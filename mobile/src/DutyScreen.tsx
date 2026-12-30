@@ -1,27 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, AppState, Linking, Pressable, ScrollView, StatusBar, Text, View } from 'react-native'
-import { hourMinute, hoursText, minuteOfDay, timeOnDuty } from '../core/clock.ts'
+import { hourMinute, timeOnDuty } from '../core/clock.ts'
 import { distanceText, speedText } from '../core/history.ts'
 import { weakGps } from '../core/sense.ts'
 import type { Duty, Summary } from '../core/phoneStore.ts'
 import { Button } from './Button.tsx'
-import { agree, isBatteryLimited, settings, type Settings } from './native.ts'
+import { missingNow } from './native.ts'
 import { GET_APP, getNewVersion, hasNewVersion, store, syncIfDue, syncNow, syncResult, VERSION, type Member } from './phone.ts'
 import { Stats } from './Stats.tsx'
 import { color, looks, styles } from './theme.ts'
-import { allowAlways, endDuty, lastGoodFix, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
+import { askIfOff, endDuty, lastGoodFix, locationIsOn, resume, startDuty, takeBreak, turnOnLocation, type StartProblem } from './tracking.ts'
 
 const PROBLEMS: Record<StartProblem | 'failed', string> = {
   permission: 'Team Tracker needs your location while you are on duty.',
   precise: 'Choose Precise location, so your route is correct.',
-  gps: 'Turn on location on this phone, then try again.',
   failed: 'That did not work. Try again.',
 }
 
-type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; batteryLimited: boolean; settings: Settings | null }
-type Props = { member: Member; onReplaced: () => void; onHistory: () => void; onHelp: () => void; onChangeTeam: () => void; moved: boolean; onMovedSeen: () => void }
+type Now = { time: number; duty: Duty; summary: Summary; waiting: number; located: boolean; ready: boolean }
+type Props = { member: Member; onReplaced: () => void; onHistory: () => void; onHelp: () => void; onSetup: () => void; onChangeTeam: () => void; moved: boolean; onMovedSeen: () => void }
 
-export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam, moved, onMovedSeen }: Props) {
+export function DutyScreen({ member, onReplaced, onHistory, onHelp, onSetup, onChangeTeam, moved, onMovedSeen }: Props) {
   const [now, setNow] = useState<Now | null>(null)
   const [busy, setBusy] = useState(false)
   const [justEnded, setJustEnded] = useState(false)
@@ -31,19 +30,26 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
   const refresh = useCallback(async () => {
     const time = Date.now()
     const [duty, summary, waiting, located] = await Promise.all([store.duty(), store.summary(time), store.waiting(), locationIsOn()])
-    setNow({ time, duty, summary, waiting, located, batteryLimited: isBatteryLimited(), settings: settings() })
+    setNow({ time, duty, summary, waiting, located, ready: missingNow().length === 0 })
     if (syncResult() === 'join_again') onReplaced()
   }, [onReplaced])
 
   useEffect(() => {
+    // The rider may have come here from the warning
+    const askOnDuty = () => void store.duty().then((d) => { if (d.state === 'work') return askIfOff().then(refresh) }).catch(() => {})
     void refresh()
+    askOnDuty()
     void syncNow(true).then(refresh)
     const timer = setInterval(() => {
       if (AppState.currentState !== 'active') return
       void syncIfDue()
       void refresh()
     }, 2000)
-    const opened = AppState.addEventListener('change', (s) => { if (s === 'active') void syncNow(true).then(refresh) })
+    const opened = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return
+      askOnDuty()
+      void syncNow(true).then(refresh)
+    })
     return () => {
       clearInterval(timer)
       opened.remove()
@@ -67,13 +73,6 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
       { text: 'End duty', onPress: () => void press(endDuty, true) },
     ])
 
-  // What the rider agrees to, in full, before Android asks its own questions
-  const askSelfStart = (s: Settings) =>
-    Alert.alert('Start duty by itself?',
-      `When you begin to drive between ${hoursText(s)}, duty starts and your location is recorded, even if you forgot to tap Start duty or the app is closed. You always see a notice, and can end it there.\n\nOutside these hours, and after you end duty, nothing is recorded. It ends by itself after ${minuteOfDay(s.dutyTo)}, once you are parked.\n\nAndroid will ask two questions. Choose Allow, then Allow all the time.`, [
-        { text: 'No thanks', style: 'cancel', onPress: () => { agree(false); void refresh() } },
-        { text: 'I agree', onPress: () => void allowAlways(true).then((ok) => { setNote(ok ? null : 'Automatic start is not on yet. In settings, tap Permissions, then Location, then Allow all the time.'); return refresh() }) },
-      ])
   async function install() {
     setNote('Downloading the new version. Keep the app open.')
     const answer = await getNewVersion()
@@ -97,16 +96,12 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
       ? { text: `You are now in ${member.teamName}. Tap Start duty when you begin work.`, link: 'OK', onPress: onMovedSeen }
     : state === 'work' && !locationOff && weakGps({ since: duty.since, goodAt: lastGoodFix() }, now.time)
       ? { text: 'The GPS signal is weak here, so your route may have a gap. It gets better outside.' }
-    : state !== 'break' && now.batteryLimited
-      ? { text: 'This phone may stop recording to save battery. In settings, tap Battery, then Unrestricted.', link: 'Open settings', onPress: openSettings }
     : state === 'off' && hasNewVersion()
       ? { text: note ?? 'A new version of Team Tracker is ready.', link: 'Update', onPress: () => void install() }
     : note
       ? { text: note, link: 'Open settings', onPress: () => { setNote(null); openSettings() } }
-    : state === 'off' && now.settings?.ownerWants && now.settings.agreed === null
-      ? { text: 'Your team can let duty start by itself when you drive, so no trip is lost.', link: 'Read more', onPress: () => askSelfStart(now.settings!) }
-    : state === 'off' && now.settings?.ownerWants && now.settings.agreed && !(now.settings.always && now.settings.activity)
-      ? { text: 'Automatic start is not working, because Android no longer allows it.', link: 'Allow it again', onPress: () => askSelfStart(now.settings!) }
+    : state !== 'break' && !now.ready
+      ? { text: 'This phone is not ready yet, so a ride may be lost.', link: 'Fix it now', onPress: onSetup }
     : null
 
   const view = {
@@ -146,7 +141,7 @@ export function DutyScreen({ member, onReplaced, onHistory, onHelp, onChangeTeam
           <Text style={[styles.text, { color: color.warn }]}>
             {locationOff ? 'Location is switched off, so your route is not being recorded.' : PROBLEMS[problem!]}
           </Text>
-          {(locationOff || problem === 'gps') && (
+          {locationOff && (
             <Pressable style={styles.link} accessibilityRole="button" onPress={() => void turnOnLocation().then(refresh)}>
               <Text style={[styles.text, { color: color.green, fontWeight: '600' }]}>Turn on location</Text>
             </Pressable>
