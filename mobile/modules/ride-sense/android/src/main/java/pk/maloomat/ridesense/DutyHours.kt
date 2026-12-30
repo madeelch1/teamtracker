@@ -18,6 +18,12 @@ internal data class DutyHours(val from: Int, val to: Int) {
     }
   }
 
+  /** When they begin the next time. */
+  fun next(now: Long, zoneMs: Long): Long {
+    val today = Math.floorDiv(now + zoneMs, DAY_MS) * DAY_MS - zoneMs + from * MINUTE_MS
+    return if (today > now) today else today + DAY_MS
+  }
+
   /** Not again after the rider ended duty in these same hours. */
   fun mayStart(now: Long, zoneMs: Long, endedAt: Long?): Boolean {
     val start = start(now, zoneMs) ?: return false

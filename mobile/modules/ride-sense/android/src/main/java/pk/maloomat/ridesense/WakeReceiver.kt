@@ -8,7 +8,7 @@ import android.os.Build
 import com.google.android.gms.location.ActivityTransitionResult
 import com.google.android.gms.location.DetectedActivity
 
-/** Called by Android when the phone restarts, the app is updated, or the rider begins to drive. */
+/** Called by Android when the phone restarts, the app is updated, the rider begins to drive, or at a time we asked for. */
 class WakeReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     when (intent.action) {
@@ -16,11 +16,15 @@ class WakeReceiver : BroadcastReceiver() {
       Intent.ACTION_MY_PACKAGE_REPLACED -> goOn(context, "update")
       ACTIVITY -> ActivityTransitionResult.extractResult(intent)?.transitionEvents?.lastOrNull()?.let { activity(context, it.activityType) }
       INSTALL -> install(context, intent)
+      REMIND -> Alarms.remind(context)
+      LOOK -> RideService.look()
+      Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> Alarms.planReminder(context)
     }
   }
 
   private fun goOn(context: Context, by: String) {
     Recorder.watchActivity(context) // Android forgets it
+    Alarms.planReminder(context)
     val memory = Memory(context)
     if (memory.endAskedAt != null) return Recorder.ring(context) // End duty was tapped just before
     if (!memory.working) return
@@ -53,5 +57,7 @@ class WakeReceiver : BroadcastReceiver() {
   internal companion object {
     const val ACTIVITY = "pk.maloomat.ridesense.ACTIVITY"
     const val INSTALL = "pk.maloomat.ridesense.INSTALL"
+    const val REMIND = "pk.maloomat.ridesense.REMIND"
+    const val LOOK = "pk.maloomat.ridesense.LOOK"
   }
 }

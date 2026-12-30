@@ -14,5 +14,12 @@ internal fun startsDuty(s: DutyState, driving: Boolean, now: Long, zoneMs: Long)
 internal fun endsDuty(s: DutyState, parked: Boolean, now: Long, zoneMs: Long): Boolean =
   s.working && s.selfStarted && parked && s.hours.start(now, zoneMs) == null
 
+/** The rider is reminded once, when the duty hours begin. A very late alarm says nothing. */
+internal fun remindsNow(s: DutyState, joined: Boolean, now: Long, zoneMs: Long): Boolean {
+  val began = s.hours.start(now, zoneMs) ?: return false
+  return joined && !s.working && !s.onBreak && now - began < REMIND_WITHIN_MS && s.hours.mayStart(now, zoneMs, s.endedAt)
+}
+private const val REMIND_WITHIN_MS = 3_600_000L
+
 /** Android may hand over old positions. What the phone feels now belongs only to the last 5 seconds. */
 internal fun feelsNow(madeAt: Long, now: Long): Boolean = now - madeAt <= 5_000

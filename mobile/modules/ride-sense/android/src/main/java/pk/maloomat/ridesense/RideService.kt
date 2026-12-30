@@ -19,6 +19,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -45,6 +46,10 @@ class RideService : Service() {
   private var since = 0L
   private var goodAt = 0L
   private val clock = Handler(Looper.getMainLooper())
+  private val offWarning = OffWarning()
+  private var isLocated = true
+  private var awake: PowerManager.WakeLock? = null
+  private val warnAgain = Runnable { Surroundings.look(this, goodAt) }
   private val check = object : Runnable {
     override fun run() {
       if (Memory(this@RideService).endAskedAt != null) Recorder.ring(this@RideService)
@@ -52,6 +57,7 @@ class RideService : Service() {
       val now = SystemClock.elapsedRealtime()
       // Indoors there may be no position to show that the phone is parked
       if (Memory(this@RideService).working) Surroundings.look(this@RideService, goodAt)
+      if (Memory(this@RideService).working && logBattery()) Recorder.ring(this@RideService) // without positions nothing else tells the owner
       endIfOver(route.parked || now - goodAt >= QUIET_MS)
       clock.postDelayed(this, CHECK_MS)
     }
@@ -77,7 +83,7 @@ class RideService : Service() {
     if (intent?.action == END && memory.working) finish(memory) // first of all, so the tap counts even if Android refuses below
     try {
       ServiceCompat.startForeground(
-        this, NOTICE, notice(this, memory.selfStartedAt != null),
+        this, NOTICE, notice(this, memory.selfStartedAt != null, isLocated),
         if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0,
       )
     } catch (e: Exception) { // Android refuses when the rider took the permission back
@@ -103,6 +109,7 @@ class RideService : Service() {
       Recorder.watchActivity(this)
       clock.post(check)
     }
+    Notices.clearReminder(this)
     Senses.start(this) // nothing happens when they run already
     Surroundings.start(this, intent?.getStringExtra(BY) ?: "android")
     if (askedEvery == null) {
@@ -136,6 +143,50 @@ class RideService : Service() {
       askedEvery = null
       Recorder.log("fault", mapOf("in" to "gps", "what" to "permission"))
     }
+  }
+
+  /** Location was looked at. The rider hears it when it is off, because then there is no route. */
+  private fun locatedNow(on: Boolean) {
+    if (on && isLocated) return // nearly always, and with every position
+    val memory = Memory(this)
+    if (!memory.working) return
+    val now = SystemClock.elapsedRealtime()
+    if (on != isLocated) {
+      isLocated = on
+      getSystemService(NotificationManager::class.java).notify(NOTICE, notice(this, memory.selfStartedAt != null, on))
+    }
+    when (offWarning.step(!on, now)) {
+      OffWarning.Say.LOUD -> Notices.locationOff(this)
+      OffWarning.Say.BACK -> {
+        Notices.locationBack(this)
+        askedEvery = null
+        follow()
+      }
+      OffWarning.Say.NOTHING -> {}
+    }
+    if (on) Alarms.lookNoMore(this) else Alarms.lookLater(this, BATTERY_MS)
+    clock.removeCallbacks(warnAgain)
+    val wait = offWarning.wait(now)
+    if (wait == null) return letSleep()
+    clock.postDelayed(warnAgain, wait)
+    stayAwake(wait + 5_000) // or the phone sleeps through the next sound
+  }
+
+  private fun stayAwake(ms: Long) {
+    val lock = awake ?: (getSystemService(Context.POWER_SERVICE) as PowerManager)
+      .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "TeamTracker:warning").apply { setReferenceCounted(false) }.also { awake = it }
+    lock.acquire(ms)
+  }
+  private fun letSleep() {
+    awake?.let { if (it.isHeld) it.release() }
+  }
+
+  /** On a break and off duty nothing warns. */
+  private fun calm() {
+    offWarning.forget()
+    isLocated = true
+    clock.removeCallbacks(warnAgain)
+    letSleep()
   }
 
   /** The level of the battery, read once a minute. */
@@ -172,17 +223,22 @@ class RideService : Service() {
     }
     follow()
     Surroundings.look(this, goodAt)
-    val now = System.currentTimeMillis()
-    if (now - batteryLoggedAt >= BATTERY_MS || now < batteryLoggedAt) {
-      batteryLoggedAt = now
-      Recorder.logBattery(this, route.parked)
-    }
+    logBattery()
     endIfOver(route.parked)
     // Without good positions too, so that logs go out and the rider hears about weak GPS
     if (kept || SystemClock.elapsedRealtime() - rangAt >= RING_MS) {
       rangAt = SystemClock.elapsedRealtime()
       Recorder.ring(this)
     }
+  }
+
+  /** Every 15 minutes. False when it is not time yet. */
+  private fun logBattery(): Boolean {
+    val now = System.currentTimeMillis()
+    if (now >= batteryLoggedAt && now - batteryLoggedAt < BATTERY_MS) return false
+    batteryLoggedAt = now
+    Recorder.logBattery(this, route.parked)
+    return true
   }
 
   private fun save(spots: List<Spot>): Boolean {
@@ -229,6 +285,7 @@ class RideService : Service() {
     gps.removeLocationUpdates(positions)
     motion?.let { sensors?.cancelTriggerSensor(moved, it) }
     quiet(this)
+    calm()
     super.onDestroy()
   }
 
@@ -257,6 +314,21 @@ class RideService : Service() {
     internal fun quiet(context: Context) {
       Senses.stop(context)
       Surroundings.stop(context)
+      Alarms.lookNoMore(context)
+      Notices.clearLocation(context)
+      running?.let { it.clock.post { if (!Memory(it).working) it.calm() } }
+    }
+
+    internal fun located(on: Boolean) {
+      running?.locatedNow(on)
+    }
+
+    /** Looks at everything now. An alarm woke the phone for it. */
+    internal fun look() {
+      running?.let {
+        it.clock.removeCallbacks(it.check)
+        it.clock.post(it.check)
+      }
     }
 
     /** One that is only just starting sees by itself that duty is over. Stopping it too early would crash the app. */
@@ -264,7 +336,7 @@ class RideService : Service() {
       running?.stopSelf()
     }
 
-    private fun build(context: Context, channel: String, name: String, importance: Int): NotificationCompat.Builder {
+    internal fun build(context: Context, channel: String, name: String, importance: Int): NotificationCompat.Builder {
       if (Build.VERSION.SDK_INT >= 26)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(channel, name, importance))
       // The same picture as before, which the Expo plugin puts there
@@ -278,14 +350,15 @@ class RideService : Service() {
         .setOnlyAlertOnce(true)
     }
 
-    private fun notice(context: Context, bySelf: Boolean): Notification {
+    private fun notice(context: Context, bySelf: Boolean, located: Boolean): Notification {
+      val text = if (located) "Recording your location." else "Location is off. Your route is not being recorded."
       if (!bySelf) return build(context, "duty", "On duty", NotificationManager.IMPORTANCE_LOW)
-        .setContentTitle("Team Tracker").setContentText("On duty. Recording your location.").setOngoing(true).build()
+        .setContentTitle("Team Tracker").setContentText("On duty. $text").setOngoing(true).build()
       val end = PendingIntent.getService(
         context, 2, Intent(context, RideService::class.java).setAction(END), PendingIntent.FLAG_IMMUTABLE,
       )
       return build(context, "started", "Duty started by itself", NotificationManager.IMPORTANCE_DEFAULT)
-        .setContentTitle("Duty started because you're driving").setContentText("Recording your location.").setOngoing(true)
+        .setContentTitle("Duty started because you're driving").setContentText(text).setOngoing(true)
         .addAction(0, "End duty", end).build()
     }
 

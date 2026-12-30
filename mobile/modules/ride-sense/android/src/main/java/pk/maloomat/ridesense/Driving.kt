@@ -18,9 +18,9 @@ internal data class Drive(val at: Long, val what: String, val before: Double, va
  * The limits are a beginning, to be set with real rides. All times are the counter since the phone was switched on.
  */
 internal class Driving {
-  private class Sample(val at: Long, val speed: Double, val bearing: Double?)
-  /** Steps in a row that all change hard in the same direction. before: the change in the step before them, null if there was none. */
-  private class Run(val from: Sample, var to: Sample, val before: Double?, var change: Double, var most: Double)
+  private class Sample(val at: Long, val speed: Double, val bearing: Double?, val accuracy: Float)
+  /** Steps in a row that all change hard in the same direction. before: the change in the step before them, null if there was none. weakest: its least exact position. */
+  private class Run(val from: Sample, var to: Sample, val before: Double?, var change: Double, var most: Double, var weakest: Float)
 
   /** Joins hard steps into runs. A change that is undone at once, or that undoes the one before, is a wrong position. */
   private class Runs {
@@ -35,9 +35,10 @@ internal class Driving {
         r.to = b
         r.change += change
         r.most = max(r.most, rate)
+        r.weakest = max(r.weakest, b.accuracy)
       } else {
         if (r?.before != null && !undoes(change, r.change) && !undoes(r.before, r.change)) done = r
-        run = if (hard) Run(a, b, last, change, rate) else null
+        run = if (hard) Run(a, b, last, change, rate, max(a.accuracy, b.accuracy)) else null
       }
       last = change
       return done
@@ -68,7 +69,7 @@ internal class Driving {
       clear()
       return emptyList()
     }
-    val now = Sample(at, speed.toDouble(), bearing?.toDouble())
+    val now = Sample(at, speed.toDouble(), bearing?.toDouble(), accuracy)
     last = now
     if (before == null) return emptyList()
     if (at - before.at > NEAR_MS) {
@@ -91,6 +92,8 @@ internal class Driving {
     val rate = abs(change) / seconds(a, b)
     val r = speeds.step(a, b, change, rate, rate >= HARD) ?: return null
     if (abs(r.change) < IN_ALL) return null
+    // Pulling away with weak GPS looks like a sudden speed-up
+    if (r.change > 0 && (r.most > TOO_FAST || r.weakest > EXACT_M)) return null
     return Drive(r.from.at, if (r.change < 0) "brake" else "speedup", round(r.from.speed), round(r.to.speed), round(abs(r.change) / seconds(r.from, r.to)), null)
   }
 
@@ -123,6 +126,8 @@ internal class Driving {
   private companion object {
     const val HARD = 10 / 3.6 // 10 km/h each second
     const val IN_ALL = 20 / 3.6
+    const val TOO_FAST = 18 / 3.6 // 0 to 100 km/h in under 6 seconds
+    const val EXACT_M = 15f
     const val RIDING = 20 / 3.6
     const val SIDEWAYS = 4.0 // m/s². A calm corner in the city stays under 3
     const val IMPOSSIBLE = 12.0 // more than tyres can hold

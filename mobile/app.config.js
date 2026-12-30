@@ -18,7 +18,7 @@ export default {
     // Lets the "On duty" notice show on the lock screen.
     permissions: ['android.permission.POST_NOTIFICATIONS'],
     // Added by the Expo template, not used here.
-    blockedPermissions: ['SYSTEM_ALERT_WINDOW', 'VIBRATE', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'].map((p) => `android.permission.${p}`),
+    blockedPermissions: ['SYSTEM_ALERT_WINDOW', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'].map((p) => `android.permission.${p}`),
   },
   plugins: [
     './plugins/startLogo.cjs',

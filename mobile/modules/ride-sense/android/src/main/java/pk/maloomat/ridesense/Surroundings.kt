@@ -81,6 +81,7 @@ internal object Surroundings {
     val places = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
     val on = LocationManagerCompat.isLocationEnabled(places)
     if (location.to(on)) Recorder.log("location", mapOf("on" to on))
+    RideService.located(on)
   }
 
   private fun connected(by: String?) {

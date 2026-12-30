@@ -1,7 +1,6 @@
 package pk.maloomat.ridesense
 
 import android.content.Context
-import android.os.PowerManager
 import android.os.Process
 import android.os.SystemClock
 import expo.modules.kotlin.modules.Module
@@ -25,8 +24,18 @@ class RideSenseModule : Module() {
     Function("sinceStart") { (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()).toDouble() }
 
     /** True when Android may stop the app to save battery. */
-    Function("isBatteryLimited") {
-      (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isIgnoringBatteryOptimizations(context.packageName) == false
+    Function("isBatteryLimited") { !PhoneSettings.batteryFree(context) }
+
+    /** What the phone allows, and the pages where the rider changes it. */
+    Function("phoneSetup") { PhoneSettings.read(context) }
+    Function("askBattery") { PhoneSettings.askBattery(context) }
+    Function("openAutostart") { PhoneSettings.openAutostart(context) }
+    Function("saidAutostart") { on: Boolean -> Memory(context).autostartOn = on }
+
+    /** Whether this phone belongs to a rider, so it reminds them when duty hours begin. */
+    Function("joined") { yes: Boolean ->
+      Memory(context).joined = yes
+      Alarms.planReminder(context)
     }
 
     /** Starts recording, or goes on with it. Only while the app is open, or already recording. */
@@ -84,6 +93,7 @@ class RideSenseModule : Module() {
     Function("setHours") { ownerWants: Boolean, from: Int, to: Int ->
       val memory = Memory(context)
       memory.hours = DutyHours(from, to)
+      Alarms.planReminder(context)
       if (memory.ownerWants != ownerWants) {
         memory.ownerWants = ownerWants
         Recorder.watchActivity(context)

@@ -53,6 +53,15 @@ internal class Memory(context: Context) {
   val selfStarts: Boolean
     get() = ownerWants && agreed == true
 
+  /** This phone belongs to a rider of a team, so the reminder makes sense. */
+  var joined: Boolean
+    get() = saved.getBoolean("joined", false)
+    set(v) = saved.edit { putBoolean("joined", v) }
+  /** The rider said that Autostart is on. The phone does not tell us. */
+  var autostartOn: Boolean
+    get() = saved.getBoolean("autostartOn", false)
+    set(v) = saved.edit { putBoolean("autostartOn", v) }
+
   fun state() = DutyState(working, onBreak, ownerWants, agreed, hours, endedAt, selfStartedAt != null)
 
   /** Up to when the reasons why Android stopped the app were read. */
