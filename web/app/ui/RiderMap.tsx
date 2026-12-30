@@ -116,6 +116,8 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
   const [map, setMap] = useState<Map | null>(null)
   /** Without 3D graphics the simple map is shown. */
   const [simple, setSimple] = useState(false)
+  /** Counts up to start the map again after its graphics came back. */
+  const [round, setRound] = useState(0)
   const [failed, setFailed] = useState(false)
   const shownFor = useRef('')
 
@@ -129,8 +131,15 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
       m.addControl(new AttributionControl({ compact: false }), 'bottom-left') // must stay visible
       m.addControl(new NavigationControl({ showCompass: false }), 'bottom-left')
       // A computer short of memory can take the graphics away while the page is open
-      m.on('webglcontextlost', () => { lost = setTimeout(() => setSimple(true), LOST_MS) })
-      m.on('webglcontextrestored', () => clearTimeout(lost))
+      const giveUp = () => {
+        if (document.hidden) lost = setTimeout(giveUp, LOST_MS) // a phone gives them back when the page is seen again
+        else setSimple(true)
+      }
+      m.on('webglcontextlost', () => {
+        setMap(null) // it fails when asked for anything now
+        lost = setTimeout(giveUp, LOST_MS)
+      })
+      m.on('webglcontextrestored', () => setRound((n) => n + 1))
       start(m)
     } else {
       import('./FlatMap.ts').then(({ FlatMap }) => {
@@ -168,7 +177,7 @@ export function RiderMap({ riders, selectedId, day, speed = null, bySpeed = fals
       setMap(null)
       m?.remove()
     }
-  }, [simple])
+  }, [simple, round])
 
   useEffect(() => {
     onMap?.(map)

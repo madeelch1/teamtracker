@@ -74,3 +74,7 @@ export function roomFor(taken: [number, number, number, number][], box: [number,
   taken.push(box)
   return true
 }
+
+/** The width of a line at each zoom: `w1` until `z1`, `w2` from `z2`. A base of 1 grows evenly, a larger one faster and faster. */
+export const grow = (base: number, z1: number, w1: number, z2: number, w2: number) => (z: number) =>
+  z <= z1 ? w1 : z >= z2 ? w2 : w1 + (w2 - w1) * (base === 1 ? (z - z1) / (z2 - z1) : (base ** (z - z1) - 1) / (base ** (z2 - z1) - 1))

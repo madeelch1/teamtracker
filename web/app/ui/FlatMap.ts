@@ -3,7 +3,7 @@
 import { VectorTile } from '@mapbox/vector-tile'
 import { PbfReader } from 'pbf'
 import type { Feature, FeatureCollection } from 'geojson'
-import { arrowsOn, frame, roomFor, tilesIn, toScreen, zoomAt, toPlace, type View, type XY } from '../../core/flatMap.ts'
+import { arrowsOn, frame, grow, roomFor, tilesIn, toScreen, zoomAt, toPlace, type View, type XY } from '../../core/flatMap.ts'
 
 const TILES = 'https://tiles.openfreemap.org/planet'
 const CREDIT = [['https://openfreemap.org', 'OpenFreeMap'], ['https://www.openmaptiles.org/', '© OpenMapTiles'], ['https://www.openstreetmap.org/copyright', 'Data from OpenStreetMap']]
@@ -16,8 +16,6 @@ const KEPT = 160
 
 type Props = Record<string, number | string | boolean>
 type Look = { layer: string; kinds?: string[]; from?: number; color: string; width?: (zoom: number) => number; fits?: (p: Props) => boolean }
-const grow = (base: number, z1: number, w1: number, z2: number, w2: number) => (z: number) =>
-  z <= z1 ? w1 : z >= z2 ? w2 : w1 + ((w2 - w1) * (base ** (z - z1) - 1)) / (base ** (z2 - z1) - 1)
 const MAJOR = ['primary', 'secondary', 'tertiary', 'trunk']
 /** From the bottom to the top. The colours and widths are those of the 3D map. */
 const LOOKS: Look[] = [

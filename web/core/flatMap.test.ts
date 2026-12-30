@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { arrowsOn, frame, roomFor, tilesIn, toPlace, toScreen, zoomAt, type View } from './flatMap.ts'
+import { arrowsOn, frame, grow, roomFor, tilesIn, toPlace, toScreen, zoomAt, type View } from './flatMap.ts'
 
 const view: View = { center: [67.1, 24.9], zoom: 12, width: 800, height: 600 }
 const near = (a: number[], b: number[], by = 1e-6) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= by, `${a} is not ${b}`))
@@ -66,4 +66,11 @@ test('a name is written only where no other name is', () => {
   assert.equal(roomFor(taken, [40, 10, 90, 30]), false)
   assert.equal(roomFor(taken, [51, 0, 90, 20]), true)
   assert.equal(taken.length, 2, 'only those that were written')
+})
+test('a line grows from one width to the other, evenly or ever faster', () => {
+  const even = grow(1, 3, 1, 12, 2)
+  assert.deepEqual([0, 3, 7.5, 12, 19].map(even), [1, 1, 1.5, 2, 2])
+  const faster = grow(1.5, 10, 2, 20, 22)
+  assert.ok(faster(15) > 2 && faster(15) < 12, String(faster(15)))
+  for (const width of [even, faster]) for (let z = 0; z <= 19; z += 0.1) assert.ok(Number.isFinite(width(z)) && width(z) > 0, `zoom ${z}`)
 })
