@@ -11,6 +11,8 @@
     "start": "next start",
     "test": "node --test \"core/*.test.ts\"",
     "typecheck": "tsc --noEmit",
+    "check-pages": "node scripts/check-pages.mjs",
+    "check-live": "node scripts/check-pages.mjs --live",
     "copy-worker": "node scripts/copy-map-worker.mjs",
     "predev": "npm run copy-worker",
     "prebuild": "npm run copy-worker"

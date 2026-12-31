@@ -75,6 +75,7 @@ Next.js, React and TypeScript on Vercel, Vercel Web Analytics, React Native with
 | [External services and API](docs/EXTERNAL_SERVICES.md) | Every outside API and URL, our own API and who can use it |
 | [Build instructions](BUILD.md) | Step by step: make your own copy of everything |
 | [Setup](docs/SETUP.md) | How to test, deploy and build, secrets and build budget |
+| [QA plan](docs/QA.md) | What is tested before and after every release |
 | [Website versions](docs/WEBSITE-VERSIONS.md) | What changed on the website in each version |
 | [App 1.4.0](docs/RELEASE-1.4.0.md) | Download, what is new, how to test it |
 | [Backlog](BACKLOG.md) | What comes next, what is for later |

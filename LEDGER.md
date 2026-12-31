@@ -536,3 +536,8 @@ Format:
 - **Request:** Users cannot be told to change a browser setting. Fix the issue and the case itself. What is the "3D map", and why did the page break when nothing was changed?
 - **Action:** Built a simple map that draws the same free map data without WebGL2 (`web/app/ui/FlatMap.ts`, `web/core/flatMap.ts`). The page uses it by itself when WebGL2 is missing or lost. It is part of website 2.1.1. The normal map is the same as before. The two libraries it needs, `pbf` and `@mapbox/vector-tile`, came with MapLibre already.
 - **Why:** The page had always needed WebGL2, so any browser without it failed.
+
+## 2026-12-31 01:19 +0500 | Adeel
+- **Request:** Go live without waiting for GitHub. Make a QA plan so this does not happen again, and test thoroughly.
+- **Action:** Website 2.1.1 went live at about 01:15. GitHub's check had not started because of delays at GitHub, so Adeel decided to go without it. All other tests had passed. Adeel confirmed the live site works, on the demo and signed in. Wrote `docs/QA.md` and `web/scripts/check-pages.mjs`, which uses every page in a real Chrome with and without 3D graphics. It fails on 2.1.0 with the same error Adeel saw. GitHub runs it on every push.
+- **Why:** The tests covered only the logic, and no page was ever opened in a browser by a test.

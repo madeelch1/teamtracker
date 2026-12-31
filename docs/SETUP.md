@@ -18,6 +18,8 @@ The core logic uses Node's built-in test runner, so there is nothing to install.
 node --test "web/core/*.test.ts" "mobile/core/*.test.ts"
 ```
 
+To open every page in a real Chrome, with made-up riders, run `npm run check-pages` in `web`. The [QA plan](QA.md) lists all tests before and after a release.
+
 ## Try the website without a database
 
 ```bash

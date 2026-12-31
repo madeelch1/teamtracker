@@ -25,6 +25,27 @@ jobs:
       - name: Phone tests and types
         working-directory: mobile
         run: npm ci && npm test && npm run typecheck
+  pages:
+    # Every page in a real Chrome, with and without 3D graphics, on a computer and a phone. See docs/QA.md.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ['with 3D graphics, computer', 'with 3D graphics, phone', 'without 3D graphics, computer', 'without 3D graphics, phone']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+        working-directory: web
+      - name: Use every page
+        working-directory: web
+        env: { ONLY: '${{ matrix.only }}', SHOTS: shots }
+        run: npm run copy-worker && npm run check-pages
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: 'pages ${{ strategy.job-index }}', path: web/shots, retention-days: 7 }
   database:
     # The same rules as the in-memory store, on a real TiDB, so a test cannot pass on a stand-in alone.
     runs-on: ubuntu-latest
