@@ -28,7 +28,11 @@ async function chrome(graphics) {
   const flags = graphics ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--disable-3d-apis']
   const app = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', ...(process.env.CI ? ['--no-sandbox'] : []), ...flags, 'about:blank'], { stdio: 'ignore' })
   const file = join(dir, 'DevToolsActivePort')
-  for (let i = 0; i < 150 && !existsSync(file); i++) await wait(100)
+  for (let i = 0; i < 600 && !existsSync(file); i++) await wait(100) // a busy computer can need half a minute
+  if (!existsSync(file)) {
+    app.kill()
+    throw new Error('Chrome did not start within a minute. This says nothing about the website.')
+  }
   await wait(200)
   const [port, path] = readFileSync(file, 'utf8').split('\n')
   const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`)
@@ -344,7 +348,7 @@ if (!LIVE && !process.env.CHECK_URL) {
   delete env.DATABASE_URL // never the real riders
   server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-p', String(PORT), '-H', '127.0.0.1'], { env, stdio: 'ignore' })
 }
-let browsers = []
+const browsers = []
 try {
   for (let i = 0; ; i++) {
     if (await fetch(BASE).then((r) => r.ok, () => false)) break
@@ -353,11 +357,14 @@ try {
   }
   // Every page is built on the first visit, so that waiting for it is not part of the checks
   for (const p of ['/', '/demo', '/about', '/privacy', '/get-app', '/summary', '/riders', '/share/x', '/api/team', '/api/demo/rides']) await fetch(BASE + p).catch(() => {})
-  browsers = await Promise.all([chrome(true), chrome(false)])
-  await Promise.all(browsers.flatMap((b, i) => Object.keys(SIZES).map((size) => check(b, size, i === 0))))
+  const only = process.env.ONLY ?? ''
+  const needed = [true, false].filter((graphics) => !only.includes('3D graphics') || only.startsWith(graphics ? 'with 3D' : 'without 3D'))
+  for (const graphics of needed) browsers.push(await chrome(graphics)) // one after the other, as each is slow to start
+  await Promise.all(browsers.flatMap((b, i) => Object.keys(SIZES).map((size) => check(b, size, needed[i]))))
 } finally {
   await Promise.all(browsers.map((b) => b.close()))
   server?.kill()
 }
+if (!checks) console.log('Nothing was checked. Does ONLY match a part?')
 console.log(`\n${checks} checks, ${failures.length} parts failed`)
-process.exit(failures.length ? 1 : 0)
+process.exit(failures.length || !checks ? 1 : 0)
