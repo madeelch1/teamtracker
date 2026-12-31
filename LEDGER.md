@@ -541,3 +541,8 @@ Format:
 - **Request:** Go live without waiting for GitHub. Make a QA plan so this does not happen again, and test thoroughly.
 - **Action:** Website 2.1.1 went live at about 01:15. GitHub's check had not started because of delays at GitHub, so Adeel decided to go without it. All other tests had passed. Adeel confirmed the live site works, on the demo and signed in. Wrote `docs/QA.md` and `web/scripts/check-pages.mjs`, which uses every page in a real Chrome with and without 3D graphics. It fails on 2.1.0 with the same error Adeel saw. GitHub runs it on every push.
 - **Why:** The tests covered only the logic, and no page was ever opened in a browser by a test.
+
+## 2026-12-31 22:52 +0500 | Adeel
+- **Request:** Check GitHub's result and today's automatic start for Falcon. Any other rides today?
+- **Action:** All six jobs of the Checks passed on the QA plan, the new browser test included. The automatic start was not tested today: all duties of the day were started with the button, and End duty at 7:53 AM rules out an automatic start until 7 AM the next day, as agreed. Android stopped the app once during a duty, and recording was back after 9 seconds. No other rider had a duty. Nothing was changed.
+- **Why:** The automatic start of 1.4.0 still needs a real drive.
